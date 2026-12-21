@@ -1,0 +1,53 @@
+/* present design tokens. Tailwind 4 theme. */
+@theme {
+  --color-paper: #F3F5FB;
+  --color-surface: #FFFFFF;
+  --color-ink: #1E2A4A;
+  --color-muted: #56607D;
+  --color-line: #D9DEEC;
+  --color-edge: #7D869F;
+  --color-ribbon: #B5195A;
+  --color-on-ribbon: #FFFFFF;
+  --color-tag: #FFC94A;
+  --color-on-tag: #1E2A4A;
+  --color-spruce: #17614F;
+  --color-danger: #A8301F;
+  --color-tint: #E6E9F6;
+  --font-display: Unbounded, system-ui, sans-serif;
+  --font-sans: "Golos Text", system-ui, sans-serif;
+  --radius-s: 6px;
+  --radius-m: 14px;
+  --radius-pill: 999px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-paper: #121829;
+    --color-surface: #1B2338;
+    --color-ink: #EEF0FA;
+    --color-muted: #A9B1CC;
+    --color-line: #2E3957;
+    --color-edge: #6F7A9C;
+    --color-ribbon: #FF85B1;
+    --color-on-ribbon: #2A0A17;
+    --color-tag: #FFC94A;
+    --color-on-tag: #1E2A4A;
+    --color-spruce: #62D3B3;
+    --color-danger: #FF9A8A;
+    --color-tint: #252F4C;
+  }
+}
+:root[data-theme="dark"] {
+  --color-paper: #121829;
+  --color-surface: #1B2338;
+  --color-ink: #EEF0FA;
+  --color-muted: #A9B1CC;
+  --color-line: #2E3957;
+  --color-edge: #6F7A9C;
+  --color-ribbon: #FF85B1;
+  --color-on-ribbon: #2A0A17;
+  --color-tag: #FFC94A;
+  --color-on-tag: #1E2A4A;
+  --color-spruce: #62D3B3;
+  --color-danger: #FF9A8A;
+  --color-tint: #252F4C;
+}
