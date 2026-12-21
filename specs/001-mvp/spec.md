@@ -24,7 +24,7 @@ As a visitor I sign in with one tap and can install the app on my phone.
 
 1. **Given** a visitor, **when** they sign in with Google, **then** a profile is created from their name and photo and they land on Home.
 2. **Given** a signed-in user on a phone, **when** they choose "Install" (or follow the iOS "Add to Home Screen" hint), **then** the app opens standalone with its own icon.
-3. **Given** a signed-out visitor who opens an invite or share link, **when** they sign in, **then** they return to that link.
+3. **Given** a signed-out visitor who opens an invite or share link, **when** they sign in, **then** they return to that link (only same-origin return paths are accepted).
 
 ### US2 (P1) Groups
 
@@ -40,35 +40,38 @@ As a visitor I sign in with one tap and can install the app on my phone.
 | Visibility | Who can read the list |
 | --- | --- |
 | Only me | the owner |
-| Chosen people | the listed connections |
-| Chosen groups | members of the listed groups |
+| Chosen people and groups | the listed connections, plus members of the listed groups |
 | All my groups | every connection, including ones who join later |
 | Anyone with the link | holders of the secret link; reading works signed out, claiming needs sign-in |
 
 2. **Given** a list, **when** the owner adds an item (title; optional link, price and currency, note, priority, quantity, image URL), **then** it appears for everyone who can read the list.
+A listed person must still be a connection, and a listed group counts only while both the owner and the reader are members of it.
+
 3. **Given** a list screen, **then** the current audience is shown in words ("Family and 2 people can see this").
-4. **Given** the owner narrows the visibility, **then** people who lose access cannot read the list, its items or their own claims on it from the next request.
+4. **Given** the owner narrows the visibility, **then** people who lose access cannot read the list or its items from the next request (their claims follow FR-005).
 
 ### US4 (P1) Claims that stay a surprise
 
-1. **Given** a reader who is not the owner, **when** they claim an item, **then** other readers see it as taken and by whom, and the owner sees nothing.
+1. **Given** a reader who is not the owner, **when** they claim an item, **then** other readers see only that it is taken, and the owner sees nothing. A claimer may choose to show their name (off by default); it is shown only to readers who share a group with them, and never to participants of a drawn Secret Santa on the giftee's lists.
 2. **Given** an item with quantity 1 already claimed, **when** a second person claims it (also at the same moment), **then** exactly one claim succeeds and the other is told it is taken.
 3. **Given** a claimer, **then** "My gifts" lists their claims and pledges and they can mark them bought or cancel.
-4. **Given** the owner removes a claimed item, **then** claimers still see it in "My gifts", marked "removed by the owner".
+4. **Given** the owner removes a claimed item, **then** claimers still see it in "My gifts", marked "no longer on the list".
 
 ### US5 (P2) Group gifts
 
-1. **Given** a connection of a recipient, **when** they start a gift pool (for a wishlist item or a free-text idea) with a target amount and invited people, **then** invitees can see it and pledge.
+1. **Given** a connection of a recipient, **when** they start a gift pool with a target amount and invited people, **then** invitees can see it and pledge. A pool on a wishlist item takes its recipient from the item's list owner, and the organizer and every invitee must be able to read that item. A free-text pool names a recipient who is the organizer's connection, and invitees must be the organizer's connections. A pool may belong to an event; its members are still the only people who see it.
 2. **Given** a pool, **then** participants see each pledge, the total and what is left; the recipient sees nothing about it anywhere.
-3. **Given** the organizer, **when** they mark a pledge as received or close the pool, **then** participants see that state.
-4. **Given** a pool on a wishlist item, **then** other list readers see the item as "being bought together" and cannot claim it.
+3. **Given** the organizer, **when** they mark a pledge as received, or set the pool to bought or cancelled, **then** participants see that state. A member who loses access to the item or leaves is marked "left"; their pledge stays visible to the organizer.
+4. **Given** a pool on a wishlist item, **then** the pool takes the whole item, other readers see "being bought together" and cannot claim it. A pool cannot start while a claim exists. Only cancelling a pool frees the item.
 
 ### US6 (P2) Events and Secret Santa
 
-1. **Given** a user, **when** they create an event (title, date, optional group, optional budget), **then** invited people see it and can accept or decline.
+1. **Given** a user, **when** they create an event (title, date, optional group, optional budget, optional person it is for), **then** invited people see it and can accept or decline. Pools can be started inside an event for its person; that person never sees them.
 2. **Given** a Secret Santa with at least 3 accepted participants, **when** the organizer draws, **then** everyone gets exactly one giftee, nobody gets themselves, and exclusions are respected.
 3. **Given** a draw, **then** each participant sees only their own giftee. No screen or API response shows anyone else's pairing, the organizer included.
 4. **Given** exclusions that make a draw impossible, **then** the organizer is told so and nothing changes.
+After a draw, changing participants, answers or exclusions asks the organizer to redraw; a redraw replaces all pairings. Exclusions are visible to the organizer only.
+
 5. **Given** a giftee, **then** their Santa sees the lists that the giftee has already made visible to that Santa. Being drawn grants no extra access.
 
 ### US7 (P2) Add an item from a link
@@ -85,43 +88,45 @@ Questions to a list owner without revealing the asker, web push and email notifi
 ### Access and surprise (the rules that must never break)
 
 - **FR-001** Every read of a list, item, claim, pool or event MUST pass one shared access policy. A resource the user may not read answers `404`.
-- **FR-002** No response to a list owner MAY contain, or change because of, claims or pledges on their lists: no flags, counts, totals, sort order, timestamps or error messages.
-- **FR-003** A gift pool MUST be invisible to its recipient, including in lists, events, search and counts.
+- **FR-002** No response to a list owner or pool recipient MAY contain, or change because of, claims or pledges: not in status, headers or body, for reads or writes. That includes flags, counts, totals, order, timestamps, limits (hidden removed items do not count towards any limit) and errors. A claim or pool call by the owner or recipient is refused with one constant answer, checked before any gifting state is read.
+- **FR-003** A gift pool MUST be invisible to its recipient everywhere, including lists, events, search and counts.
+- **FR-007** Accepted limit: an owner who opens their own link with a second account can see claims.
 - **FR-004** Signed-out readers of a link MUST NOT receive any claim or pool state.
-- **FR-005** Losing access to a list releases the user's claims on it that are still "reserved". "Bought" claims are kept and stay visible to their claimer in "My gifts" with title only.
-- **FR-006** Invite and share tokens MUST be at least 128 random bits, stored hashed, and revocable. Rotating a share link removes access granted through the old one.
+- **FR-005** Losing access releases the user's "reserved" claims; "bought" claims stay in the claimer's "My gifts" with title only. Triggers: visibility change, a person or group removed from the audience, leaving or removal from a group, group deletion, share link reset.
+- **FR-006** Invite and share tokens MUST be at least 128 random bits and revocable. Invite tokens are stored hashed. Share tokens are stored hashed for lookup and encrypted (app key) so the owner can copy the link again; "reset link" is a separate action that removes access granted through the old one. Removing a member revokes the group's active invites. Tokens travel in the URL fragment and request bodies, never in API paths.
 
 ### Accounts and groups
 
-- **FR-010** Sign-in with Google only in production. Email and password exists only in local and CI environments for tests.
-- **FR-011** A group has exactly one owner. The owner transfers ownership before leaving, or deletes the group. Admins invite and remove members; only the owner changes roles.
-- **FR-012** A user can delete their account: their lists, claims, pledges and memberships are removed; groups they own pass to the longest-standing admin, else member, else are deleted. Pools they organize are closed.
+- **FR-010** Sign-in with Google only. In hosted projects the Email and anonymous providers are disabled, and the API rejects identities that are not Google-backed. Email and password exists only in local and CI environments.
+- **FR-011** A group has exactly one owner. The owner transfers ownership before leaving, or deletes the group. Admins invite and remove members but not the owner or other admins; only the owner changes roles.
+- **FR-012** A user can delete their account. Their lists and items are removed; claimers of those items keep a "My gifts" entry with the title and "no longer on the list". Their claims are released, their pledges removed, pools they organize or are the recipient of are cancelled, events they organize are cancelled, and a drawn event they took part in asks for a redraw. Groups they own pass to the longest-standing admin, else member, else are deleted. The auth user is deleted with a server-only key, and tokens of a deleted user are rejected (tombstone). Deleting a list behaves like deleting its items.
 
 ### Wishlists and items
 
 - **FR-020** Prices are integers in minor units with an ISO 4217 code. No currency conversion.
 - **FR-021** Limits: 50 active lists per user, 200 items per list, 30 groups per user, 100 members per group, title 120 characters, note 1000.
-- **FR-022** Deleting an item with claims or pledges hides it from the list and keeps it for claimers.
+- **FR-022** Deleting an item (or its list) with claims or pledges hides it and keeps it for claimers and pool members.
+- **FR-025** Item and image URLs allow only `http` and `https`; images load with `referrerpolicy="no-referrer"`.
 - **FR-023** If the owner lowers a quantity below what is claimed, the save succeeds unchanged in wording and claimers see a warning.
 - **FR-024** A claim and a gift pool cannot both be active on the same unit of an item.
 
 ### Link preview
 
-- **FR-030** The server fetches only `http`/`https` on ports 80 and 443, refuses private, loopback, link-local and metadata addresses after DNS resolution and on every redirect (at most 3), times out after 5 s, reads at most 1 MB of HTML, and is limited to 20 requests per user per 10 minutes.
+- **FR-030** The server fetches only `http`/`https` on ports 80 and 443, refuses private, loopback, link-local and metadata addresses after DNS resolution and on every redirect (at most 3), times out after 5 s, reads at most 1 MB of HTML after decompression, connects to the validated IP address, also covers IPv4-mapped IPv6 and carrier-grade NAT ranges, returns one uniform error, and is limited to 20 requests per user per 10 minutes.
 
 ### App and quality
 
 - **FR-040** Ukrainian and English from the first screen; no user-facing text outside the translation files.
 - **FR-041** Designed for 360–430 px first; usable to 1440 px.
-- **FR-042** Installable PWA; the app shell loads offline and shows an offline state. No offline editing, and no personal data in the service worker cache.
+- **FR-042** Installable PWA; the app shell loads offline and shows an offline state. No offline editing, and no personal data in the service worker cache; API responses send `Cache-Control: no-store` and the query cache is cleared on sign-out.
 - **FR-043** WCAG 2.2 AA: contrast, keyboard, focus, names, targets of at least 44 px, reduced motion.
 - **FR-044** Light and dark themes.
 
 ## Success criteria
 
 - **SC-001** A new user creates a list with one item and shares it in under 2 minutes.
-- **SC-002** An automated test reads every owner-facing endpoint before and after claims and pledges and finds byte-identical bodies.
-- **SC-003** An access matrix test covers every visibility against owner, listed person, group member, connection outside the audience, stranger, link holder and signed-out visitor.
+- **SC-002** An automated test calls every route (enumerated from the router) as list owner and as pool recipient, reads and writes, before and after claims and pledges, and finds identical status, headers (except date and request id) and bodies.
+- **SC-003** An access matrix test covers every visibility against owner, listed person, group member, former member, connection outside the audience, stranger, link holder and signed-out visitor, and the same for pools and events.
 - **SC-004** 50 parallel claims on a quantity-1 item produce exactly 1 success.
 - **SC-005** Lighthouse mobile on Home: performance and accessibility at least 90.
 - **SC-006** Running cost 0 USD per month at family scale (under 100 users).

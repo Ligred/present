@@ -38,7 +38,10 @@ Modules: `auth`, `users`, `groups`, `wishlists` (with items), `gifting` (claims 
 - The API verifies the Supabase JWT (issuer, audience, expiry, signature via JWKS) in a global guard; public routes are marked explicitly.
 - Supabase Data API disabled; row level security enabled with no policies on every table, as a second lock.
 - Secrets only in Vercel and GitHub settings. The repository is public: `.env.example` holds names only, workflows from forks get no secrets.
-- Rate limits on invite acceptance, link preview and share-link reads, stored in Postgres (memory is per instance on serverless).
+- Rate limits on invite acceptance and link preview, stored in Postgres (memory is per instance on serverless). Share tokens are too long to guess, so reads are not limited.
+- Content-Security-Policy and the usual security headers on the web app, because the session lives in the browser.
+- The server holds `SUPABASE_SECRET_KEY` (account deletion) and `APP_ENCRYPTION_KEY` (share tokens).
+- CI: read-only default token, actions pinned by commit, no `pull_request_target`, production secrets in a protected environment, secret scanning with push protection, Dependabot.
 - Logs carry ids, never tokens, emails or item text.
 
 ## Delivery
@@ -46,7 +49,8 @@ Modules: `auth`, `users`, `groups`, `wishlists` (with items), `gifting` (claims 
 - Vercel Services: `/api/*` to `api`, everything else to `web`; region next to the database (both in the EU).
 - Preview deployments use a second Supabase project (the free plan allows two), never production data.
 - CI: `vp check`, type check, knip, fallow, unit, integration on a Postgres service, build, Playwright against a local Supabase.
-- Migrations run from GitHub Actions on merge to `main`, before the deploy, and are expand-only; a removal ships in a later release.
+- Vercel's automatic production deploys are off. A GitHub Actions workflow on `main` runs migrations and then deploys; migrations are expand-only, a removal ships later.
+- Database dumps are encrypted to a public key (the private key stays offline) and kept in private storage, not in public workflow artifacts.
 - Fallback to Cloud Run: one container where the API also serves the built web files.
 
 ## Testing

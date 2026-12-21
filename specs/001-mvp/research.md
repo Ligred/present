@@ -9,6 +9,7 @@
 | R5 | Vercel Services: one project, `web` and `api` on one domain | no CORS, one rollback | two projects; Cloud Run (kept as fallback) |
 | R6 | Vite+ (`vp`) for dev, check, test and build | owner's standard | separate ESLint, Prettier, Vitest setups |
 | R7 | ui-sdk (`@ui-sdk/react`, beta) with Tailwind 4 | owner's standard; unstyled accessible behaviour | shadcn/ui |
+| R9 | Production deploys only from GitHub Actions, after migrations | Vercel's Git auto-deploy would race the migration; preview protection is bypassed in tests with a secret | auto-deploy on push |
 | R8 | TypeScript 6, pinned | TypeScript 7 changes the compiler API that decorator tooling may use; revisit after T003 | TypeScript 7 now |
 
 ## Free tier facts
