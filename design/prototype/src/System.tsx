@@ -17,6 +17,7 @@ export function System({ go, theme, setTheme }: AppState & { theme: string; setT
           ))}
         </div>
         <Button variant="plain" onClick={() => go('signin')} className="self-start px-0">Показати екран входу</Button>
+        <Button variant="plain" onClick={() => go('invite')} className="self-start px-0">Показати запрошення в групу</Button>
       </header>
       <Section title="Папери">
         <ul className="grid grid-cols-2 gap-3">

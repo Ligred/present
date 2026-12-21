@@ -385,18 +385,94 @@ export function Santa({ go }: AppState) {
   )
 }
 
-export function SignIn({ go }: AppState) {
+const papersRow = ['tomato', 'cobalt', 'grass', 'plum', 'teal'] as const
+
+function PaperBand() {
   return (
-    <div className="grid min-h-dvh grid-rows-[1fr_auto]">
-      <div className="grid grid-cols-3 gap-2 overflow-hidden p-2" aria-hidden="true">
-        {(['tomato', 'cobalt', 'grass', 'plum', 'teal', 'tomato', 'grass', 'tomato', 'cobalt'] as const).map((p, i) => (
-          <span key={i} data-paper={p} className="wrap-paper min-h-20 rounded-field" />
-        ))}
-      </div>
+    <div className="grid grid-cols-5 gap-2 p-2" aria-hidden="true">
+      {papersRow.map((p) => <span key={p} data-paper={p} className="wrap-paper h-24 rounded-field" />)}
+    </div>
+  )
+}
+
+function Credentials({ submit, onSubmit, name }: { submit: string; onSubmit: () => void; name?: boolean }) {
+  return (
+    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); onSubmit() }}>
+      {name && <label className="flex flex-col gap-1.5 font-semibold">Як тебе звати<input className={field} autoComplete="name" /></label>}
+      <label className="flex flex-col gap-1.5 font-semibold">Пошта<input className={field} type="email" autoComplete="email" /></label>
+      <label className="flex flex-col gap-1.5 font-semibold">Пароль<input className={field} type="password" autoComplete={name ? 'new-password' : 'current-password'} /></label>
+      <Button type="submit">{submit}</Button>
+    </form>
+  )
+}
+
+export function SignIn({ go }: AppState) {
+  const [register, setRegister] = useState(false)
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <PaperBand />
       <div className="flex flex-col gap-4 px-5 pt-4 pb-8">
-        <h1 className="display text-poster">Бажання видно. Сюрприз ні.</h1>
+        <h1 className="display text-display">Бажання видно. Сюрприз ні.</h1>
         <p className="text-ink-2">Списки бажань для рідних і друзів. Хто що дарує, іменинник не дізнається.</p>
-        <Button onClick={() => go('home')}>Увійти через Google</Button>
+        <Button variant="soft" onClick={() => go('home')}>Увійти через Google</Button>
+        <p className="text-center text-caption text-ink-2">або поштою</p>
+        <Credentials key={String(register)} name={register} submit={register ? 'Створити акаунт' : 'Увійти'} onSubmit={() => go('home')} />
+        <Button variant="plain" onClick={() => setRegister(!register)}>{register ? 'Уже є акаунт' : 'Створити акаунт'}</Button>
+      </div>
+    </div>
+  )
+}
+
+/** What someone sees after opening an invite link, before they have any account. */
+export function Invite({ go }: AppState) {
+  const [way, setWay] = useState<'guest' | 'register'>()
+  return (
+    <div data-paper="tomato" className="flex min-h-dvh flex-col">
+      <PaperBand />
+      <div className="flex flex-col gap-4 px-5 pt-4 pb-8">
+        <h1 className="display text-display">Оля кличе тебе в групу «Родина»</h1>
+        <div className="flex -space-x-2">
+          {(['olia', 'ira', 'tato'] as const).map((id) => <span key={id} className="rounded-pill ring-3 ring-ground"><Avatar paper={people[id].paper} name={people[id].name} /></span>)}
+        </div>
+        <Button variant="paper" onClick={() => go('home')}>Приєднатися через Google</Button>
+        <Button variant="soft" onClick={() => setWay('register')}>Зареєструватися поштою</Button>
+        <Button variant="plain" onClick={() => setWay('guest')}>Зайти як гість</Button>
+      </div>
+      <Sheet open={way === 'guest'} onClose={() => setWay(undefined)} title="Зайти як гість" paper="tomato">
+        <p className="text-ink-2">Бачитимеш тільки групу «Родина». Акаунт можна створити пізніше.</p>
+        <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); go('guest') }}>
+          <label className="flex flex-col gap-1.5 font-semibold">Як тебе звати<input className={field} autoComplete="name" required /></label>
+          <Button variant="paper" type="submit">Зайти</Button>
+        </form>
+      </Sheet>
+      <Sheet open={way === 'register'} onClose={() => setWay(undefined)} title="Новий акаунт" paper="tomato">
+        <Credentials name submit="Створити й приєднатися" onSubmit={() => go('home')} />
+      </Sheet>
+    </div>
+  )
+}
+
+/** A guest's home: the one group they were invited to, with nothing to manage. */
+export function Guest({ go }: AppState) {
+  return (
+    <div className="flex flex-col gap-6">
+      <Header title="Родина" />
+      <ul className="px-5">
+        {(['olia', 'ira', 'tato'] as const).map((id) => (
+          <li key={id} className="border-b border-line last:border-0">
+            <button onClick={() => go(id)} className="flex w-full items-center gap-4 py-3 text-left">
+              <Avatar paper={people[id].paper} name={people[id].name} size={56} />
+              <span className="flex-1">
+                <span className="display block text-title">{people[id].name}</span>
+                <span className="block text-caption text-ink-2">{people[id].date}, {people[id].when}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="mx-5 flex flex-col items-start gap-3 rounded-field bg-well p-5">
+        <p className="font-semibold">Ти тут як гість. Щоб вести власні списки, створи акаунт.</p>
+        <Button onClick={() => go('signin')}>Створити акаунт</Button>
       </div>
     </div>
   )

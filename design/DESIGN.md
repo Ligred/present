@@ -22,6 +22,10 @@ Sofia Sans Extra Condensed 800 for names and titles, large. Sofia Sans for every
 
 One column, 20px gutter. Wishes are a two-column shelf of pictures, three on wide screens. Choices and details open in bottom sheets. Five places in the bar: Головна, Мої списки, Я дарую, Люди, Події. From 768px the bar becomes a left rail.
 
+## Signing in and guests
+
+Sign-in is Google, or email and password. An invite link offers three ways in: Google, a new account, or guest with just a name. A guest's bar has two places, «Група» and «Я дарую», and no group management. That a guest can take gifts is an assumption until the spec says so.
+
 ## Motion
 
 Two moments, both answers to a tap: paper closes over a gift you take, and the Secret Santa parcel opens to show your giftee. Reduced motion turns both off.
@@ -46,4 +50,4 @@ The pictures of items in the prototype are drawn stand-ins. The app shows the pi
 
 ## Not drawn yet
 
-Group management, invite acceptance, event creation, the Secret Santa organiser's view, "Anyone with the link" signed out, English. They reuse the same parts.
+Group management, event creation, the Secret Santa organiser's view, "Anyone with the link" signed out, English. They reuse the same parts.

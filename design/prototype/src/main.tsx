@@ -5,7 +5,7 @@ import { createToaster, Toast, ToastAction, ToastDescription, ToastRegion, Toast
 import { CalendarDays, Gift, House, ListChecks, Palette, Users } from 'lucide-react'
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Events, Gifts, Home, MyList, People, PersonList, Pool, Santa, SignIn, type AppState, type Claim } from './screens'
+import { Events, Gifts, Guest, Home, Invite, MyList, People, PersonList, Pool, Santa, SignIn, type AppState, type Claim } from './screens'
 import { System } from './System'
 
 const tabs = [
@@ -25,10 +25,14 @@ function App() {
   const [screen, setScreen] = useState(route)
   const [claims, setClaims] = useState<Record<string, Claim>>({})
   const [fresh, setFresh] = useState<string>()
+  const [guest, setGuest] = useState(() => route() === 'guest')
   const [theme, setTheme] = useState(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
 
   useEffect(() => {
-    const onHash = () => { setScreen(route()); setFresh(undefined); scrollTo(0, 0) }
+    const onHash = () => { const next = route()
+      if (next === 'guest') setGuest(true)
+      if (next === 'signin' || next === 'home') setGuest(false)
+      setScreen(next); setFresh(undefined); scrollTo(0, 0) }
     addEventListener('hashchange', onHash)
     return () => removeEventListener('hashchange', onHash)
   }, [])
@@ -62,18 +66,22 @@ function App() {
     screen === 'santa' ? <Santa {...app} /> :
     screen === 'system' ? <System {...app} theme={theme} setTheme={themed} /> :
     screen === 'signin' ? <SignIn {...app} /> :
-    screen in parent ? <PersonList key={screen} id={screen} {...app} /> :
+    screen === 'invite' ? <Invite {...app} /> :
+    screen === 'guest' ? <Guest {...app} /> :
+    screen in parent ? <PersonList key={screen} id={screen} {...app} go={(to) => app.go(guest && to === 'home' ? 'guest' : to)} /> :
     <Home {...app} />
 
-  const active = parent[screen] ?? screen
+  const active = guest && parent[screen] === 'home' ? 'guest' : (parent[screen] ?? screen)
+  const bare = screen === 'signin' || screen === 'invite'
+  const items = guest ? [['guest', 'Група', Users] as const, tabs[2]] : [...tabs, ['system', 'Система', Palette] as const]
 
   return (
     <>
-      <main key={screen} className={`mx-auto w-full max-w-2xl ${screen === 'signin' ? '' : 'pb-28 md:pt-4 md:pb-12'}`}>{view}</main>
-      {screen !== 'signin' && (
+      <main key={screen} className={`mx-auto w-full max-w-2xl ${bare ? '' : 'pb-28 md:pt-4 md:pb-12'}`}>{view}</main>
+      {!bare && (
         <nav aria-label="Розділи" className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-ground pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-24 md:border-t-0 md:border-r">
-          <ul className="grid grid-cols-5 md:flex md:h-full md:flex-col md:gap-2 md:pt-6">
-            {[...tabs, ['system', 'Система', Palette] as const].map(([id, label, Icon]) => (
+          <ul className={`grid ${guest ? 'grid-cols-2' : 'grid-cols-5'} md:flex md:h-full md:flex-col md:gap-2 md:pt-6`}>
+            {items.map(([id, label, Icon]) => (
               <li key={id} className={id === 'system' ? 'hidden md:mt-auto md:block md:pb-4' : ''}>
                 <a href={`#${id}`} aria-current={active === id ? 'page' : undefined} className="group flex min-h-16 flex-col items-center justify-center gap-0.5 text-caption text-ink-2 aria-[current=page]:font-bold aria-[current=page]:text-ink">
                   <span className="grid h-8 w-14 place-items-center rounded-pill group-aria-[current=page]:bg-ink group-aria-[current=page]:text-on-ink"><Icon size={20} /></span>
