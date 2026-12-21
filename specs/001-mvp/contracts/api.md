@@ -24,7 +24,7 @@ Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client trans
 | PUT /pools/:id/pledge; DELETE /pools/:id/members/:userId | |
 | POST /pools/:id/members; PUT /pools/:id/members/:userId/received | organizer |
 | GET, POST /events; GET, PATCH, DELETE /events/:id | |
-| POST /events/:id/participants; PUT /events/:id/rsvp | |
+| POST /events/:id/participants; DELETE /events/:id/participants/:userId; PUT /events/:id/rsvp | invitees are the organizer's connections |
 | PUT /events/:id/exclusions; POST /events/:id/draw | organizer; draw returns no pairings |
 | GET /events/:id/my-giftee | own assignment only |
 | POST /link-preview | `{url}` to `{title?, imageUrl?, priceMinor?, currency?}` |

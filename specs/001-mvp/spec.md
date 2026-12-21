@@ -66,7 +66,7 @@ A listed person must still be a connection, and a listed group counts only while
 
 ### US6 (P2) Events and Secret Santa
 
-1. **Given** a user, **when** they create an event (title, date, optional group, optional budget, optional person it is for), **then** invited people see it and can accept or decline. Pools can be started inside an event for its person; that person never sees them.
+1. **Given** a user, **when** they create an event (title, date, optional group, optional budget, optional person it is for), **then** invited people (the organizer's connections) see it and can accept or decline; the organizer can remove a participant, and a participant who stops being a connection stays listed. Pools can be started inside an event for its person; that person never sees them.
 2. **Given** a Secret Santa with at least 3 accepted participants, **when** the organizer draws, **then** everyone gets exactly one giftee, nobody gets themselves, and exclusions are respected.
 3. **Given** a draw, **then** each participant sees only their own giftee. No screen or API response shows anyone else's pairing, the organizer included.
 4. **Given** exclusions that make a draw impossible, **then** the organizer is told so and nothing changes.
@@ -88,18 +88,19 @@ Questions to a list owner without revealing the asker, web push and email notifi
 ### Access and surprise (the rules that must never break)
 
 - **FR-001** Every read of a list, item, claim, pool or event MUST pass one shared access policy. A resource the user may not read answers `404`.
-- **FR-002** No response to a list owner or pool recipient MAY contain, or change because of, claims or pledges: not in status, headers or body, for reads or writes. That includes flags, counts, totals, order, timestamps, limits (hidden removed items do not count towards any limit) and errors. A claim or pool call by the owner or recipient is refused with one constant answer, checked before any gifting state is read.
+- **FR-002** No response to a list owner or pool recipient MAY contain, or change because of, claims or pledges: not in status, headers or body, for reads or writes. That includes flags, counts, totals, order, timestamps, limits (hidden removed items do not count towards any limit) and errors. A claim call by the owner is refused with a constant `403`; a pool call by the recipient gets the same `404` as a pool that does not exist. Both checks run before any claim or pledge is read.
 - **FR-003** A gift pool MUST be invisible to its recipient everywhere, including lists, events, search and counts.
 - **FR-007** Accepted limit: an owner who opens their own link with a second account can see claims.
 - **FR-004** Signed-out readers of a link MUST NOT receive any claim or pool state.
 - **FR-005** Losing access releases the user's "reserved" claims; "bought" claims stay in the claimer's "My gifts" with title only. Triggers: visibility change, a person or group removed from the audience, leaving or removal from a group, group deletion, share link reset.
+- **FR-008** When a pool organizer leaves, deletes their account or loses access (the FR-005 triggers), an open pool passes to the longest-standing active member, or is cancelled if there is none. A recipient who deletes their account cancels the pool.
 - **FR-006** Invite and share tokens MUST be at least 128 random bits and revocable. Invite tokens are stored hashed. Share tokens are stored hashed for lookup and encrypted (app key) so the owner can copy the link again; "reset link" is a separate action that removes access granted through the old one. Removing a member revokes the group's active invites. Tokens travel in the URL fragment and request bodies, never in API paths.
 
 ### Accounts and groups
 
 - **FR-010** Sign-in with Google only. In hosted projects the Email and anonymous providers are disabled, and the API rejects identities that are not Google-backed. Email and password exists only in local and CI environments.
 - **FR-011** A group has exactly one owner. The owner transfers ownership before leaving, or deletes the group. Admins invite and remove members but not the owner or other admins; only the owner changes roles.
-- **FR-012** A user can delete their account. Their lists and items are removed; claimers of those items keep a "My gifts" entry with the title and "no longer on the list". Their claims are released, their pledges removed, pools they organize or are the recipient of are cancelled, events they organize are cancelled, and a drawn event they took part in asks for a redraw. Groups they own pass to the longest-standing admin, else member, else are deleted. The auth user is deleted with a server-only key, and tokens of a deleted user are rejected (tombstone). Deleting a list behaves like deleting its items.
+- **FR-012** A user can delete their account. Their lists and items are removed; claimers of those items keep a "My gifts" entry with the title and "no longer on the list". Their claims are released, their pledges removed, pools they are the recipient of are cancelled, pools they organize follow FR-008, events they organize are cancelled, and a drawn event they took part in asks for a redraw. Groups they own pass to the longest-standing admin, else member, else are deleted. The auth user is deleted with a server-only key, and tokens of a deleted user are rejected (tombstone). Deleting a list behaves like deleting its items.
 
 ### Wishlists and items
 
@@ -108,7 +109,7 @@ Questions to a list owner without revealing the asker, web push and email notifi
 - **FR-022** Deleting an item (or its list) with claims or pledges hides it and keeps it for claimers and pool members.
 - **FR-025** Item and image URLs allow only `http` and `https`; images load with `referrerpolicy="no-referrer"`.
 - **FR-023** If the owner lowers a quantity below what is claimed, the save succeeds unchanged in wording and claimers see a warning.
-- **FR-024** A claim and a gift pool cannot both be active on the same unit of an item.
+- **FR-024** A claim and a gift pool cannot both be active on the same item.
 
 ### Link preview
 

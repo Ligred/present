@@ -27,7 +27,7 @@ erDiagram
 | groups | id, name, emoji | |
 | group_members | group_id, user_id, role `owner\|admin\|member` | PK (group, user); one owner per group (partial unique index) |
 | group_invites | id, group_id, token_hash, expires_at, max_uses, uses, revoked_at, created_by | |
-| wishlists | id, owner_id, title, description, visibility `private\|selected\|connections\|link`, share_token_hash, share_token_encrypted | |
+| wishlists | id, owner_id, title, description, visibility `private\|selected\|connections\|link`, share_token_hash, share_token_encrypted, removed_at | a removed list is excluded from every read and from the 50-list limit; its items and claims stay |
 | wishlist_people | wishlist_id, user_id | |
 | wishlist_groups | wishlist_id, group_id | |
 | link_grants | wishlist_id, user_id | signed-in users who opened the link; deleted on rotate or when visibility leaves `link` |

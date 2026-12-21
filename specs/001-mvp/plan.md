@@ -49,7 +49,7 @@ Modules: `auth`, `users`, `groups`, `wishlists` (with items), `gifting` (claims 
 - Vercel Services: `/api/*` to `api`, everything else to `web`; region next to the database (both in the EU).
 - Preview deployments use a second Supabase project (the free plan allows two), never production data.
 - CI: `vp check`, type check, knip, fallow, unit, integration on a Postgres service, build, Playwright against a local Supabase.
-- Vercel's automatic production deploys are off. A GitHub Actions workflow on `main` runs migrations and then deploys; migrations are expand-only, a removal ships later.
+- Vercel's automatic preview and production deploys are off. A GitHub Actions workflow on `main` runs migrations and then deploys; migrations are expand-only, a removal ships later.
 - Database dumps are encrypted to a public key (the private key stays offline) and kept in private storage, not in public workflow artifacts.
 - Fallback to Cloud Run: one container where the API also serves the built web files.
 
