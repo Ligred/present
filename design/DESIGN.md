@@ -24,7 +24,7 @@ One column, 20px gutter. Wishes are a two-column shelf of pictures, three on wid
 
 ## Signing in and guests
 
-Sign-in is Google, or email and password. An invite link offers three ways in: Google, a new account, or guest with just a name. A guest's bar has two places, «Група» and «Я дарую», and no group management. That a guest can take gifts is an assumption until the spec says so.
+Sign-in is Google, or email and password. Registering by email confirms with a 6-digit code. An invite link offers three ways in: Google, email, or guest with just a name. A guest's bar has two places, «Група» and «Я дарую». Guests take gifts and pledge, but see no way to create groups, events or pools, to invite, to share by link or to paste a link. Members see a guest with a dashed avatar and «гість».
 
 ## Motion
 

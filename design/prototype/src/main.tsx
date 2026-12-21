@@ -44,6 +44,7 @@ function App() {
   const app: AppState = {
     claims,
     fresh,
+    guest,
     unclaim,
     claim: (id) => {
       setFresh(id)

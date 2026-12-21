@@ -12,6 +12,7 @@ export type Claim = 'reserved' | 'bought'
 export type AppState = {
   claims: Record<string, Claim>
   fresh?: string
+  guest?: boolean
   claim: (id: string) => void
   unclaim: (id: string) => void
   buy: (id: string) => void
@@ -137,7 +138,7 @@ export function PersonList({ id, ...app }: AppState & { id: string }) {
             ) : (
               <div className="flex flex-col gap-2">
                 <Button variant="paper" onClick={() => app.claim(open.id)}>Візьму це</Button>
-                <Button variant="soft" onClick={() => app.go('pool')}>Скинутися разом</Button>
+                {!app.guest && <Button variant="soft" onClick={() => app.go('pool')}>Скинутися разом</Button>}
               </div>
             )}
           </>
@@ -326,6 +327,13 @@ export function People({ say, go }: AppState) {
                 </button>
               </li>
             ))}
+            {name === 'Родина' && (
+              <li className="flex w-20 flex-col items-center gap-1.5">
+                <span aria-hidden="true" className="display grid size-19 place-items-center rounded-pill border-2 border-dashed border-ink-2 text-title">М</span>
+                <span className="font-semibold">Марко</span>
+                <span className="-mt-1.5 text-caption text-ink-2">гість</span>
+              </li>
+            )}
           </ul>
         </Section>
       ))}
@@ -396,8 +404,18 @@ function PaperBand() {
 }
 
 function Credentials({ submit, onSubmit, name }: { submit: string; onSubmit: () => void; name?: boolean }) {
+  const [code, setCode] = useState(false)
+  if (code) {
+    return (
+      <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); onSubmit() }}>
+        <label className="flex flex-col gap-1.5 font-semibold">Код із листа, 6 цифр<input className={`${field} display text-center text-display tracking-[0.3em]`} inputMode="numeric" autoComplete="one-time-code" maxLength={6} /></label>
+        <Button type="submit">Підтвердити</Button>
+        <Button variant="plain" onClick={() => setCode(false)}>Змінити пошту</Button>
+      </form>
+    )
+  }
   return (
-    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); onSubmit() }}>
+    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (name) setCode(true); else onSubmit() }}>
       {name && <label className="flex flex-col gap-1.5 font-semibold">Як тебе звати<input className={field} autoComplete="name" /></label>}
       <label className="flex flex-col gap-1.5 font-semibold">Пошта<input className={field} type="email" autoComplete="email" /></label>
       <label className="flex flex-col gap-1.5 font-semibold">Пароль<input className={field} type="password" autoComplete={name ? 'new-password' : 'current-password'} /></label>
@@ -423,6 +441,16 @@ export function SignIn({ go }: AppState) {
   )
 }
 
+function EmailJoin({ onDone }: { onDone: () => void }) {
+  const [register, setRegister] = useState(true)
+  return (
+    <>
+      <Credentials key={String(register)} name={register} submit={register ? 'Створити й приєднатися' : 'Увійти й приєднатися'} onSubmit={onDone} />
+      <Button variant="plain" onClick={() => setRegister(!register)}>{register ? 'Уже є акаунт' : 'Створити акаунт'}</Button>
+    </>
+  )
+}
+
 /** What someone sees after opening an invite link, before they have any account. */
 export function Invite({ go }: AppState) {
   const [way, setWay] = useState<'guest' | 'register'>()
@@ -435,7 +463,7 @@ export function Invite({ go }: AppState) {
           {(['olia', 'ira', 'tato'] as const).map((id) => <span key={id} className="rounded-pill ring-3 ring-ground"><Avatar paper={people[id].paper} name={people[id].name} /></span>)}
         </div>
         <Button variant="paper" onClick={() => go('home')}>Приєднатися через Google</Button>
-        <Button variant="soft" onClick={() => setWay('register')}>Зареєструватися поштою</Button>
+        <Button variant="soft" onClick={() => setWay('register')}>Увійти або зареєструватися поштою</Button>
         <Button variant="plain" onClick={() => setWay('guest')}>Зайти як гість</Button>
       </div>
       <Sheet open={way === 'guest'} onClose={() => setWay(undefined)} title="Зайти як гість" paper="tomato">
@@ -445,8 +473,8 @@ export function Invite({ go }: AppState) {
           <Button variant="paper" type="submit">Зайти</Button>
         </form>
       </Sheet>
-      <Sheet open={way === 'register'} onClose={() => setWay(undefined)} title="Новий акаунт" paper="tomato">
-        <Credentials name submit="Створити й приєднатися" onSubmit={() => go('home')} />
+      <Sheet open={way === 'register'} onClose={() => setWay(undefined)} title="Поштою" paper="tomato">
+        <EmailJoin onDone={() => go('home')} />
       </Sheet>
     </div>
   )
