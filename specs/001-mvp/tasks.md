@@ -7,7 +7,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 - [ ] T000 [O] Create the accounts
   - Why: agents cannot create accounts or hold credentials.
-  - Steps: check two free Supabase project slots are available; two projects (production, preview) in an EU region; disable the Data API and the Email and anonymous sign-in providers; a Google OAuth client (consent screen published), added as the Google provider in both; import the repository in Vercel, turn off automatic preview and production deploys, create a protection bypass secret for tests; create a Vercel token and note the org and project ids; create a database backup key pair (keep the private key offline) and private storage for dumps; add the values named in `.env.example` to Vercel and GitHub; turn on secret scanning with push protection. After T002 has run once, protect `main` with its checks as required.
+  - Steps: check two free Supabase project slots are available; two projects (production, preview) in an EU region; disable the Data API; in both projects enable the Email provider with email confirmation and a minimum password length of 8, anonymous sign-ins and manual identity linking; a Cloudflare Turnstile site, its secret set as the CAPTCHA in Supabase; a dedicated Gmail account with 2-step verification and an app password, set as custom SMTP; email templates for confirm signup, reset password and change email that send the 6-digit code; a Google OAuth client (consent screen published), added as the Google provider in both; import the repository in Vercel, turn off automatic preview and production deploys, create a protection bypass secret for tests; create a Vercel token and note the org and project ids; create a database backup key pair (keep the private key offline) and private storage for dumps; add the values named in `.env.example` to Vercel and GitHub; turn on secret scanning with push protection. After T002 has run once, protect `main` with its checks as required.
   - Done when: `.env.example` names all have values in both places. Never paste a value into a chat or the repository.
 
 ## Phase 1: walking skeleton (PR 1)
@@ -33,8 +33,8 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 - [ ] T005 [M] App shell: routes, bottom navigation, themes, i18n uk/en, PWA manifest and service worker (FR-040 to FR-044). Depends T001, T004e
   - AC: installable; offline shows the offline state; no API response is cached.
   - CHECK: `vp run e2e -- shell && echo SHELL OK` EXPECT: `SHELL OK`
-- [ ] T006 [J] Google sign-in, JWT guard, profile on first request, `/api/me`; password sign-in only in local and CI. Depends T003, T004, T005
-  - AC: US1 1 and 3; expired, wrong-issuer, unsigned and non-Google tokens get 401; the production build has no password form; a direct email sign-up against the hosted preview project is refused.
+- [ ] T006 [J] Sign-in with Google and with email and password (register, confirm by code, reset), CAPTCHA, JWT guard, profile on first request, `/api/me`. Depends T003, T004, T005
+  - AC: US1 1, 2 and 4; expired, wrong-issuer and unsigned tokens get 401; a guest token without a group gets 403 everywhere except `/me`; registering one email twice with different passwords and then confirming leaves only the second password working (if Supabase does not do this, set the password again after the code and end other sessions); Google sign-in over an unconfirmed registration is safe; a password reset ends other sessions; a direct sign-up without CAPTCHA against the hosted preview project is refused; an unconfirmed email cannot sign in.
   - CHECK: `vp run api#test -- auth && vp run e2e -- sign-in && echo AUTH OK` EXPECT: `AUTH OK`
 
 ## Phase 2: groups (PR 2)
@@ -43,18 +43,22 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
   - AC: unit and integration tests for member, former member, stranger.
   - CHECK: `vp run api#test:integration -- access && echo ACCESS OK` EXPECT: `ACCESS OK`
 - [ ] T011 [J] Groups and roles API (FR-011, FR-021), removal revokes invites · CHECK: `vp run api#test:integration -- groups && echo GROUPS OK` EXPECT: `GROUPS OK`
-- [ ] T012 [J] Invites API (FR-006) with expiry, use limit, revoke · CHECK: `vp run api#test:integration -- invites && echo INVITES OK` EXPECT: `INVITES OK`
+- [ ] T012 [J] Invites API (FR-006) with expiry, use limit, revoke; any registered member invites · CHECK: `vp run api#test:integration -- invites && echo INVITES OK` EXPECT: `INVITES OK`
 - [ ] T013 [M] Group and People screens, join flow (US2) · CHECK: `vp run e2e -- groups && echo E2E OK` EXPECT: `E2E OK`
+
+- [ ] T014 [J] Guest entry from an invite, guest permissions in `access`, upgrade to Google or email, merge into an existing account, `DELETE /me` with auth-user deletion, cleanup of inactive and group-less guests including anonymous auth users without a profile (US8, FR-013 to FR-015)
+  - AC: an e2e journey joins as a guest, upgrades and keeps the membership; merge works after the invite has expired, and a failed sign-in changes nothing; a guest gets 403 on admin, group-creation, invite, share-link, `link` visibility and `/link-preview` routes; making a guest admin or owner is refused. Later tasks extend merge and deletion to their data.
+  - CHECK: `vp run api#test:integration -- guests && vp run e2e -- guest && echo GUEST OK` EXPECT: `GUEST OK`
 
 ## Phase 3: wishlists (PR 3)
 
-- [ ] T020 [J] Visibility predicate for all four options, former members included and the access matrix test (FR-001, SC-003) · CHECK: `vp run api#test:integration -- access-matrix && echo MATRIX OK` EXPECT: `MATRIX OK`
+- [ ] T020 [J] Visibility predicate for all four options, former members and guests included, and the access matrix test (FR-001, SC-003) · CHECK: `vp run api#test:integration -- access-matrix && echo MATRIX OK` EXPECT: `MATRIX OK`
 - [ ] T021 [J] Lists and items API, share links, link grants, signed-out view (FR-004, FR-006, FR-020 to FR-022) · CHECK: `vp run api#test:integration -- wishlists && echo LISTS OK` EXPECT: `LISTS OK`
 - [ ] T022 [M] List, item and audience picker screens (US3) · CHECK: `vp run e2e -- wishlists && echo E2E OK` EXPECT: `E2E OK`
 
 ## Phase 4: claims (PR 4). First usable release
 
-- [ ] T030 [J] Claims API with row lock (US4, FR-002, FR-005, FR-022, FR-023), route-enumerating surprise test (SC-002), race test (SC-004), claimer name rules · CHECK: `vp run api#test:integration -- claims surprise && echo CLAIMS OK` EXPECT: `CLAIMS OK`
+- [ ] T030 [J] Claims API with row lock (US4, FR-002, FR-005, FR-022, FR-023), route-enumerating surprise test (SC-002), race test (SC-004), claimer name rules, guest link access (FR-015), merge and deletion of claims · CHECK: `vp run api#test:integration -- claims surprise && echo CLAIMS OK` EXPECT: `CLAIMS OK`
 - [ ] T031 [M] Claim controls and "My gifts" · CHECK: `vp run e2e -- claims && echo E2E OK` EXPECT: `E2E OK`
 - [ ] T033 [J] Scheduled health check and encrypted database dump with a tested restore, before the first real users
   - AC: a dump from preview is restored into an empty database and the row counts match.
@@ -62,13 +66,13 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 5: group gifts (PR 5)
 
-- [ ] T040 [J] Pools API (US5, FR-003, FR-024); organizer handover (FR-008), extend surprise and access matrix tests to pools · CHECK: `vp run api#test:integration -- pools surprise && echo POOLS OK` EXPECT: `POOLS OK`
+- [ ] T040 [J] Pools API (US5, FR-003, FR-024); organizer handover (FR-008), guest confinement in pools (FR-015), merge and deletion of pledges, extend surprise and access matrix tests to pools · CHECK: `vp run api#test:integration -- pools surprise && echo POOLS OK` EXPECT: `POOLS OK`
 - [ ] T041 [M] Pool screens · CHECK: `vp run e2e -- pools && echo E2E OK` EXPECT: `E2E OK`
 
 ## Phase 6: events and Secret Santa (PR 6)
 
 - [ ] T050 [J] Draw as a pure function: property tests over 1,000 random groups with exclusions, impossible cases reported · CHECK: `vp run api#test -- santa-draw && echo DRAW OK` EXPECT: `DRAW OK`
-- [ ] T051 [J] Events, RSVP, exclusions, draw, my-giftee API (US6), claimer names hidden from Secret Santa participants, events with a person and their pools, matrix and surprise tests extended · CHECK: `vp run api#test:integration -- events && echo EVENTS OK` EXPECT: `EVENTS OK`
+- [ ] T051 [J] Events, RSVP, exclusions, draw, my-giftee API (US6), claimer names hidden from Secret Santa participants, guest confinement in events (FR-015), merge and deletion of event data, events with a person and their pools, matrix and surprise tests extended · CHECK: `vp run api#test:integration -- events && echo EVENTS OK` EXPECT: `EVENTS OK`
 - [ ] T052 [M] Event screens · CHECK: `vp run e2e -- events && echo E2E OK` EXPECT: `E2E OK`
 
 - [ ] T053 [J] Account deletion for every entity (FR-012) and the settings screen (name, language, theme, delete) · CHECK: `vp run api#test:integration -- account && vp run e2e -- settings && echo ACCOUNT OK` EXPECT: `ACCOUNT OK`

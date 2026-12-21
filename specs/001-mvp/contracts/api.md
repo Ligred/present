@@ -1,18 +1,20 @@
 # API
 
 Base path `/api`. JSON. `Authorization: Bearer <Supabase access token>` unless marked public. Request and response schemas live in `packages/contracts`.
+Sign-in, registration, confirmation codes and password reset go from the web app to Supabase Auth directly; the API only verifies the resulting token. A guest calling an endpoint closed to guests gets `403`.
 Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client translates `code`. `400` invalid, `401` no session, `403` readable but not allowed, `404` missing or not readable, `409` conflict, `429` limited.
 
 | Method and path | Does |
 | --- | --- |
 | GET /health (public), GET /health/db (public) | liveness; one trivial query |
-| GET, PATCH, DELETE /me | profile, account deletion |
+| GET, PATCH, DELETE /me | profile, account deletion; guests included |
+| POST /me/merge-guest | called with the account's token, the guest token in the body; moves everything and deletes the guest (US8.6) |
 | GET /people | connections, each once, with shared groups |
 | GET, POST /groups; GET, PATCH, DELETE /groups/:id | |
 | PATCH, DELETE /groups/:id/members/:userId | role, removal or leaving |
 | POST /groups/:id/transfer | new owner |
-| GET, POST /groups/:id/invites; DELETE /invites/:id | |
-| POST /invites/preview (public: group name only), POST /invites/accept | token in the body |
+| GET, POST /groups/:id/invites; DELETE /invites/:id | registered members; delete by creator or admin |
+| POST /invites/preview (public: group name only), POST /invites/accept | token in the body; a guest sends a name |
 | GET, POST /wishlists; GET, PATCH, DELETE /wishlists/:id | owner response or reader response |
 | GET /people/:userId/wishlists | lists of that person the caller can read |
 | GET /wishlists/:id/share-link; POST /wishlists/:id/share-link/reset | owner copies or resets |

@@ -23,9 +23,9 @@ erDiagram
 
 | Table | Columns | Rules |
 | --- | --- | --- |
-| profiles | id (auth user id), display_name, avatar_url, locale, deleted_at | a deleted profile is a tombstone with no personal data |
+| profiles | id (auth user id), display_name, avatar_url, locale, is_guest, last_seen_at, deleted_at | a deleted profile is a tombstone with no personal data; is_guest follows the token and only goes from true to false |
 | groups | id, name, emoji | |
-| group_members | group_id, user_id, role `owner\|admin\|member` | PK (group, user); one owner per group (partial unique index) |
+| group_members | group_id, user_id, role `owner\|admin\|member` | PK (group, user); one owner per group (partial unique index); a guest is always `member` |
 | group_invites | id, group_id, token_hash, expires_at, max_uses, uses, revoked_at, created_by | |
 | wishlists | id, owner_id, title, description, visibility `private\|selected\|connections\|link`, share_token_hash, share_token_encrypted, removed_at | a removed list is excluded from every read and from the 50-list limit; its items and claims stay |
 | wishlist_people | wishlist_id, user_id | |
@@ -33,7 +33,7 @@ erDiagram
 | link_grants | wishlist_id, user_id | signed-in users who opened the link; deleted on rotate or when visibility leaves `link` |
 | items | id, wishlist_id, title, url, image_url, price_minor, currency, note, priority 1–3, quantity ≥ 1, position, removed_at | price and currency both set or both null |
 | claims | id, item_id, user_id, quantity, show_name, status `reserved\|bought` | unique (item, user); quantity checked in a transaction holding a lock on the item row |
-| gift_pools | id, recipient_id, organizer_id, item_id null, event_id null, title, target_minor, currency, status `open\|bought\|cancelled` | recipient never a member; recipient equals the item's list owner; one non-cancelled pool per item; item row locked for claims and pools |
+| gift_pools | id, recipient_id, organizer_id, item_id null, event_id null, group_id null, title, target_minor, currency, status `open\|bought\|cancelled` | recipient never a member; recipient equals the item's list owner; one non-cancelled pool per item; item row locked for claims and pools |
 | pool_members | pool_id, user_id, pledge_minor null, received_at, left_at | |
 | events | id, type `occasion\|secret_santa`, title, date, group_id null, honoree_id null, organizer_id, budget_minor, currency, drawn_at, needs_redraw, cancelled_at | |
 | event_participants | event_id, user_id, rsvp `invited\|yes\|no` | |

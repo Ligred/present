@@ -38,6 +38,9 @@ Modules: `auth`, `users`, `groups`, `wishlists` (with items), `gifting` (claims 
 - The API verifies the Supabase JWT (issuer, audience, expiry, signature via JWKS) in a global guard; public routes are marked explicitly.
 - Supabase Data API disabled; row level security enabled with no policies on every table, as a second lock.
 - Secrets only in Vercel and GitHub settings. The repository is public: `.env.example` holds names only, workflows from forks get no secrets.
+- Guests are Supabase anonymous users (`is_anonymous` in the token). For the caller, `access` reads that claim; for another user (role change, ownership, heir, the "guest" mark) it reads `profiles.is_guest`. Nothing outside `access` decides guest permissions.
+- The Content-Security-Policy allows Turnstile. Local and CI runs use Turnstile's test keys.
+- Cloudflare Turnstile on sign-in, registration, password reset and guest entry, because the publishable key lets anyone call Supabase Auth directly.
 - Rate limits on invite acceptance and link preview, stored in Postgres (memory is per instance on serverless). Share tokens are too long to guess, so reads are not limited.
 - Content-Security-Policy and the usual security headers on the web app, because the session lives in the browser.
 - The server holds `SUPABASE_SECRET_KEY` (account deletion) and `APP_ENCRYPTION_KEY` (share tokens).
