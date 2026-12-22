@@ -13,10 +13,12 @@ The owner runs the **Developer** role of [the pipeline](DEVELOPMENT_PIPELINE.md)
 7. If a task needs a credential, an account or a product decision, stop that task, write `Blocked: OWNER: <exact question>` in your report and go on with the next task that does not depend on it.
 8. Stop after the batch. Report per task: files changed, gate output lines, acceptance criteria met, deviations, blockers.
 
-## Current batch: 2 (finish phase 1)
+## Current batch: 3 (T005b, round 2)
 
-- Branch: `phase-1-skeleton` (pull first: the orchestrator added tester files and edited `tasks.md`).
-- Batch 1 (T001, T002, T004) and T004d, T005 passed code review and both testers.
-- Tasks, in order: **T005b** `Cache-Control: no-store` on the API, then **T005c** phase 1 review follow-ups. Both are in `tasks.md`.
-- Keep every existing test green; tests named `*.acceptance.*` and `*.adversarial.*` belong to the testers. If a follow-up changes a constraint name they use, update that test, nothing else in it.
-- Skip T003, T004b and T006: they need the owner's accounts (T000). Stop after T005c and report.
+- Branch: `phase-1-skeleton` (pull first; history was rewritten on 2026-12-22, so reset your local branch to `origin/phase-1-skeleton` if it diverged).
+- Gate T failed T005b. CI on the head shows six real failures: responses refused before any handler get no `Cache-Control: no-store`.
+  - Malformed JSON body (400) and a body over the size limit (413), in both `no-store.acceptance.test.ts` and `no-store.adversarial.test.ts`.
+  - Broken percent-encoding in a path, `GET /api/%E0%A4%A` and `GET /api/probe/number/%E0%A4%A`.
+  - Fix in production code so the header is set before the body parser and before route matching, for the app built by `main.ts` and for the test apps. One way: a shared bootstrap function that both use, or Nest with `bodyParser: false` and the middleware registered first.
+- Two tests assert a status the spec does not state. Change only these two, so they check the header whatever the status: "a 304 for a repeated GET keeps the header" (acceptance) and "POST with an unsupported charset may not be stored" (adversarial). Do not change any other tester assertion.
+- Commit as `T005b: no-store also on responses refused before a handler`, push, stop and report.
