@@ -255,7 +255,8 @@ describe("removal revokes invites (FR-006)", () => {
 
     await api.call("DELETE", `groups/${id}/members/${member.id}`, owner);
 
-    const [row] = await api.sql`select revoked_at from group_invites where id = ${earlier.id}`;
-    expect(new Date(String(row?.revoked_at)).toISOString()).toBe("2020-01-01T00:00:00.000Z");
+    const [row] = await api.sql`select revoked_at = '2020-01-01T00:00:00Z' as kept
+      from group_invites where id = ${earlier.id}`;
+    expect(row?.kept).toBe(true);
   });
 });
