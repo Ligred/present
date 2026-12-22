@@ -26,6 +26,7 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 2. **Given** a visitor, **when** they register with name, email and password, **then** they confirm the email with a 6-digit code and can then sign in. A forgotten password is reset with a code sent by email.
 3. **Given** a signed-in user on a phone, **when** they choose "Install" (or follow the iOS "Add to Home Screen" hint), **then** the app opens standalone with its own icon.
 4. **Given** a signed-out visitor who opens an invite or share link, **when** they sign in, **then** they return to that link (only same-origin return paths are accepted).
+5. **Given** a user or a guest, **when** they add a birthday (day and month, no year) to their profile, or clear it, **then** their connections see the date and the days left next to them, and nobody else does.
 
 ### US2 (P1) Groups
 
@@ -33,8 +34,6 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 2. **Given** any registered member, **when** they create an invite link, **then** anyone who opens it can join with Google, by registering or signing in with email, or as a guest, until it expires (default 7 days), reaches its use limit, or is revoked.
 3. **Given** an owner, **when** they remove a member or change a role, **then** access changes on the next request.
 4. **Given** a member of several groups, **then** Home and People show each group separately and each person once.
-
-5. **Given** a user or a guest, **when** they add a birthday (day and month, no year) to their profile, or clear it, **then** their connections see the date and the days left next to them, and nobody else does.
 
 ### US8 (P1) Join as a guest
 
