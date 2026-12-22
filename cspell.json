@@ -3,7 +3,10 @@
   "language": "en",
   "words": [
     "apikey",
+    "appinstalled",
+    "beforeinstallprompt",
     "esbuild",
+    "fontsource",
     "giftee",
     "gotrue",
     "isready",
@@ -21,6 +24,7 @@
     "schemaname",
     "smallint",
     "tablename",
+    "tanstack",
     "Taras",
     "timestamptz",
     "unlazy",
@@ -38,6 +42,8 @@
     "supabase/.temp",
     "supabase/.branches",
     "supabase/config.jsonc",
-    "apps/api/drizzle/meta"
-  ]
+    "apps/api/drizzle/meta",
+    "design/**"
+  ],
+  "ignoreRegExpList": ["[\\u0400-\\u04FF]+"]
 }

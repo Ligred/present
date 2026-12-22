@@ -5,7 +5,7 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "lib": ["es2024", "dom", "dom.iterable"],
-    "types": ["vite-plus/client"]
+    "types": ["vite-plus/client", "vite-plugin-pwa/client"]
   },
   "include": ["src", "test", "vite.config.ts"]
 }
