@@ -26,6 +26,7 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 2. **Given** a visitor, **when** they register with name, email and password, **then** they confirm the email with a 6-digit code and can then sign in. A forgotten password is reset with a code sent by email.
 3. **Given** a signed-in user on a phone, **when** they choose "Install" (or follow the iOS "Add to Home Screen" hint), **then** the app opens standalone with its own icon.
 4. **Given** a signed-out visitor who opens an invite or share link, **when** they sign in, **then** they return to that link (only same-origin return paths are accepted).
+5. **Given** a user or a guest, **when** they add a birthday (day and month, no year) to their profile, or clear it, **then** their connections see the date and the days left next to them, and nobody else does.
 
 ### US2 (P1) Groups
 
@@ -112,6 +113,7 @@ Questions to a list owner without revealing the asker, web push and email notifi
 - **FR-010** Three ways in: Google, email with password (confirmed by code, at least 8 characters), and guest (only through a valid invite). Auth forms, registration and guest entry are protected by CAPTCHA.
 - **FR-013** A guest session that belongs to no group can do nothing but accept an invite and delete itself. Every guest restriction of US8 is enforced by the API, not by the screens.
 - **FR-015** An event or pool that includes a guest MUST be bound to a group, and everyone in it must be a member of that group. A guest who does not share a current group with a list owner gets no link grant and no claim state; this is checked on every read and claim. Guests are skipped when a pool passes to a new organizer (FR-008).
+- **FR-016** A birthday is optional and stored as day and month only. It is shown only to the user and their connections, never to signed-out readers or link holders who are not connections. A 29 February birthday counts as 28 February in other years.
 - **FR-014** A guest with no activity for 90 days, or removed from their last group, is deleted as in FR-012.
 - **FR-011** A group has exactly one owner. The owner transfers ownership before leaving, or deletes the group. Any registered member invites; an invite is revoked by its creator or an admin. Admins remove members but not the owner or other admins; only the owner changes roles.
 - **FR-012** A user can delete their account. Their lists and items are removed; claimers of those items keep a "My gifts" entry with the title and "no longer on the list". Their claims are released, their pledges removed, pools they are the recipient of are cancelled, pools they organize follow FR-008, events they organize are cancelled, and a drawn event they took part in asks for a redraw. Groups they own pass to the longest-standing admin, else registered member, else are deleted (never to a guest). The auth user is deleted with a server-only key, and tokens of a deleted user are rejected (tombstone). Deleting a list behaves like deleting its items.

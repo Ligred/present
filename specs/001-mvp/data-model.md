@@ -23,7 +23,7 @@ erDiagram
 
 | Table | Columns | Rules |
 | --- | --- | --- |
-| profiles | id (auth user id), display_name, avatar_url, locale, is_guest, last_seen_at, deleted_at | a deleted profile is a tombstone with no personal data; is_guest follows the token and only goes from true to false |
+| profiles | id (auth user id), display_name, avatar_url, birth_day null, birth_month null, locale, is_guest, last_seen_at, deleted_at | birth day and month both set or both null, and a real date; a deleted profile is a tombstone with no personal data; is_guest follows the token and only goes from true to false |
 | groups | id, name, emoji | |
 | group_members | group_id, user_id, role `owner\|admin\|member` | PK (group, user); one owner per group (partial unique index); a guest is always `member` |
 | group_invites | id, group_id, token_hash, expires_at, max_uses, uses, revoked_at, created_by | |
