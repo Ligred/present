@@ -3,13 +3,23 @@ import { fileURLToPath } from "node:url";
 
 const cli = fileURLToPath(new URL("../../node_modules/.bin/supabase", import.meta.url));
 
-/** Address and browser key of the running local stack (`supabase start`). */
-export function localSupabase(): { url: string; publishableKey: string } {
+/** Addresses and browser key of the running local stack (`supabase start`). */
+export function localSupabase() {
   const output = execFileSync(cli, ["status", "-o", "json"], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
   });
-  const status = JSON.parse(output) as { API_URL: string; PUBLISHABLE_KEY: string };
+  const status = JSON.parse(output) as Record<string, string>;
+  const read = (name: string) => {
+    const value = status[name];
+    if (!value) throw new Error(`supabase status has no ${name}`);
+    return value;
+  };
 
-  return { url: status.API_URL, publishableKey: status.PUBLISHABLE_KEY };
+  return {
+    url: read("API_URL"),
+    publishableKey: read("PUBLISHABLE_KEY"),
+    databaseUrl: read("DB_URL"),
+    mailUrl: read("MAILPIT_URL"),
+  };
 }

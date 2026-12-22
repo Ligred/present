@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vp pack --watch --on-success \"node dist/main.mjs\"",
+    "dev": "vp pack --watch --on-success \"node --env-file-if-exists=../../.env dist/main.mjs\"",
     "build": "vp pack",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
@@ -18,9 +18,11 @@
     "@nestjs/platform-express": "catalog:",
     "@present/contracts": "workspace:*",
     "drizzle-orm": "catalog:",
+    "jose": "catalog:",
     "postgres": "catalog:",
     "reflect-metadata": "catalog:",
-    "rxjs": "catalog:"
+    "rxjs": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@nestjs/testing": "catalog:",

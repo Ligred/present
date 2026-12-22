@@ -12,6 +12,10 @@
   },
   "dependencies": {
     "@fontsource-variable/manrope": "catalog:",
+    "@marsidev/react-turnstile": "catalog:",
+    "@present/contracts": "workspace:*",
+    "@supabase/supabase-js": "catalog:",
+    "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "i18next": "catalog:",
     "react": "catalog:",

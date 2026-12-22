@@ -10,8 +10,10 @@ import {
 import { Test } from "@nestjs/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { AppModule } from "../src/app.module.js";
+import { Public } from "../src/modules/auth/decorators.js";
 
 @Controller("probe")
+@Public()
 class ProbeController {
   @Get("unauthorized")
   unauthorized() {

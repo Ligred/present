@@ -1,5 +1,6 @@
 import { Outlet } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useMe } from "../../api/me.js";
 import { Screen } from "./screen.js";
 import { TabBar } from "./tab-bar.js";
 import { useOnline } from "./use-online.js";
@@ -7,6 +8,8 @@ import { useOnline } from "./use-online.js";
 export function Shell() {
   const { t } = useTranslation();
   const online = useOnline();
+  // the first request creates the profile
+  useMe();
 
   return (
     <div className="min-h-dvh md:pl-20 lg:pl-58">

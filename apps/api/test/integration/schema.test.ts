@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { fileURLToPath } from "node:url";
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { databaseUrl } from "./database-url.js";
+import { createTestDatabase } from "./test-database.js";
 
 const tables = [
   "claims",
@@ -26,23 +22,16 @@ const tables = [
   "wishlists",
 ];
 
-const name = `schema_test_${randomUUID().replaceAll("-", "")}`;
-const admin = postgres(databaseUrl, { max: 1 });
-const url = new URL(databaseUrl);
-url.pathname = `/${name}`;
-let sql: postgres.Sql;
+let database: Awaited<ReturnType<typeof createTestDatabase>>;
+let sql: typeof database.sql;
 
 beforeAll(async () => {
-  await admin.unsafe(`create database ${name}`);
-  sql = postgres(url.href, { max: 1, onnotice: () => {} });
-  const migrationsFolder = fileURLToPath(new URL("../../drizzle", import.meta.url));
-  await migrate(drizzle(sql), { migrationsFolder });
+  database = await createTestDatabase();
+  sql = database.sql;
 });
 
 afterAll(async () => {
-  await sql?.end();
-  await admin.unsafe(`drop database if exists ${name} with (force)`);
-  await admin.end();
+  await database?.drop();
 });
 
 const rejects = (query: PromiseLike<unknown>, constraint: string) =>
