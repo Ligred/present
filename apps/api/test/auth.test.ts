@@ -126,6 +126,7 @@ describe("auth guard", () => {
     ],
     ["a subject that is not a user id", () => token({ sub: "service" })],
     ["a deleted account", () => token({ sub: deleted })],
+    ["no guest claim", () => token({ claims: { is_anonymous: undefined } })],
   ])("answers 401 to %s", async (_name, make) => {
     const response = await get("me", await make());
 

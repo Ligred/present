@@ -4,6 +4,7 @@ import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK } from "jose";
 import { AppModule } from "../../src/app.module.js";
+import { AuthAdmin } from "../../src/modules/account/auth-admin.js";
 import { TOKEN_KEYS } from "../../src/modules/auth/token-verifier.js";
 import { createTestDatabase } from "./test-database.js";
 
@@ -19,11 +20,26 @@ export async function startApi() {
   const testDatabase = await createTestDatabase();
   process.env.DATABASE_URL = testDatabase.url;
   process.env.SUPABASE_URL = "http://auth.test";
+  process.env.CRON_SECRET = "cron-test-secret";
+  // stands in for the auth server's admin API
+  const auth = {
+    deleted: [] as string[],
+    anonymous: [] as { id: string; createdAt: Date }[],
+    ensureConfigured() {},
+    async deleteUser(id: string) {
+      auth.deleted.push(id);
+    },
+    async anonymousUsers() {
+      return auth.anonymous;
+    },
+  };
   const pair = await generateKeyPair("ES256");
   const jwk: JWK = { ...(await exportJWK(pair.publicKey)), kid: "k1", alg: "ES256" };
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(TOKEN_KEYS)
     .useValue(createLocalJWKSet({ keys: [jwk] }))
+    .overrideProvider(AuthAdmin)
+    .useValue(auth)
     .compile();
   const app: INestApplication = module.createNestApplication({ logger: false });
   app.setGlobalPrefix("api");
@@ -59,7 +75,9 @@ export async function startApi() {
 
   return {
     sql: testDatabase.sql,
+    app,
     call,
+    auth,
     person,
     async stop() {
       await app.close();

@@ -9,6 +9,9 @@ export function requireDatabaseUrl(env: { DATABASE_URL?: string | undefined }): 
   return env.DATABASE_URL;
 }
 
+/** The handle inside `db.transaction`, for a module that takes part in another's. */
+export type Transaction = Parameters<Parameters<Database["db"]["transaction"]>[0]>[0];
+
 @Injectable()
 export class Database implements OnModuleDestroy {
   // the pooler runs in transaction mode, which has no prepared statements

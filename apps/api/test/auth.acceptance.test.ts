@@ -228,17 +228,15 @@ describe("T006 acceptance: a guest without a group", () => {
     },
   );
 
-  it("reads their own profile, reaches PATCH /me and the public routes", async () => {
+  it("reads their own profile and the public routes, but cannot change it (FR-013)", async () => {
     const sub = randomUUID();
     const bearer = await guestToken(sub);
 
     const me = await call("GET", "me", bearer);
     expect(me.status).toBe(200);
     expect(me.body).toMatchObject({ id: sub, displayName: "Guest", isGuest: true });
-    // an empty change is refused by the controller (400), not by the guard (403)
-    const patch = await call("PATCH", "me", bearer);
-    expect(patch.status).toBe(400);
-    expect(patch.body).toEqual({ code: "INVALID_REQUEST", message: "Invalid request" });
+    // a guest without a group may only accept an invite or delete itself
+    expect((await call("PATCH", "me", bearer)).status).toBe(403);
     expect((await call("GET", "health", bearer)).status).toBe(200);
   });
 

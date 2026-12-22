@@ -33,3 +33,6 @@ export const updateMeSchema = z
 
 export type Me = z.infer<typeof meSchema>;
 export type UpdateMe = z.infer<typeof updateMeSchema>;
+
+/** `POST /me/merge-guest`: the account calls it with the guest's own access token. */
+export const mergeGuestSchema = z.object({ guestToken: z.string().min(1).max(8192) });

@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import type { CreateGroup, Group, GroupSummary, Person, UpdateGroup } from "@present/contracts";
-import { and, asc, count, eq, isNull, ne } from "drizzle-orm";
-import { Database } from "../../database/database.js";
-import { conflict, forbidden, notFound } from "../../http.js";
+import { and, asc, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { Database, type Transaction } from "../../database/database.js";
+import { conflict, forbidden, notFound, unauthenticated } from "../../http.js";
 import {
   canChangeRole,
   canCreateGroup,
@@ -12,13 +12,12 @@ import {
   canRemoveMember,
   type Role,
 } from "../access/group-rules.js";
-import { memberOf } from "../access/predicates.js";
+import { canInherit, memberOf } from "../access/predicates.js";
 import { profiles } from "../users/users.schema.js";
 import { groupInvites, groupMembers, groups } from "./groups.schema.js";
 
 const groupsPerUser = 30;
-
-export type Transaction = Parameters<Parameters<Database["db"]["transaction"]>[0]>[0];
+const tooManyGroups = () => conflict("GROUP_LIMIT", "Too many groups");
 
 const inGroup = (groupId: string, userId: string) =>
   and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId));
@@ -92,18 +91,102 @@ export class GroupsService {
 
   /** Locks the person, so simultaneous joins cannot pass the limit together (FR-021). */
   async requireRoomFor(tx: Transaction, userId: string): Promise<void> {
-    await tx
+    await this.lockLivePerson(tx, userId);
+    if ((await this.groupsHeld(tx, userId)) >= groupsPerUser) throw tooManyGroups();
+  }
+
+  /** Held until the transaction ends: joining, deleting and merging of one person take turns. */
+  async lockPerson(tx: Transaction, userId: string): Promise<void> {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
+  }
+
+  /**
+   * The lock, then a check that the person still exists: a request let in before they were
+   * deleted or merged away may only get here afterwards.
+   */
+  async lockLivePerson(tx: Transaction, userId: string): Promise<void> {
+    await this.lockPerson(tx, userId);
+    const [live] = await tx
       .select({ id: profiles.id })
       .from(profiles)
-      .where(eq(profiles.id, userId))
-      .for("update");
+      .where(and(eq(profiles.id, userId), isNull(profiles.deletedAt)));
+    if (!live) throw unauthenticated();
+  }
+
+  private async groupsHeld(tx: Transaction, userId: string): Promise<number> {
     const [held] = await tx
       .select({ groups: count() })
       .from(groupMembers)
       .where(eq(groupMembers.userId, userId));
-    if ((held?.groups ?? 0) >= groupsPerUser) {
-      throw conflict("GROUP_LIMIT", "Too many groups");
+    return held?.groups ?? 0;
+  }
+
+  /**
+   * Takes a person who is being deleted out of every group. An owned group passes to the
+   * longest-standing admin, else registered member, else is deleted; never to a guest.
+   */
+  async release(tx: Transaction, userId: string): Promise<void> {
+    const owned = await tx
+      .select({ groupId: groupMembers.groupId })
+      .from(groupMembers)
+      .where(and(eq(groupMembers.userId, userId), eq(groupMembers.role, "owner")))
+      .orderBy(asc(groupMembers.groupId));
+    for (const { groupId } of owned) await this.passOn(tx, groupId, userId);
+    await tx
+      .update(groupInvites)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(groupInvites.createdBy, userId), isNull(groupInvites.revokedAt)));
+    await tx.delete(groupMembers).where(eq(groupMembers.userId, userId));
+  }
+
+  private async passOn(tx: Transaction, groupId: string, ownerId: string): Promise<void> {
+    await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for("update");
+    const [heir] = await tx
+      .select({ userId: groupMembers.userId })
+      .from(groupMembers)
+      .innerJoin(profiles, eq(profiles.id, groupMembers.userId))
+      .where(and(eq(groupMembers.groupId, groupId), ne(groupMembers.userId, ownerId), canInherit()))
+      .orderBy(
+        sql`${groupMembers.role} <> 'admin'`,
+        asc(groupMembers.createdAt),
+        asc(groupMembers.userId),
+      )
+      .limit(1);
+    if (!heir) {
+      await tx.delete(groups).where(eq(groups.id, groupId));
+      return;
     }
+    await tx.update(groupMembers).set({ role: "member" }).where(inGroup(groupId, ownerId));
+    await tx.update(groupMembers).set({ role: "owner" }).where(inGroup(groupId, heir.userId));
+  }
+
+  /** Gives a guest's memberships to an account; where both are members, the account's stays. */
+  async hand(tx: Transaction, guestId: string, accountId: string): Promise<void> {
+    await this.lockLivePerson(tx, accountId);
+    const mine = tx
+      .select({ groupId: groupMembers.groupId })
+      .from(groupMembers)
+      .where(eq(groupMembers.userId, accountId));
+    await tx
+      .delete(groupMembers)
+      .where(and(eq(groupMembers.userId, guestId), inArray(groupMembers.groupId, mine)));
+    await tx
+      .update(groupMembers)
+      .set({ userId: accountId })
+      .where(eq(groupMembers.userId, guestId));
+    if ((await this.groupsHeld(tx, accountId)) > groupsPerUser) throw tooManyGroups();
+  }
+
+  /** Which of these people belong to any group. */
+  async membersAmong(
+    userIds: string[],
+    db: Transaction | Database["db"] = this.database.db,
+  ): Promise<Set<string>> {
+    const rows = await db
+      .selectDistinct({ userId: groupMembers.userId })
+      .from(groupMembers)
+      .where(inArray(groupMembers.userId, userIds));
+    return new Set(rows.map((row) => row.userId));
   }
 
   async get(userId: string, groupId: string): Promise<Group> {
@@ -190,7 +273,10 @@ export class GroupsService {
     return this.get(userId, groupId);
   }
 
-  /** Leaving, or removing someone else; removal also revokes the invites (FR-006). */
+  /**
+   * Leaving, or removing someone else. Removal revokes the group's invites (FR-006);
+   * leaving revokes the leaver's own, which they could no longer manage.
+   */
   async removeMember(userId: string, groupId: string, targetId: string): Promise<void> {
     await this.inLockedGroup(userId, groupId, async (tx, actor) => {
       if (targetId === userId) {
@@ -200,11 +286,12 @@ export class GroupsService {
       } else {
         const target = await this.member(tx, groupId, targetId);
         if (!canRemoveMember(actor, target.role)) throw forbidden();
-        await tx
-          .update(groupInvites)
-          .set({ revokedAt: new Date() })
-          .where(and(eq(groupInvites.groupId, groupId), isNull(groupInvites.revokedAt)));
       }
+      const ofThem = targetId === userId ? eq(groupInvites.createdBy, userId) : undefined;
+      await tx
+        .update(groupInvites)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(groupInvites.groupId, groupId), isNull(groupInvites.revokedAt), ofThem));
       await tx.delete(groupMembers).where(inGroup(groupId, targetId));
     });
   }

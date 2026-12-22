@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import type { Me, UpdateMe } from "@present/contracts";
-import { eq, isNull, sql } from "drizzle-orm";
-import { Database } from "../../database/database.js";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { Database, type Transaction } from "../../database/database.js";
+import { unauthenticated } from "../../http.js";
 import type { Caller } from "../auth/caller.js";
 import { profiles } from "./users.schema.js";
 
@@ -26,6 +27,13 @@ const isCurrent = (row: typeof profiles.$inferSelect, caller: Caller) =>
   row.deletedAt === null &&
   row.isGuest === (row.isGuest && caller.isGuest) &&
   Date.now() - (row.lastSeenAt?.getTime() ?? 0) < hour;
+
+const liveGuest = () => and(eq(profiles.isGuest, true), isNull(profiles.deletedAt));
+const activity = {
+  id: profiles.id,
+  createdAt: profiles.createdAt,
+  lastSeenAt: profiles.lastSeenAt,
+};
 
 @Injectable()
 export class UsersService {
@@ -62,6 +70,57 @@ export class UsersService {
     return row ? toMe(row) : null;
   }
 
+  /** Sets a name inside someone else's transaction, so both happen or neither. */
+  async rename(tx: Transaction, id: string, displayName: string): Promise<void> {
+    await tx.update(profiles).set({ displayName }).where(eq(profiles.id, id));
+  }
+
+  /** Removes every personal detail; the row stays, so old tokens are refused (FR-012). */
+  async tombstone(tx: Transaction, id: string): Promise<void> {
+    await tx
+      .update(profiles)
+      .set({
+        displayName: null,
+        avatarUrl: null,
+        birthDay: null,
+        birthMonth: null,
+        lastSeenAt: null,
+        deletedAt: new Date(),
+      })
+      .where(and(eq(profiles.id, id), isNull(profiles.deletedAt)));
+  }
+
+  liveGuests() {
+    return this.database.db.select(activity).from(profiles).where(liveGuest());
+  }
+
+  /** One live guest, locked so no request can record activity until the transaction ends. */
+  async lockGuest(tx: Transaction, id: string) {
+    const [row] = await tx
+      .select(activity)
+      .from(profiles)
+      .where(and(eq(profiles.id, id), liveGuest()))
+      .for("update");
+    return row;
+  }
+
+  async deletedSince(since: Date): Promise<string[]> {
+    const rows = await this.database.db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(gt(profiles.deletedAt, since));
+    return rows.map((row) => row.id);
+  }
+
+  /** Which of these ids have a profile, a tombstone included. */
+  async existingAmong(ids: string[]): Promise<Set<string>> {
+    const rows = await this.database.db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(inArray(profiles.id, ids));
+    return new Set(rows.map((row) => row.id));
+  }
+
   async update(id: string, { birthday, ...changes }: UpdateMe): Promise<Me> {
     const [row] = await this.database.db
       .update(profiles)
@@ -72,9 +131,10 @@ export class UsersService {
           birthMonth: birthday?.month ?? null,
         }),
       })
-      .where(eq(profiles.id, id))
+      // a tombstone is never written to again
+      .where(and(eq(profiles.id, id), isNull(profiles.deletedAt)))
       .returning();
-    if (!row) throw new Error("profile disappeared during the request");
+    if (!row) throw unauthenticated();
     return toMe(row);
   }
 }

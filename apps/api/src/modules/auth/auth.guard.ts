@@ -1,18 +1,15 @@
 import {
   ForbiddenException,
   Injectable,
-  UnauthorizedException,
   type CanActivate,
   type ExecutionContext,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
+import { unauthenticated } from "../../http.js";
 import { AccessService } from "../access/access.service.js";
 import { UsersService } from "../users/users.service.js";
 import { ALLOWS_GROUPLESS_GUEST, IS_PUBLIC, type AuthenticatedRequest } from "./decorators.js";
 import { TokenVerifier } from "./token-verifier.js";
-
-const unauthenticated = () =>
-  new UnauthorizedException({ code: "UNAUTHENTICATED", message: "Sign in required" });
 
 @Injectable()
 export class AuthGuard implements CanActivate {

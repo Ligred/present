@@ -130,7 +130,13 @@ function Resend({ flow }: { flow: Flow }) {
   );
 }
 
-function Captcha({ onToken, onError }: { onToken: (token: string) => void; onError: () => void }) {
+export function Captcha({
+  onToken,
+  onError,
+}: {
+  onToken: (token: string) => void;
+  onError: () => void;
+}) {
   const { i18n } = useTranslation();
 
   return (

@@ -207,3 +207,33 @@ describe("preview and revoking", () => {
     expect((await accept(await api.person("Late"), first.token)).status).toBe(404);
   });
 });
+
+describe("phase 2 follow-ups", () => {
+  it("revokes the invites a leaver created, and no one else's", async () => {
+    const { id, owner } = await family();
+    const leaver = await api.person("Leaver");
+    await accept(leaver, (await invite(id, owner)).token);
+    const [theirs, mine] = [await invite(id, leaver), await invite(id, owner)];
+
+    await api.call("DELETE", `groups/${id}/members/${leaver.id}`, leaver);
+
+    const late = await api.person("Late");
+    expect((await accept(late, theirs.token)).status).toBe(404);
+    expect((await accept(late, mine.token)).status).toBe(200);
+  });
+
+  it("leaves a guest unnamed and outside when the join fails", async () => {
+    const { id, owner } = await family();
+    const created = await invite(id, owner);
+    const guest = await api.person("", { guest: true });
+    await api.sql`with added as (
+        insert into profiles (id, display_name, locale)
+        select gen_random_uuid(), 'x', 'uk' from generate_series(1, 99) returning id)
+      insert into group_members (group_id, user_id, role)
+      select ${id}, id, 'member' from added`;
+
+    expect((await accept(guest, created.token, "Гість")).status).toBe(409);
+    const [row] = await api.sql`select display_name from profiles where id = ${guest.id}`;
+    expect(row?.display_name).toBe("");
+  });
+});

@@ -6,17 +6,9 @@ import {
   type Me,
 } from "@present/contracts";
 import { IdPipe, parseBody } from "../../http.js";
+import { clientAddress } from "../access/client-address.js";
 import { AllowGrouplessGuest, CurrentUser, Public } from "../auth/decorators.js";
 import { InvitesService } from "./invites.service.js";
-
-interface Caller {
-  headers: Record<string, string | string[] | undefined>;
-  socket: { remoteAddress?: string | undefined };
-}
-
-// Vercel overwrites the forwarded header, so its first entry is the visitor
-const addressOf = ({ headers, socket }: Caller) =>
-  String(headers["x-forwarded-for"] ?? "").split(",")[0] || (socket.remoteAddress ?? "");
 
 /** Tokens travel only in request bodies, never in a path (FR-006). */
 @Controller()
@@ -42,8 +34,11 @@ export class InvitesController {
   @Post("invites/preview")
   @Public()
   @HttpCode(200)
-  preview(@Body() body: unknown, @Req() request: Caller) {
-    return this.invites.preview(parseBody(inviteTokenSchema, body).token, addressOf(request));
+  preview(@Body() body: unknown, @Req() request: Parameters<typeof clientAddress>[0]) {
+    return this.invites.preview(
+      parseBody(inviteTokenSchema, body).token,
+      clientAddress(request, process.env),
+    );
   }
 
   @Post("invites/accept")

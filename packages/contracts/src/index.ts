@@ -12,8 +12,9 @@ export {
   updateMeSchema,
   type Me,
   type UpdateMe,
+  mergeGuestSchema,
 } from "./me.js";
-export { stripFormat } from "./text.js";
+export { isVisible, stripFormat } from "./text.js";
 export {
   createGroupSchema,
   groupNameMaxLength,

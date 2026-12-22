@@ -4,11 +4,14 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
   type PipeTransform,
 } from "@nestjs/common";
 import { z } from "zod";
 
 export const notFound = () => new NotFoundException({ code: "NOT_FOUND", message: "Not found" });
+export const unauthenticated = () =>
+  new UnauthorizedException({ code: "UNAUTHENTICATED", message: "Sign in required" });
 export const badRequest = () =>
   new BadRequestException({ code: "INVALID_REQUEST", message: "Invalid request" });
 export const forbidden = (code = "FORBIDDEN", message = "Not allowed") =>

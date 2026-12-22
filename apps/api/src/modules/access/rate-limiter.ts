@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { sql } from "drizzle-orm";
+import { lt, sql } from "drizzle-orm";
 import { Database } from "../../database/database.js";
 import { rateLimits } from "./rate-limits.schema.js";
 
@@ -7,6 +7,11 @@ import { rateLimits } from "./rate-limits.schema.js";
 @Injectable()
 export class RateLimiter {
   constructor(private readonly database: Database) {}
+
+  /** Forgets windows that started before `before`; no limit is that long. */
+  async purge(before: Date): Promise<void> {
+    await this.database.db.delete(rateLimits).where(lt(rateLimits.windowStart, before));
+  }
 
   /** Counts a call and tells whether it is within the limit for the current window. */
   async hit(key: string, limit: number, windowMs: number, now = Date.now()): Promise<boolean> {

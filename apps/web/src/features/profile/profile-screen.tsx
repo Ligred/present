@@ -6,7 +6,8 @@ import { supabase } from "../../auth/supabase.js";
 import { setLocale } from "../../i18n/index.js";
 import { localeNames, resolveLocale } from "../../i18n/locale.js";
 import { setTheme, storedTheme, themes } from "../../theme.js";
-import { quietButton } from "../auth/field.js";
+import { KeepAccess } from "../account/keep-access.js";
+import { Leaving } from "../account/leaving.js";
 import { Screen } from "../shell/screen.js";
 import { Account } from "./account.js";
 import { Choice } from "./choice.js";
@@ -33,6 +34,7 @@ export function ProfileScreen() {
   return (
     <Screen title={t("profile.title")}>
       <div className="max-w-md">
+        {me?.isGuest && <KeepAccess />}
         {me && <Account key={me.id} me={me} />}
         <Choice
           legend={t("profile.theme")}
@@ -55,9 +57,7 @@ export function ProfileScreen() {
           }}
         />
         <Install />
-        <button type="button" className={quietButton} onClick={() => void signOut()}>
-          {t("profile.signOut")}
-        </button>
+        {me && <Leaving guest={me.isGuest} onSignOut={() => void signOut()} />}
       </div>
     </Screen>
   );

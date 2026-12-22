@@ -10,7 +10,11 @@ import {
 import { useTranslation } from "react-i18next";
 import { returnPath } from "./auth/return-path.js";
 import { hasSession } from "./auth/supabase.js";
+import { GuestNotice } from "./features/account/guest-notice.js";
 import { AuthScreen } from "./features/auth/auth-screen.js";
+import { GroupScreen } from "./features/groups/group-screen.js";
+import { PeopleScreen } from "./features/groups/people-screen.js";
+import { InviteScreen } from "./features/invite/invite-screen.js";
 import { ProfileScreen } from "./features/profile/profile-screen.js";
 import { Icon } from "./features/shell/icons.js";
 import { NotFound } from "./features/shell/not-found.js";
@@ -49,7 +53,7 @@ const appRoute = createRoute({
 });
 
 // Empty screens until their features arrive (phases 2 to 5).
-function Placeholder({ section }: { section: "lists" | "add" | "gifting" | "people" }) {
+function Placeholder({ section }: { section: "lists" | "add" | "gifting" }) {
   const { t } = useTranslation();
   return (
     <Screen title={t(`${section}.title`)}>
@@ -73,6 +77,7 @@ function Home() {
         </Link>
       }
     >
+      <GuestNotice />
       <p className="text-muted">{t("home.empty")}</p>
     </Screen>
   );
@@ -86,12 +91,20 @@ const appRoutes = appRoute.addChildren([
   page("/lists", () => <Placeholder section="lists" />),
   page("/new", () => <Placeholder section="add" />),
   page("/gifting", () => <Placeholder section="gifting" />),
-  page("/people", () => <Placeholder section="people" />),
+  page("/people", PeopleScreen),
+  page("/groups/$groupId", GroupScreen),
   page("/profile", ProfileScreen),
   // any other address stays inside the shell, so it keeps the tab bar and the offline state
   page("/$", NotFound),
 ]);
-const routeTree = rootRoute.addChildren([welcomeRoute, appRoutes]);
+// open to everyone: a visitor sees which group invites them before signing in
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/invite",
+  component: InviteScreen,
+});
+
+const routeTree = rootRoute.addChildren([welcomeRoute, inviteRoute, appRoutes]);
 
 export const router = createRouter({ routeTree });
 
