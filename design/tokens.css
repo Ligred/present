@@ -1,0 +1,102 @@
+/*
+ * present design tokens. The single source for colour, type, shape and motion.
+ * Import after `tailwindcss`.
+ *
+ * One rule carries the palette: the interface is neutral, colour comes from the gifts' photos.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-raised-soft: var(--raised-soft);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-glass: var(--glass);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-ok: #0e7a4a;
+  --color-ok-text: var(--ok-text);
+  --color-hot: var(--hot);
+  --color-badge: #ffffff;
+  --color-on-badge: #0f0f10;
+  --color-santa: #7a1f2b;
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
+
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-label: 0.6875rem;
+  --text-caption: 0.8125rem;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-lead: 1.25rem;
+  --text-title: 1.5rem;
+  --text-heading: 2rem;
+  --text-hero: 2.25rem;
+
+  --radius-*: initial;
+  --radius-field: 1rem;
+  --radius-button: 1.125rem;
+  --radius-photo: 1.25rem;
+  --radius-card: 1.75rem;
+  --radius-sheet: 2rem;
+  --radius-pill: 999px;
+
+  --shadow-*: initial;
+  --shadow-hero: 0 24px 40px -20px rgb(15 15 16 / 0.45);
+  --shadow-fab: 0 8px 20px rgb(15 15 16 / 0.3);
+
+  --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --raised: #ffffff;
+  --raised-soft: #f2f2f4;
+  --soft: #f2f2f4;
+  --line: rgb(0 0 0 / 0.07);
+  --glass: rgb(255 255 255 / 0.86);
+  --ink: #0f0f10;
+  --muted: #66666b;
+  --ok-text: #0c7043;
+  --hot: #c4231a;
+  --focus: #2563eb;
+  --scrim: rgb(10 10 12 / 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0e0e10;
+    --raised: #1d1d21;
+    --raised-soft: #2c2c32;
+    --soft: #1d1d21;
+    --line: rgb(255 255 255 / 0.1);
+    --glass: rgb(14 14 16 / 0.82);
+    --ink: #f5f5f7;
+    --muted: #a1a1a8;
+    --ok-text: #4cc38a;
+    --hot: #ff7a70;
+    --focus: #6ea8ff;
+    --scrim: rgb(10 10 12 / 0.6);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e0e10;
+  --raised: #1d1d21;
+  --raised-soft: #2c2c32;
+  --soft: #1d1d21;
+  --line: rgb(255 255 255 / 0.1);
+  --glass: rgb(14 14 16 / 0.82);
+  --ink: #f5f5f7;
+  --muted: #a1a1a8;
+  --ok-text: #4cc38a;
+  --hot: #ff7a70;
+  --focus: #6ea8ff;
+  --scrim: rgb(10 10 12 / 0.6);
+}
