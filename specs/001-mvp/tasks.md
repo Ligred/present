@@ -12,27 +12,37 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 1: walking skeleton (PR 1)
 
-- [ ] T001 [J] Workspace with Vite+, `apps/web`, `apps/api`, `packages/contracts`, `e2e` (Playwright), local Supabase config with seed and test users, knip, fallow, cspell, `.env.example`
+- [x] T001 [J] Workspace with Vite+, `apps/web`, `apps/api`, `packages/contracts`, `e2e` (Playwright), local Supabase config with seed and test users, knip, fallow, cspell, `.env.example`
   - AC: standard gate passes on a fresh clone; strict TypeScript 6; a DI-by-type test passes in `apps/api`.
   - CHECK: `vp install && vp check && vp run -r test && vp run knip && vp run fallow && vp run -r build && echo T001 OK` EXPECT: `T001 OK`
-- [ ] T002 [J] CI: standard gate, build, integration tests on a Postgres service and Playwright against local Supabase, on every pull request
+- [x] T002 [J] CI: standard gate, build, integration tests on a Postgres service and Playwright against local Supabase, on every pull request
   - AC: one placeholder integration and e2e test each, so the jobs run from the start; red for a deliberately broken branch and green for main; no secrets used by pull requests; actions pinned.
   - CHECK: `actionlint .github/workflows/*.yml && echo CI LINT OK` EXPECT: `CI LINT OK`
 - [ ] T003 [J] Deploy `web` and `api` as Vercel Services; `/api/health`, create the deploy workflow. Depends T000, T002
   - AC: preview URL serves the web app and `/api/health` on one origin; constructor injection works in the deployed function (else apply the fallback in research.md and record it).
   - CHECK: `node scripts/smoke.mjs "$PREVIEW_URL" && echo SMOKE OK` EXPECT: `SMOKE OK`
-- [ ] T004 [J] Drizzle, migrations for every table in data-model.md, pooled connection, `/api/health/db`
+- [x] T004 [J] Drizzle, migrations for every table in data-model.md, pooled connection, `/api/health/db`
   - AC: migrate from empty succeeds; constraints in data-model.md exist; RLS on every table.
   - CHECK: `vp run api#test:integration -- schema && echo SCHEMA OK` EXPECT: `SCHEMA OK`
 - [ ] T004b [J] Add the migration step to the deploy workflow for preview and production: migrate, then deploy (R9)
   - AC: Vercel's automatic preview and production deploys are both off; the preview workflow runs on manual start or a push to a branch of this repository, never for forks; a failed migration stops the deploy; verified by a real run on preview.
   - CHECK: `actionlint .github/workflows/*.yml && node scripts/smoke.mjs "$PREVIEW_URL" && echo DEPLOY OK` EXPECT: `DEPLOY OK`
-- [ ] T004d [J] Design: tokens (light and dark), type, components mapped to ui-sdk, key screens at 390 px and desktop, empty, error and loading states (`design/`)
+- [x] T004d [J] Design: tokens (light and dark), type, components mapped to ui-sdk, key screens at 390 px and desktop, empty, error and loading states (`design/`)
   - CHECK: `test -f design/DESIGN.md && test -f design/tokens.css && echo DESIGN FILES OK` EXPECT: `DESIGN FILES OK`
-- [ ] T004e [O] Owner approves the design. Done when the approval is recorded here with its date.
-- [ ] T005 [M] App shell: routes, bottom navigation, themes, i18n uk/en, PWA manifest and service worker (FR-040 to FR-044). Depends T001, T004e
+- [x] T004e [O] Owner approves the design. Done when the approval is recorded here with its date.
+  - 2026-12-22: the owner chose the design (design/DESIGN.md) and delegated design and code decisions to the agents; the design check that day found every review finding closed.
+- [x] T005 [M] App shell: routes, bottom navigation, themes, i18n uk/en, PWA manifest and service worker (FR-040 to FR-044). Depends T001, T004e
   - AC: installable; offline shows the offline state; no API response is cached.
   - CHECK: `vp run e2e -- shell && echo SHELL OK` EXPECT: `SHELL OK`
+- [x] T005b [J] `Cache-Control: no-store` on every `/api/*` response (FR-042), before any personal data is served. Depends T001
+  - AC: a global middleware sets it, also on errors and 401/403; an integration test checks `/api/health`, `/api/health/db` and an unknown `/api` route.
+  - CHECK: `vp run api#test -- no-store && echo NO STORE OK` EXPECT: `NO STORE OK`
+- [x] T005c [M] Phase 1 review follow-ups (minor findings, fixed once, no new review round)
+  - `DATABASE_URL` missing fails fast at start; pool `max` 1 with an idle timeout for serverless.
+  - `group_invites.max_uses` null or at least 1; `gift_pools.group_id` and `events.group_id` without `ON DELETE SET NULL`; explicit names for the share and invite token unique constraints (update tests that use the old names).
+  - The 503 health error shape becomes a Zod schema in `packages/contracts`.
+  - Service worker: `theme-color` follows a system scheme change while "system" is chosen; iPadOS gets the install hint; the language names in `i18n/locale.ts` carry a comment that they are each language's own name.
+  - CHECK: `vp check && vp run -r test && vp run api#test:integration && echo FOLLOWUP OK` EXPECT: `FOLLOWUP OK`
 - [ ] T006 [J] Sign-in with Google and with email and password (register, confirm by code, reset), CAPTCHA, JWT guard, profile on first request, `/api/me`, optional birthday (US1.5, FR-016). Depends T003, T004, T005
   - AC: US1 1, 2 and 4; expired, wrong-issuer and unsigned tokens get 401; a guest token without a group gets 403 everywhere except `/me`; registering one email twice with different passwords and then confirming leaves only the second password working (if Supabase does not do this, set the password again after the code and end other sessions); Google sign-in over an unconfirmed registration is safe; a password reset ends other sessions; a direct sign-up without CAPTCHA against the hosted preview project is refused; an unconfirmed email cannot sign in.
   - CHECK: `vp run api#test -- auth && vp run e2e -- sign-in && echo AUTH OK` EXPECT: `AUTH OK`
@@ -66,7 +76,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 5: group gifts (PR 5)
 
-- [ ] T040 [J] Pools API (US5, FR-003, FR-024); organizer handover (FR-008), guest confinement in pools (FR-015), merge and deletion of pledges, extend surprise and access matrix tests to pools · CHECK: `vp run api#test:integration -- pools surprise && echo POOLS OK` EXPECT: `POOLS OK`
+- [ ] T040 [J] Pools API (US5, FR-003, FR-024); organizer handover (FR-008), guest confinement in pools (FR-015), merge and deletion of pledges, extend surprise and access matrix tests to pools, and keep "recipient is the list owner and never a member" true when an item moves list or a list changes owner (guest merge, found in phase 1 testing) · CHECK: `vp run api#test:integration -- pools surprise && echo POOLS OK` EXPECT: `POOLS OK`
 - [ ] T041 [M] Pool screens · CHECK: `vp run e2e -- pools && echo E2E OK` EXPECT: `E2E OK`
 
 ## Phase 6: events and Secret Santa (PR 6)

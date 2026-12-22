@@ -1,0 +1,36 @@
+{
+  "name": "present",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp run --parallel -r dev",
+    "typecheck": "vp run -r typecheck",
+    "knip": "knip",
+    "fallow": "fallow",
+    "cspell": "cspell lint --no-progress --gitignore --dot .",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset && vp run api#db:migrate",
+    "db:stop": "supabase stop"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "cspell": "catalog:",
+    "fallow": "catalog:",
+    "knip": "catalog:",
+    "supabase": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.30.1",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
