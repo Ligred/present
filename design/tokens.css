@@ -1,145 +1,84 @@
 /*
  * present design tokens. The single source for colour, type, shape and motion.
- * Import after `tailwindcss`. The prototype uses this file as is, and apps/web should too.
+ * Import after `tailwindcss`.
  *
- * One rule carries the palette: the interface is ink on white, colour belongs to people.
- * Each person has a paper (see [data-paper]); whatever is about that person takes it.
+ * One rule carries the palette: the interface is neutral, colour comes from the gifts' photos.
  */
 @theme inline {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ground: var(--ground);
-  --color-well: var(--well);
-  --color-raised: var(--raised);
+  --color-bg: var(--bg);
+  --color-soft: var(--soft);
   --color-line: var(--line);
+  --color-glass: var(--glass);
   --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
-  --color-on-ink: var(--on-ink);
-  --color-paper: var(--paper);
-  --color-paper-2: var(--paper-2);
-  --color-paper-text: var(--paper-text);
-  --color-on-paper: var(--on-paper);
-  --color-danger: var(--danger);
+  --color-muted: var(--muted);
+  --color-ok: #0e7a4a;
+  --color-ok-text: var(--ok-text);
+  --color-hot: var(--hot);
+  --color-scrim: rgb(10 10 12 / 0.55);
 
-  --font-sans: 'Sofia Sans Variable', system-ui, sans-serif;
-  --font-display: 'Sofia Sans Extra Condensed Variable', 'Sofia Sans Variable', sans-serif;
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
 
   --text-*: initial;
+  --text-label: 0.6875rem;
   --text-caption: 0.8125rem;
-  --text-caption--line-height: 1.35;
+  --text-small: 0.875rem;
   --text-body: 1rem;
-  --text-body--line-height: 1.45;
-  --text-lead: 1.1875rem;
-  --text-lead--line-height: 1.3;
-  --text-title: 1.75rem;
-  --text-title--line-height: 1.05;
-  --text-display: 2.75rem;
-  --text-display--line-height: 0.95;
-  --text-poster: 4.5rem;
-  --text-poster--line-height: 0.86;
+  --text-lead: 1.25rem;
+  --text-title: 1.5rem;
+  --text-heading: 2rem;
+  --text-hero: 2.25rem;
 
   --radius-*: initial;
-  --radius-thumb: 0.5rem;
-  --radius-field: 0.875rem;
-  --radius-sheet: 1.75rem;
+  --radius-field: 1rem;
+  --radius-button: 1.125rem;
+  --radius-photo: 1.25rem;
+  --radius-card: 1.75rem;
+  --radius-sheet: 2rem;
   --radius-pill: 999px;
 
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-*: initial;
+  --shadow-hero: 0 24px 40px -20px rgb(15 15 16 / 0.45);
+  --shadow-fab: 0 8px 20px rgb(15 15 16 / 0.3);
+
+  --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 :root {
   color-scheme: light;
-  --ground: #ffffff;
-  --well: #f1f2f4;
-  --raised: #ffffff;
-  --line: #e2e4e8;
-  --ink: #15161a;
-  --ink-2: #5a5e68;
-  --on-ink: #ffffff;
-  --danger: #b42318;
+  --bg: #ffffff;
+  --soft: #f2f2f4;
+  --line: rgb(0 0 0 / 0.07);
+  --glass: rgb(255 255 255 / 0.86);
+  --ink: #0f0f10;
+  --muted: #66666b;
+  --ok-text: #0c7043;
+  --hot: #c4231a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --ground: #101114;
-    --well: #1b1d22;
-    --raised: #1f2127;
-    --line: #30333b;
-    --ink: #f3f4f6;
-    --ink-2: #a9adb8;
-    --on-ink: #15161a;
-    --danger: #ff8a7d;
+    --bg: #0e0e10;
+    --soft: #1d1d21;
+    --line: rgb(255 255 255 / 0.1);
+    --glass: rgb(14 14 16 / 0.82);
+    --ink: #f5f5f7;
+    --muted: #a1a1a8;
+    --ok-text: #4cc38a;
+    --hot: #ff7a70;
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --ground: #101114;
-  --well: #1b1d22;
-  --raised: #1f2127;
-  --line: #30333b;
-  --ink: #f3f4f6;
-  --ink-2: #a9adb8;
-  --on-ink: #15161a;
-  --danger: #ff8a7d;
-}
-
-/* Papers. `paper` is the deep colour, `paper-2` the tint printed on it. */
-:root,
-[data-paper] {
-  --paper: #23252c;
-  --paper-2: #454956;
-  --on-paper: #ffffff;
-}
-[data-paper='cobalt'] { --paper: #2441d6; --paper-2: #5672f2; }
-[data-paper='tomato'] { --paper: #c9321a; --paper-2: #ee6a4c; }
-[data-paper='grass'] { --paper: #12704a; --paper-2: #2f9a6c; }
-[data-paper='plum'] { --paper: #7a2a86; --paper-2: #a352b0; }
-[data-paper='teal'] { --paper: #006b75; --paper-2: #1d939d; }
-
-/* Text in a person's colour, readable on the ground in both themes. */
-:root,
-[data-paper] { --paper-text: var(--paper); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']),
-  :root:not([data-theme='light']) [data-paper] { --paper-text: color-mix(in oklab, var(--paper-2) 55%, white); }
-}
-:root[data-theme='dark'],
-:root[data-theme='dark'] [data-paper] { --paper-text: color-mix(in oklab, var(--paper-2) 55%, white); }
-
-/* The five prints. Geometry only, so they stay sharp at any size.
-   Variables, so the nearest [data-paper] wins when papers are nested. */
-:root {
-  --print: none;
-  --print-size: auto;
-  --print-position: 0 0;
-}
-[data-paper] { --print-size: auto; --print-position: 0 0; }
-[data-paper='cobalt'] {
-  --print: repeating-linear-gradient(45deg, var(--paper-2) 0 10px, transparent 10px 26px);
-}
-[data-paper='tomato'] {
-  --print: radial-gradient(var(--paper-2) 6px, transparent 6.5px), radial-gradient(var(--paper-2) 6px, transparent 6.5px);
-  --print-size: 30px 30px;
-  --print-position: 0 0, 15px 15px;
-}
-[data-paper='grass'] {
-  --print: linear-gradient(90deg, color-mix(in srgb, var(--paper-2) 75%, transparent) 50%, transparent 50%),
-    linear-gradient(color-mix(in srgb, var(--paper-2) 75%, transparent) 50%, transparent 50%);
-  --print-size: 28px 28px;
-}
-[data-paper='plum'] {
-  --print: radial-gradient(circle at 50% 100%, transparent 11px, var(--paper-2) 11.5px 15px, transparent 15.5px);
-  --print-size: 30px 18px;
-}
-[data-paper='teal'] {
-  --print: conic-gradient(from 45deg, var(--paper-2) 25%, transparent 0 50%, var(--paper-2) 0 75%, transparent 0);
-  --print-size: 26px 26px;
-}
-.wrap-paper {
-  background-color: var(--paper);
-  background-image: var(--print);
-  background-size: var(--print-size);
-  background-position: var(--print-position);
+  --bg: #0e0e10;
+  --soft: #1d1d21;
+  --line: rgb(255 255 255 / 0.1);
+  --glass: rgb(14 14 16 / 0.82);
+  --ink: #f5f5f7;
+  --muted: #a1a1a8;
+  --ok-text: #4cc38a;
+  --hot: #ff7a70;
 }

@@ -1,38 +1,57 @@
 # Design
 
-Status: waiting for the owner's approval. Source of truth for UI: [tokens.css](tokens.css) and the clickable prototype in [prototype/](prototype/).
-
-```sh
-cd design/prototype && npm install && npm run dev
-```
+Status: the owner chose this direction on 2026-12-22. Source of truth: [tokens.css](tokens.css), this guide, and the screens on the owner's design canvas (tab «З фото»).
 
 ## The idea
 
-A taken gift gets wrapped. On a guest's screen the picture is covered with the recipient's wrapping paper and tied with a white ribbon. The list owner never sees paper on their own items. The product's main rule is visible without reading a word.
+The gifts are the interface. Screens are white (or near-black), buttons are ink, and nearly all colour comes from the photos of the wishes. Pictures are large; chrome recedes.
 
-## One rule for colour
+## Colour
 
-The interface is ink on white. **Colour belongs to people.** Each person has one of five papers (colour plus print): tomato dots, cobalt stripes, grass checks, plum waves, teal triangles. Anything about that person takes it: avatar, cover, wrapping, the primary button on their screens, pool progress. Set `data-paper` on a container and everything inside follows. Screens about nobody in particular use ink.
+| Token | Use |
+| --- | --- |
+| `bg`, `soft`, `line` | ground, fills and tiles, hairlines |
+| `ink`, `muted` | text; primary buttons are `ink` with `bg` text |
+| `ok`, `ok-text` | «Даруєш ти», bought, pool progress |
+| `hot` | days left, destructive actions |
+
+Badges and controls laid over a photo stay white with dark text in both themes. Each person's avatar has its own colour; it never spreads to the rest of the screen. Secret Santa is the one screen with a full colour ground (`#7a1f2b`).
 
 ## Type
 
-Sofia Sans Extra Condensed 800 for names and titles, large. Sofia Sans for everything else. Both cover Cyrillic and are self-hosted, so the installed app works offline.
+Manrope, self-hosted so the installed app works offline. Weights 500 to 800. Screen titles are 2rem, 800, tight tracking. Prices are 800.
 
 ## Layout
 
-One column, 20px gutter. Wishes are a two-column shelf of pictures, three on wide screens. Choices and details open in bottom sheets. Five places in the bar: Головна, Мої списки, Я дарую, Люди, Події. From 768px the bar becomes a left rail.
+One column, 16 to 20px gutter, two-column masonry for wishes. Details and choices open in bottom sheets. The bar is frosted: Головна, Списки, add, Дарую, Люди. Touch targets are at least 44px.
 
-## Signing in and guests
+## Screens
 
-Sign-in is Google, or email and password. Registering by email confirms with a 6-digit code. An invite link offers three ways in: Google, email, or guest with just a name. A guest's bar has two places, «Група» and «Я дарую». Guests take gifts and pledge, but see no way to create groups, events or pools, to invite, to share by link or to paste a link. Members see a guest with a dashed avatar and «гість».
+| Screen | What matters |
+| --- | --- |
+| Home | the nearest occasion as a large photo collage, then what you are giving, then your people |
+| A person's list | who sees it, the surprise promise, filters, photo tiles with state badges |
+| Gift sheet | photo, price, shop link, the wisher's note, one primary action |
+| Group gift | progress, amount chips, one button; money never moves through the app |
+| My list | audience control; never shows claims |
+| People and groups | group cards with their members' wishes, then everyone once |
+| Group | members with role, guests marked «гість», invite link sheet |
+| Invite | Google, email, or guest with a name |
+| New event | Secret Santa or an occasion for one person |
+| Draw (organiser) | answers and exclusions; never any pairing |
+| Secret Santa | your giftee only, hidden until tapped |
+
+## States on a wish
+
+Free: plain tile. Yours: green ring and «Даруєш ти». Taken by someone else: grey photo and «Вже дарують». Group gift: member faces and «Разом».
 
 ## Motion
 
-Two moments, both answers to a tap: paper closes over a gift you take, and the Secret Santa parcel opens to show your giftee. Reduced motion turns both off.
+Sheets slide up, a confirmed choice pops once, pool progress fills. All of it stops under reduced motion.
 
 ## Voice
 
-A button says what happens: «Візьму це», «Скинутися разом», «Розгорнути». The same word follows through: «Візьму це» leads to «Ти береш це». No emoji in the interface.
+A button says what happens: «Подарую це», «Додати 500 ₴», «Провести жеребкування». Confirmations say what stays secret. No emoji in the interface.
 
 ## Components
 
@@ -40,14 +59,12 @@ A button says what happens: «Візьму це», «Скинутися разо
 | --- | --- |
 | Button, IconButton | `@ui-sdk/react/button` |
 | Sheet | `@ui-sdk/react/drawer` |
-| Audience choice | `radio`, `switch` |
-| All / free filter | `segmented-control` |
+| Audience and event type | `radio` |
+| List filter | `segmented-control` |
 | Pool progress | `meter` |
 | Toasts | `toast` |
-| GiftPicture, Avatar | own |
-
-The pictures of items in the prototype are drawn stand-ins. The app shows the picture from the shop link.
+| WishTile, PersonRow, AvatarStack | own |
 
 ## Not drawn yet
 
-Group management, event creation, the Secret Santa organiser's view, "Anyone with the link" signed out, English. They reuse the same parts.
+Email sign-in and code, events list, «Мої подарунки», empty, loading and error states, desktop widths, English.
