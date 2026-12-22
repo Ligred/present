@@ -230,3 +230,47 @@ describe("secret santa", () => {
     await rejects(assign(organizer, b), "santa_assignments_receiver");
   });
 });
+
+describe("phase 1 review follow-ups", () => {
+  const invite = async (values: object) => {
+    const row = {
+      group_id: await group(),
+      token_hash: randomUUID(),
+      expires_at: "2030-01-01T00:00:00Z",
+      created_by: await profile(),
+      ...values,
+    };
+    return sql`insert into group_invites ${sql(row)}`;
+  };
+
+  it("needs an invite's use limit to be absent or at least one", async () => {
+    await expect(invite({ max_uses: null })).resolves.toBeDefined();
+    await expect(invite({ max_uses: 1 })).resolves.toBeDefined();
+    await rejects(invite({ max_uses: 0 }), "group_invites_max_uses");
+  });
+
+  it("names the unique token hashes like every other constraint", async () => {
+    const rows = await sql<{ name: string }[]>`
+      select conname as name from pg_constraint
+      where contype = 'u' and conname like '%token%' order by 1`;
+    expect(rows.map((row) => row.name)).toEqual([
+      "group_invites_token_hash_unique",
+      "wishlists_share_token_hash_unique",
+    ]);
+  });
+
+  it("does not silently unbind a pool or an event from a deleted group", async () => {
+    const [recipient, organizer] = [await profile(), await profile()];
+    const forPool = await group();
+    await pool(recipient, organizer, { group_id: forPool });
+    await rejects(
+      sql`delete from groups where id = ${forPool}`,
+      "gift_pools_group_id_groups_id_fk",
+    );
+
+    const forEvent = await group();
+    await sql`insert into events (type, title, date, organizer_id, group_id)
+      values ('occasion', 'Party', '2027-01-01', ${organizer}, ${forEvent})`;
+    await rejects(sql`delete from groups where id = ${forEvent}`, "events_group_id_groups_id_fk");
+  });
+});

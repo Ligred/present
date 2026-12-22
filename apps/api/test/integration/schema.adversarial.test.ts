@@ -240,7 +240,7 @@ describe("groups under attack", () => {
     const [id, creator] = [await group(), await profile()];
     const token_hash = randomUUID();
     await invite(id, creator, { token_hash });
-    await rejects(invite(id, creator, { token_hash }), "group_invites_tokenHash_unique");
+    await rejects(invite(id, creator, { token_hash }), "group_invites_token_hash_unique");
   });
 });
 
@@ -262,7 +262,7 @@ describe("wishlists under attack", () => {
     await wishlist(owner, { share_token_hash: "same", share_token_encrypted: "one" });
     await rejects(
       wishlist(owner, { share_token_hash: "same", share_token_encrypted: "two" }),
-      "wishlists_shareTokenHash_unique",
+      "wishlists_share_token_hash_unique",
     );
   });
 

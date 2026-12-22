@@ -149,3 +149,31 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+test.describe("review follow-ups", () => {
+  test.use({ locale: "uk-UA", colorScheme: "light" });
+  const themeColor = (page: Page) => page.locator('meta[name="theme-color"]');
+
+  test("the browser bar follows the system theme while 'system' is chosen", async ({ page }) => {
+    await page.goto("/");
+    await expect(themeColor(page)).toHaveAttribute("content", "#ffffff");
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(themeColor(page)).toHaveAttribute("content", "#0e0e10");
+
+    await page.goto("/profile");
+    await page.getByRole("radio", { name: "Світла" }).check();
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(themeColor(page)).toHaveAttribute("content", "#ffffff");
+  });
+
+  test("an iPad that presents itself as a Mac gets the install hint", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (Macintosh)" });
+      Object.defineProperty(navigator, "maxTouchPoints", { get: () => 5 });
+    });
+    await page.goto("/profile");
+    await expect(page.getByText("На початковий екран", { exact: false })).toBeVisible();
+  });
+});

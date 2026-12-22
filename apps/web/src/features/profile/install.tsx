@@ -23,9 +23,12 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-const isIosBrowser = () =>
-  /iPhone|iPad|iPod/.test(navigator.userAgent) &&
-  !window.matchMedia("(display-mode: standalone)").matches;
+// iPadOS calls itself a Mac; unlike a Mac it has a touch screen
+const isIos = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
+
+const isIosBrowser = () => isIos() && !window.matchMedia("(display-mode: standalone)").matches;
 
 export function Install() {
   const { t } = useTranslation();

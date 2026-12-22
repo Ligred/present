@@ -5,6 +5,8 @@
     "apikey",
     "appinstalled",
     "beforeinstallprompt",
+    "conname",
+    "contype",
     "Cscript",
     "Ealert",
     "enen",

@@ -53,7 +53,7 @@ export const giftPools = pgTable(
     organizerId: userId(),
     itemId: uuid().references(() => items.id),
     eventId: uuid().references(() => events.id, { onDelete: "set null" }),
-    groupId: uuid().references(() => groups.id, { onDelete: "set null" }),
+    groupId: uuid().references(() => groups.id),
     title: text().notNull(),
     targetMinor: integer().notNull(),
     currency: text().notNull(),

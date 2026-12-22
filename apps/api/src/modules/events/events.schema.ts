@@ -27,7 +27,7 @@ export const events = pgTable(
     type: text({ enum: ["occasion", "secret_santa"] }).notNull(),
     title: text().notNull(),
     date: date().notNull(),
-    groupId: uuid().references(() => groups.id, { onDelete: "set null" }),
+    groupId: uuid().references(() => groups.id),
     honoreeId: uuid().references(() => profiles.id),
     organizerId: userId(),
     budgetMinor: integer(),

@@ -1,5 +1,5 @@
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
-import type { HealthResponse } from "@present/contracts";
+import type { DatabaseUnavailable, HealthResponse } from "@present/contracts";
 import { Database } from "../../database/database.js";
 
 @Injectable()
@@ -18,10 +18,11 @@ export class HealthService {
     } catch {
       // the driver error can carry the connection string, so it is not logged or returned
       this.logger.error("database is unreachable");
-      throw new ServiceUnavailableException({
+      const body: DatabaseUnavailable = {
         code: "DATABASE_UNAVAILABLE",
         message: "Database is unavailable",
-      });
+      };
+      throw new ServiceUnavailableException(body);
     }
     return { status: "ok" };
   }

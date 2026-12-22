@@ -49,7 +49,7 @@ export const groupInvites = pgTable(
   {
     id: id(),
     groupId: groupId(),
-    tokenHash: text().notNull().unique(),
+    tokenHash: text().notNull().unique("group_invites_token_hash_unique"),
     expiresAt: timestamptz().notNull(),
     maxUses: integer(),
     uses: integer().notNull().default(0),
@@ -60,6 +60,7 @@ export const groupInvites = pgTable(
     createdAt: createdAt(),
   },
   (table) => [
+    check("group_invites_max_uses", sql`${table.maxUses} >= 1`),
     check("group_invites_uses", sql`${table.uses} >= 0 and ${table.uses} <= ${table.maxUses}`),
     index("group_invites_group").on(table.groupId),
   ],

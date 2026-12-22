@@ -23,6 +23,13 @@ export function applyTheme(theme: Theme): void {
 const longHex = (color: string) =>
   color.replace(/^#([\da-f])([\da-f])([\da-f])$/i, "#$1$1$2$2$3$3");
 
+/** With "system" chosen the CSS follows the device by itself; the theme color has to be told. */
+export function followSystemTheme(): void {
+  window
+    .matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", () => applyTheme(storedTheme()));
+}
+
 export function setTheme(theme: Theme): void {
   localStorage.setItem(storageKey, theme);
   applyTheme(theme);

@@ -23,7 +23,7 @@ export const wishlists = pgTable(
     title: text().notNull(),
     description: text(),
     visibility: text({ enum: ["private", "selected", "connections", "link"] }).notNull(),
-    shareTokenHash: text().unique(),
+    shareTokenHash: text().unique("wishlists_share_token_hash_unique"),
     shareTokenEncrypted: text(),
     removedAt: timestamptz(),
     createdAt: createdAt(),
