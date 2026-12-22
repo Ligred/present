@@ -1,0 +1,173 @@
+import type { AuthError } from "@supabase/supabase-js";
+import { useRef, useState } from "react";
+import { supabase } from "../../auth/supabase.js";
+import {
+  errorKey,
+  loadPending,
+  needsCaptcha,
+  savePending,
+  type FormStep,
+  type Step,
+  type Values,
+} from "./flow.js";
+
+export function useAuthFlow(onSignedIn: () => void) {
+  const [pending] = useState(loadPending);
+  const [step, setStep] = useState<Step>(pending.step);
+  const [values, setValues] = useState<Values>({
+    name: "",
+    email: pending.email,
+    password: "",
+    code: "",
+  });
+  const [error, setError] = useState<ReturnType<typeof errorKey>>();
+  const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  // a code is consumed once, even if saving the password then fails
+  const verified = useRef(false);
+  // a reload forgets the password, which is never stored, so the code step asks for it again
+  const [askPassword, setAskPassword] = useState(pending.step === "confirm");
+  const [resent, setResent] = useState(false);
+  // an unconfirmed sign-in is owed a code as soon as there is a fresh CAPTCHA token
+  const owesCode = useRef(false);
+
+  const go = (next: Step) => {
+    savePending(next, values.email);
+    setError(undefined);
+    setResent(false);
+    if (next === "confirm") setAskPassword(false);
+    setStep(next);
+  };
+  const change = (name: keyof Values, value: string) =>
+    setValues((current) => ({ ...current, [name]: value }));
+
+  const finish = () => {
+    savePending("welcome", "");
+    onSignedIn();
+  };
+
+  /** A CAPTCHA token works once, so every call gets a fresh widget. */
+  const newCaptcha = () => {
+    setCaptcha("");
+    setAttempt((value) => value + 1);
+  };
+
+  async function setPassword(password: string): Promise<AuthError | null> {
+    const { error: failed } = await supabase.auth.updateUser({ password });
+    if (failed && failed.code !== "same_password") return failed;
+    await supabase.auth.signOut({ scope: "others" });
+    return null;
+  }
+
+  async function verify(type: "email" | "recovery"): Promise<AuthError | null> {
+    if (verified.current) return null;
+    const { error: failed } = await supabase.auth.verifyOtp({
+      email: values.email,
+      token: values.code.trim(),
+      type,
+    });
+    verified.current = !failed;
+    return failed;
+  }
+
+  /** Verifies the emailed code, then saves the password if there is one to save. */
+  async function finishWithCode(type: "email" | "recovery"): Promise<AuthError | null> {
+    const failed =
+      (await verify(type)) ?? (values.password ? await setPassword(values.password) : null);
+    if (!failed) finish();
+    return failed;
+  }
+
+  const actions: Record<FormStep, () => Promise<AuthError | null>> = {
+    async signIn() {
+      const { error: failed } = await supabase.auth.signInWithPassword({
+        email: values.email,
+        password: values.password,
+        options: { captchaToken: captcha },
+      });
+      if (failed?.code === "email_not_confirmed") {
+        owesCode.current = true;
+        go("confirm");
+        return null;
+      }
+      if (!failed) finish();
+      return failed;
+    },
+    async register() {
+      const { error: failed } = await supabase.auth.signUp({
+        email: values.email,
+        password: values.password,
+        options: { data: { name: values.name.trim() }, captchaToken: captcha },
+      });
+      if (!failed) go("confirm");
+      return failed;
+    },
+    // a repeated registration may have kept an earlier password, so it is set again
+    confirm: () => finishWithCode("email"),
+    async forgot() {
+      const { error: failed } = await supabase.auth.resetPasswordForEmail(values.email, {
+        captchaToken: captcha,
+      });
+      if (!failed) {
+        change("password", "");
+        go("reset");
+      }
+      return failed;
+    },
+    reset: () => finishWithCode("recovery"),
+  };
+
+  async function resend(token: string): Promise<boolean> {
+    setError(undefined);
+    setResent(false);
+    const { error: failed } = await supabase.auth.resend({
+      type: "signup",
+      email: values.email,
+      options: { captchaToken: token },
+    });
+    if (failed) setError(errorKey(failed));
+    newCaptcha();
+    return !failed;
+  }
+
+  const sendNewCode = async () => setResent(await resend(captcha));
+
+  const onCaptcha = (token: string) => {
+    setCaptcha(token);
+    if (!owesCode.current) return;
+    owesCode.current = false;
+    void resend(token);
+  };
+
+  const onCaptchaError = () => setError("auth.errors.captcha");
+
+  const canSubmit = !busy && (!needsCaptcha(step) || captcha !== "");
+
+  async function submit() {
+    if (step === "welcome" || busy) return;
+    setBusy(true);
+    setError(undefined);
+    const failed = await actions[step]();
+    if (failed) setError(errorKey(failed));
+    newCaptcha();
+    setBusy(false);
+  }
+
+  return {
+    step,
+    values,
+    change,
+    go,
+    submit,
+    error,
+    canSubmit,
+    attempt,
+    askPassword,
+    resent,
+    canResend: captcha !== "",
+    sendNewCode,
+    onCaptcha,
+    onCaptchaError,
+  };
+}

@@ -1,9 +1,14 @@
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useMe, useUpdateMe } from "../../api/me.js";
+import { supabase } from "../../auth/supabase.js";
 import { setLocale } from "../../i18n/index.js";
 import { localeNames, resolveLocale } from "../../i18n/locale.js";
 import { setTheme, storedTheme, themes } from "../../theme.js";
+import { quietButton } from "../auth/field.js";
 import { Screen } from "../shell/screen.js";
+import { Account } from "./account.js";
 import { Choice } from "./choice.js";
 import { Install } from "./install.js";
 
@@ -14,12 +19,21 @@ const themeLabels = {
 } as const;
 
 export function ProfileScreen() {
+  const router = useRouter();
+  // a deliberate sign-out leaves no return address: that is for links opened signed out (US1.4)
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    await router.navigate({ to: "/welcome", replace: true });
+  };
   const { t, i18n } = useTranslation();
   const [theme, setChosenTheme] = useState(storedTheme);
+  const { data: me } = useMe();
+  const update = useUpdateMe();
 
   return (
     <Screen title={t("profile.title")}>
       <div className="max-w-md">
+        {me && <Account key={me.id} me={me} />}
         <Choice
           legend={t("profile.theme")}
           name="theme"
@@ -35,9 +49,15 @@ export function ProfileScreen() {
           name="language"
           value={resolveLocale(i18n.language, navigator.language)}
           options={(["uk", "en"] as const).map((value) => ({ value, label: localeNames[value] }))}
-          onChange={(value) => void setLocale(value)}
+          onChange={(value) => {
+            void setLocale(value);
+            update.mutate({ locale: value });
+          }}
         />
         <Install />
+        <button type="button" className={quietButton} onClick={() => void signOut()}>
+          {t("profile.signOut")}
+        </button>
       </div>
     </Screen>
   );

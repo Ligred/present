@@ -5,6 +5,10 @@
       "vite": {
         "config": ["vite.config.ts", "vite.integration.config.ts"]
       }
+    },
+    "e2e": {
+      "playwright": false,
+      "entry": ["playwright.config.ts", "tests/*.spec.ts", "tests/*.setup.ts"]
     }
   }
 }

@@ -1,0 +1,39 @@
+import { z } from "zod";
+
+const daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/** Day and month without a year; 29 February is a real date (FR-016). */
+export const birthdaySchema = z
+  .strictObject({ day: z.int().min(1).max(31), month: z.int().min(1).max(12) })
+  .refine(({ day, month }) => day <= (daysInMonth[month - 1] ?? 0));
+
+export const localeSchema = z.enum(["uk", "en"]);
+
+export const displayNameMaxLength = 80;
+
+export const meSchema = z.strictObject({
+  id: z.uuid(),
+  // empty until a sign-in that carries no name is completed by the person
+  displayName: z.string(),
+  avatarUrl: z.url().nullable(),
+  birthday: birthdaySchema.nullable(),
+  locale: localeSchema,
+  isGuest: z.boolean(),
+});
+
+export const updateMeSchema = z
+  .strictObject({
+    displayName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(displayNameMaxLength)
+      .regex(/^\P{Cc}*$/u),
+    birthday: birthdaySchema.nullable(),
+    locale: localeSchema,
+  })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0);
+
+export type Me = z.infer<typeof meSchema>;
+export type UpdateMe = z.infer<typeof updateMeSchema>;

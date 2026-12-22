@@ -13,8 +13,9 @@ The owner runs the **Developer** role of [the pipeline](DEVELOPMENT_PIPELINE.md)
 7. If a task needs a credential, an account or a product decision, stop that task, write `Blocked: OWNER: <exact question>` in your report and go on with the next task that does not depend on it.
 8. Stop after the batch. Report per task: files changed, gate output lines, acceptance criteria met, deviations, blockers.
 
-## Current batch: 4 (T006 review fixes)
+## Current batch: 5 (phase 2, groups)
 
-- Phase 1 (T001, T002, T004, T004d, T005, T005b, T005c) is merged to `main`.
-- T006 lives on `t006-sign-in`; the orchestrator rebases it onto `main` and opens its pull request, then runs code review and both testers.
-- Wait for the orchestrator's findings in the T006 pull request before changing that branch. T003 and T004b still wait on the owner's accounts (T000).
+- Branch: `phase-2-groups`, from `main` after pull request #4 is merged.
+- Tasks, in order: **T010** access module, **T011** groups and roles API, **T012** invites API. All run against Postgres; none needs the owner's accounts.
+- Carry these review minors into T010, where they belong: require the `is_anonymous` claim in the token (no default); the automatic code resend ignores Supabase's email rate-limit error; strip invisible format characters (bidi overrides, zero-width) from display names.
+- One commit per task, push after each, stop after T012 and report. T013 (screens) and T014 (guests) come next.

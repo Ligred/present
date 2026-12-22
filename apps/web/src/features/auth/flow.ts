@@ -1,0 +1,50 @@
+import type { AuthError } from "@supabase/supabase-js";
+
+export type FormStep = "signIn" | "register" | "confirm" | "forgot" | "reset";
+export type Step = "welcome" | FormStep;
+
+export interface Values {
+  name: string;
+  email: string;
+  password: string;
+  code: string;
+}
+
+export const needsCaptcha = (step: Step) => ["signIn", "register", "forgot"].includes(step);
+export const showsCodeHint = (step: Step) => ["confirm", "reset"].includes(step);
+
+const errorKeys = {
+  invalid_credentials: "auth.errors.credentials",
+  otp_expired: "auth.errors.code",
+  weak_password: "auth.errors.weakPassword",
+  captcha_failed: "auth.errors.captcha",
+  over_request_rate_limit: "auth.errors.tooMany",
+  over_email_send_rate_limit: "auth.errors.tooMany",
+} as const;
+
+/** Translation key for an auth server error; never its raw message. */
+export function errorKey(error: AuthError) {
+  return errorKeys[error.code as keyof typeof errorKeys] ?? "auth.errors.generic";
+}
+
+// the code step must survive a reload while the person reads their mail
+const storageKey = "present.auth";
+
+export function loadPending(): { step: Step; email: string } {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(storageKey) ?? "") as {
+      step: Step;
+      email: string;
+    };
+    if (showsCodeHint(stored.step)) return stored;
+  } catch {
+    // nothing pending
+  }
+  return { step: "welcome", email: "" };
+}
+
+export function savePending(step: Step, email: string): void {
+  if (showsCodeHint(step)) {
+    sessionStorage.setItem(storageKey, JSON.stringify({ step, email }));
+  } else sessionStorage.removeItem(storageKey);
+}

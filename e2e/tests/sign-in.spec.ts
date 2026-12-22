@@ -1,0 +1,210 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
+
+test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
+
+const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+
+async function signOut(page: Page) {
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Вийти" }).click();
+  await expect(page.getByRole("button", { name: "Увійти поштою" })).toBeVisible();
+}
+
+test("a signed-out visitor is asked to sign in and then returns to the link", async ({ page }) => {
+  await page.goto("/gifting");
+  await expect(page).toHaveURL(/\/welcome\?return=%2Fgifting/);
+
+  await signIn(page, seeded.email, seeded.password);
+
+  await expect(page).toHaveURL("/gifting");
+  await expect(heading(page, "Я дарую")).toBeVisible();
+});
+
+test("a return address outside the app is ignored", async ({ page }) => {
+  await page.goto("/welcome?return=%2F%2Fevil.example");
+  await signIn(page, seeded.email, seeded.password);
+
+  await expect(heading(page, "Головна")).toBeVisible();
+  expect(new URL(page.url()).hostname).toBe("localhost");
+});
+
+test("a wrong password says so", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page, seeded.email, "not-the-password");
+
+  await expect(page.getByRole("alert")).toHaveText("Пошта або пароль не підходять.");
+});
+
+test("registration asks for the emailed code and creates a profile", async ({ page }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1", "Оля");
+
+  await confirm(page, "000000");
+  await expect(page.getByRole("alert")).toHaveText("Код не підійшов або застарів.");
+  await confirm(page, await emailCode(email));
+
+  await expect(heading(page, "Головна")).toBeVisible();
+  await page.goto("/profile");
+  await expect(page.getByLabel("Ім’я")).toHaveValue("Оля");
+});
+
+test("an unconfirmed email cannot sign in", async ({ page }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1");
+
+  await page.goto("/welcome");
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await signIn(page, email, "first-password-1");
+
+  await expect(heading(page, "Код із листа")).toBeVisible();
+});
+
+test("after registering twice only the second password works", async ({ page }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1");
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/welcome");
+  // the auth server sends at most one email a second to an address
+  await page.waitForTimeout(1100);
+  const sentBefore = Date.now();
+  await register(page, email, "second-password-2");
+  await confirm(page, await emailCode(email, sentBefore));
+  await expect(heading(page, "Головна")).toBeVisible();
+
+  await signOut(page);
+  await signIn(page, email, "first-password-1");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByLabel("Пароль").fill("second-password-2");
+  await page.getByRole("button", { name: "Увійти", exact: true }).click();
+  await expect(page).not.toHaveURL(/welcome/);
+});
+
+test("a password reset sets a new password and ends other sessions", async ({ page, browser }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1");
+  await confirm(page, await emailCode(email));
+  await expect(heading(page, "Головна")).toBeVisible();
+
+  const other = await browser.newContext({ locale: "uk-UA" });
+  const second = await other.newPage();
+  await second.goto("/welcome");
+  await second.getByRole("button", { name: "Увійти поштою" }).click();
+  await second.getByRole("button", { name: "Забув пароль" }).click();
+  await second.getByLabel("Пошта").fill(email);
+  await page.waitForTimeout(1100);
+  const sentBefore = Date.now();
+  await second.getByRole("button", { name: "Надіслати код" }).click();
+  await second.getByLabel("Код").fill(await emailCode(email, sentBefore));
+  await second.getByLabel("Новий пароль").fill("third-password-3");
+  await second.getByRole("button", { name: "Зберегти пароль" }).click();
+  await expect(heading(second, "Головна")).toBeVisible();
+
+  // the first browser still holds an access token, but its session is gone
+  const refreshed = await page.evaluate(async () => {
+    const key = Object.keys(localStorage).find((name) => name.endsWith("-auth-token")) ?? "";
+    return JSON.parse(localStorage.getItem(key) ?? "{}") as { refresh_token?: string };
+  });
+  const { localSupabase } = await import("./local-supabase.js");
+  const { url, publishableKey } = localSupabase();
+  const response = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+    method: "POST",
+    headers: { apikey: publishableKey, "content-type": "application/json" },
+    body: JSON.stringify({ refresh_token: refreshed.refresh_token }),
+  });
+  expect(response.status).toBe(400);
+  await other.close();
+});
+
+test("a birthday can be added and cleared, and signing out forgets the person", async ({
+  page,
+}) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1");
+  await confirm(page, await emailCode(email));
+  await expect(heading(page, "Головна")).toBeVisible();
+  await page.goto("/profile");
+
+  await page.getByLabel("День", { exact: true }).selectOption("29");
+  await page.getByLabel("Місяць", { exact: true }).selectOption("2");
+  await page.getByRole("button", { name: "Зберегти", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Збережено");
+  await page.reload();
+  await expect(page.getByLabel("День", { exact: true })).toHaveValue("29");
+
+  await page.getByRole("button", { name: "Прибрати дату" }).click();
+  await expect(page.getByRole("status")).toHaveText("Збережено");
+  await page.reload();
+  await expect(page.getByLabel("День", { exact: true })).toHaveValue("");
+
+  await signOut(page);
+  await page.goto("/profile");
+  await expect(page).toHaveURL(/welcome/);
+});
+
+test("the entry screens pass axe", async ({ page }) => {
+  await page.goto("/welcome");
+  const check = async () => {
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+      .exclude("iframe")
+      .analyze();
+    expect(violations).toEqual([]);
+  };
+  await check();
+  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await check();
+});
+
+test("an unconfirmed email gets a code on sign-in and can ask for another", async ({ page }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1");
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/welcome");
+  await page.waitForTimeout(1100);
+
+  const atSignIn = Date.now();
+  await signIn(page, email, "first-password-1");
+  await expect(heading(page, "Код із листа")).toBeFocused();
+  await emailCode(email, atSignIn);
+
+  await page.waitForTimeout(1100);
+  const atResend = Date.now();
+  await page.getByRole("button", { name: "Надіслати новий код" }).click();
+  await expect(page.getByRole("status")).toHaveText("Надіслали новий код.");
+  await confirm(page, await emailCode(email, atResend));
+
+  await expect(heading(page, "Головна")).toBeVisible();
+});
+
+test("a code step resumed after a reload asks for the password again", async ({ page }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1");
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/welcome");
+  await page.waitForTimeout(1100);
+  const sentBefore = Date.now();
+  await register(page, email, "second-password-2");
+  await page.reload();
+
+  await page.getByLabel("Пароль").fill("second-password-2");
+  await confirm(page, await emailCode(email, sentBefore));
+  await expect(heading(page, "Головна")).toBeVisible();
+
+  await signOut(page);
+  await expect(page).toHaveURL("/welcome");
+  await signIn(page, email, "first-password-1");
+  await expect(page.getByRole("alert")).toHaveText("Пошта або пароль не підходять.");
+  await page.getByLabel("Пароль").fill("second-password-2");
+  await page.getByRole("button", { name: "Увійти", exact: true }).click();
+  await expect(heading(page, "Головна")).toBeVisible();
+});
