@@ -16,8 +16,12 @@ export function applyTheme(theme: Theme): void {
   else root.dataset.theme = theme;
 
   const background = getComputedStyle(root).getPropertyValue("--bg").trim();
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", longHex(background));
 }
+
+/** The build minifies "#ffffff" to "#fff"; the theme color is kept in the long form. */
+const longHex = (color: string) =>
+  color.replace(/^#([\da-f])([\da-f])([\da-f])$/i, "#$1$1$2$2$3$3");
 
 export function setTheme(theme: Theme): void {
   localStorage.setItem(storageKey, theme);

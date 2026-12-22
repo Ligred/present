@@ -23,7 +23,7 @@ export function TabBar() {
           <li key={tab.to}>
             <Link
               to={tab.to}
-              activeOptions={{ exact: true }}
+              activeOptions={{ exact: true, includeSearch: false, includeHash: false }}
               className="flex min-h-14 min-w-16 flex-col items-center justify-center gap-0.5 rounded-button text-label text-muted aria-[current=page]:font-extrabold aria-[current=page]:text-ink md:min-w-0 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-body"
             >
               <Icon name={tab.icon} />
