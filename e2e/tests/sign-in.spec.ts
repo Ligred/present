@@ -162,3 +162,49 @@ test("the entry screens pass axe", async ({ page }) => {
   await page.getByRole("button", { name: "Увійти поштою" }).click();
   await check();
 });
+
+test("an unconfirmed email gets a code on sign-in and can ask for another", async ({ page }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1");
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/welcome");
+  await page.waitForTimeout(1100);
+
+  const atSignIn = Date.now();
+  await signIn(page, email, "first-password-1");
+  await expect(heading(page, "Код із листа")).toBeFocused();
+  await emailCode(email, atSignIn);
+
+  await page.waitForTimeout(1100);
+  const atResend = Date.now();
+  await page.getByRole("button", { name: "Надіслати новий код" }).click();
+  await expect(page.getByRole("status")).toHaveText("Надіслали новий код.");
+  await confirm(page, await emailCode(email, atResend));
+
+  await expect(heading(page, "Головна")).toBeVisible();
+});
+
+test("a code step resumed after a reload asks for the password again", async ({ page }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1");
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/welcome");
+  await page.waitForTimeout(1100);
+  const sentBefore = Date.now();
+  await register(page, email, "second-password-2");
+  await page.reload();
+
+  await page.getByLabel("Пароль").fill("second-password-2");
+  await confirm(page, await emailCode(email, sentBefore));
+  await expect(heading(page, "Головна")).toBeVisible();
+
+  await signOut(page);
+  await expect(page).toHaveURL("/welcome");
+  await signIn(page, email, "first-password-1");
+  await expect(page.getByRole("alert")).toHaveText("Пошта або пароль не підходять.");
+  await page.getByLabel("Пароль").fill("second-password-2");
+  await page.getByRole("button", { name: "Увійти", exact: true }).click();
+  await expect(heading(page, "Головна")).toBeVisible();
+});

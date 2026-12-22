@@ -36,14 +36,19 @@ export function StepFields({
   step,
   values,
   onChange,
+  askPassword,
 }: {
   step: FormStep;
   values: Values;
   onChange: (name: keyof Values, value: string) => void;
+  askPassword: boolean;
 }) {
   const { t } = useTranslation();
 
-  return fields[step].map((name) => {
+  const shown: (keyof Values)[] =
+    step === "confirm" && askPassword ? [...fields.confirm, "password"] : fields[step];
+
+  return shown.map((name) => {
     const { label, ...input } = describe(step, name);
     return (
       <Field

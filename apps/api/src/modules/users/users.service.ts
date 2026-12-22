@@ -19,6 +19,14 @@ function toMe(row: typeof profiles.$inferSelect): Me {
   };
 }
 
+const hour = 60 * 60 * 1000;
+
+/** A live profile that needs no write: seen within the hour and with nothing to change. */
+const isCurrent = (row: typeof profiles.$inferSelect, caller: Caller) =>
+  row.deletedAt === null &&
+  row.isGuest === (row.isGuest && caller.isGuest) &&
+  Date.now() - (row.lastSeenAt?.getTime() ?? 0) < hour;
+
 @Injectable()
 export class UsersService {
   constructor(private readonly database: Database) {}
@@ -28,6 +36,12 @@ export class UsersService {
    * Returns null for a deleted account, whose tombstone is left untouched.
    */
   async signIn(caller: Caller): Promise<Me | null> {
+    const [known] = await this.database.db
+      .select()
+      .from(profiles)
+      .where(eq(profiles.id, caller.id));
+    if (known && isCurrent(known, caller)) return toMe(known);
+
     const [row] = await this.database.db
       .insert(profiles)
       .values({

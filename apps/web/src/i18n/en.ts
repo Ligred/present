@@ -11,6 +11,8 @@ export const en: Translation = {
     newPassword: "New password",
     code: "Code",
     codeSent: "We sent 6 digits to {{email}}.",
+    resend: "Send a new code",
+    resent: "We sent a new code.",
     createAccount: "Create an account",
     forgotPassword: "Forgot password",
     back: "Back",

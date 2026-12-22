@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMe, useUpdateMe } from "../../api/me.js";
@@ -18,6 +19,12 @@ const themeLabels = {
 } as const;
 
 export function ProfileScreen() {
+  const router = useRouter();
+  // a deliberate sign-out leaves no return address: that is for links opened signed out (US1.4)
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    await router.navigate({ to: "/welcome", replace: true });
+  };
   const { t, i18n } = useTranslation();
   const [theme, setChosenTheme] = useState(storedTheme);
   const { data: me } = useMe();
@@ -48,7 +55,7 @@ export function ProfileScreen() {
           }}
         />
         <Install />
-        <button type="button" className={quietButton} onClick={() => void supabase.auth.signOut()}>
+        <button type="button" className={quietButton} onClick={() => void signOut()}>
           {t("profile.signOut")}
         </button>
       </div>

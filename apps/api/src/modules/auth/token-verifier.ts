@@ -1,12 +1,18 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { displayNameMaxLength } from "@present/contracts";
 import { createRemoteJWKSet, errors, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { z } from "zod";
 import type { Caller } from "./caller.js";
+import { tokenName } from "./token-name.js";
 
 export const TOKEN_KEYS = Symbol("TOKEN_KEYS");
 
-const authUrl = () => `${process.env.SUPABASE_URL ?? ""}/auth/v1`;
+/** Called before the app starts, so a missing address fails there and not on the first request. */
+export function requireSupabaseUrl(env: { SUPABASE_URL?: string | undefined }): string {
+  if (!env.SUPABASE_URL?.trim()) throw new Error("SUPABASE_URL is not set");
+  return env.SUPABASE_URL;
+}
+
+const authUrl = () => `${(process.env.SUPABASE_URL ?? "").replace(/\/+$/, "")}/auth/v1`;
 
 /** The project's public keys, fetched on first use and cached by jose. */
 export function remoteKeys(): JWTVerifyGetKey {
@@ -23,7 +29,12 @@ const claimsSchema = z.object({
   user_metadata: z.record(z.string(), z.unknown()).default({}),
 });
 
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+/** The address in its encoded form, which holds no raw control characters. */
+function httpsUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !URL.canParse(value)) return null;
+  const url = new URL(value);
+  return url.protocol === "https:" ? url.href : null;
+}
 
 @Injectable()
 export class TokenVerifier {
@@ -43,12 +54,11 @@ export class TokenVerifier {
       if (!claims.success) return null;
 
       const metadata = claims.data.user_metadata;
-      const avatar = text(metadata.avatar_url);
       return {
         id: claims.data.sub,
         isGuest: claims.data.is_anonymous,
-        name: (text(metadata.name) || text(metadata.full_name)).slice(0, displayNameMaxLength),
-        avatarUrl: avatar.startsWith("https://") && URL.canParse(avatar) ? avatar : null,
+        name: tokenName(metadata.name) || tokenName(metadata.full_name),
+        avatarUrl: httpsUrl(metadata.avatar_url),
       };
     } catch (error) {
       // a key server that cannot be reached is our failure, not a bad token

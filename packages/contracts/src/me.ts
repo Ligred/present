@@ -23,7 +23,12 @@ export const meSchema = z.strictObject({
 
 export const updateMeSchema = z
   .strictObject({
-    displayName: z.string().trim().min(1).max(displayNameMaxLength),
+    displayName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(displayNameMaxLength)
+      .regex(/^\P{Cc}*$/u),
     birthday: birthdaySchema.nullable(),
     locale: localeSchema,
   })

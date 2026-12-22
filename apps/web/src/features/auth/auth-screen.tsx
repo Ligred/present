@@ -1,4 +1,5 @@
 import { Turnstile } from "@marsidev/react-turnstile";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
 import { primaryButton, quietButton } from "./field.js";
@@ -10,6 +11,18 @@ import { useAuthFlow } from "./use-auth-flow.js";
 const productName = "present";
 
 type Flow = ReturnType<typeof useAuthFlow>;
+
+/** A screen reader and the keyboard start at the top of each new step. */
+function StepHeading({ className, children }: { className: string; children: string }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), [children]);
+
+  return (
+    <h1 ref={heading} tabIndex={-1} className={`outline-none ${className}`}>
+      {children}
+    </h1>
+  );
+}
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const flow = useAuthFlow(onSignedIn);
@@ -26,7 +39,7 @@ function Welcome({ flow }: { flow: Flow }) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-end gap-3 p-6">
-      <h1 className="text-hero font-extrabold tracking-tight">{productName}</h1>
+      <StepHeading className="text-hero font-extrabold tracking-tight">{productName}</StepHeading>
       <p className="mb-6 text-muted">{t("auth.pitch")}</p>
       {import.meta.env.VITE_GOOGLE_SIGN_IN === "true" && <GoogleButton />}
       <button type="button" className={primaryButton} onClick={() => flow.go("signIn")}>
@@ -60,7 +73,9 @@ function StepForm({ flow, step }: { flow: Flow; step: FormStep }) {
 
   return (
     <main className="mx-auto max-w-sm p-6">
-      <h1 className="mb-4 text-heading font-extrabold tracking-tight">{t(`auth.${step}.title`)}</h1>
+      <StepHeading className="mb-4 text-heading font-extrabold tracking-tight">
+        {t(`auth.${step}.title`)}
+      </StepHeading>
       {showsCodeHint(step) && (
         <p className="mb-4 text-muted">{t("auth.codeSent", { email: flow.values.email })}</p>
       )}
@@ -71,21 +86,51 @@ function StepForm({ flow, step }: { flow: Flow; step: FormStep }) {
           void flow.submit();
         }}
       >
-        <StepFields step={step} values={flow.values} onChange={flow.change} />
-        {needsCaptcha(step) && (
-          <Captcha key={`${step}-${flow.attempt}`} onToken={flow.setCaptcha} />
+        <StepFields
+          step={step}
+          values={flow.values}
+          onChange={flow.change}
+          askPassword={flow.askPassword}
+        />
+        {(needsCaptcha(step) || step === "confirm") && (
+          <Captcha
+            key={`${step}-${flow.attempt}`}
+            onToken={flow.onCaptcha}
+            onError={flow.onCaptchaError}
+          />
         )}
         <FormError error={flow.error} />
         <button type="submit" className={primaryButton} disabled={!flow.canSubmit}>
           {t(`auth.${step}.submit`)}
         </button>
       </form>
+      {step === "confirm" && <Resend flow={flow} />}
       <Links flow={flow} step={step} />
     </main>
   );
 }
 
-function Captcha({ onToken }: { onToken: (token: string) => void }) {
+function Resend({ flow }: { flow: Flow }) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        className={quietButton}
+        disabled={!flow.canResend}
+        onClick={() => void flow.sendNewCode()}
+      >
+        {t("auth.resend")}
+      </button>
+      <p role="status" className="text-ok-text">
+        {flow.resent && t("auth.resent")}
+      </p>
+    </div>
+  );
+}
+
+function Captcha({ onToken, onError }: { onToken: (token: string) => void; onError: () => void }) {
   const { i18n } = useTranslation();
 
   return (
@@ -94,6 +139,7 @@ function Captcha({ onToken }: { onToken: (token: string) => void }) {
       options={{ language: i18n.language, size: "flexible" }}
       onSuccess={onToken}
       onExpire={() => onToken("")}
+      onError={onError}
     />
   );
 }

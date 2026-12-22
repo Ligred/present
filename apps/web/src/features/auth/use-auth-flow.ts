@@ -26,10 +26,17 @@ export function useAuthFlow(onSignedIn: () => void) {
   const [attempt, setAttempt] = useState(0);
   // a code is consumed once, even if saving the password then fails
   const verified = useRef(false);
+  // a reload forgets the password, which is never stored, so the code step asks for it again
+  const [askPassword, setAskPassword] = useState(pending.step === "confirm");
+  const [resent, setResent] = useState(false);
+  // an unconfirmed sign-in is owed a code as soon as there is a fresh CAPTCHA token
+  const owesCode = useRef(false);
 
   const go = (next: Step) => {
     savePending(next, values.email);
     setError(undefined);
+    setResent(false);
+    if (next === "confirm") setAskPassword(false);
     setStep(next);
   };
   const change = (name: keyof Values, value: string) =>
@@ -80,6 +87,7 @@ export function useAuthFlow(onSignedIn: () => void) {
         options: { captchaToken: captcha },
       });
       if (failed?.code === "email_not_confirmed") {
+        owesCode.current = true;
         go("confirm");
         return null;
       }
@@ -110,6 +118,30 @@ export function useAuthFlow(onSignedIn: () => void) {
     reset: () => finishWithCode("recovery"),
   };
 
+  async function resend(token: string): Promise<boolean> {
+    setError(undefined);
+    setResent(false);
+    const { error: failed } = await supabase.auth.resend({
+      type: "signup",
+      email: values.email,
+      options: { captchaToken: token },
+    });
+    if (failed) setError(errorKey(failed));
+    newCaptcha();
+    return !failed;
+  }
+
+  const sendNewCode = async () => setResent(await resend(captcha));
+
+  const onCaptcha = (token: string) => {
+    setCaptcha(token);
+    if (!owesCode.current) return;
+    owesCode.current = false;
+    void resend(token);
+  };
+
+  const onCaptchaError = () => setError("auth.errors.captcha");
+
   const canSubmit = !busy && (!needsCaptcha(step) || captcha !== "");
 
   async function submit() {
@@ -122,5 +154,20 @@ export function useAuthFlow(onSignedIn: () => void) {
     setBusy(false);
   }
 
-  return { step, values, change, go, submit, error, canSubmit, setCaptcha, attempt };
+  return {
+    step,
+    values,
+    change,
+    go,
+    submit,
+    error,
+    canSubmit,
+    attempt,
+    askPassword,
+    resent,
+    canResend: captcha !== "",
+    sendNewCode,
+    onCaptcha,
+    onCaptchaError,
+  };
 }

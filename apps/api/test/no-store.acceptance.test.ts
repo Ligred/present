@@ -12,11 +12,13 @@ import {
 import { Test } from "@nestjs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { AppModule } from "../src/app.module.js";
+import { Public } from "../src/modules/auth/decorators.js";
 import { Database } from "../src/database/database.js";
 
 // T005b acceptance: every /api response, success or error, says it may not be stored (FR-042).
 // This controller exists only in the test module, to have routes that throw.
 @Controller("acceptance-probe")
+@Public()
 class AcceptanceProbeController {
   @Get("unauthorized")
   unauthorized() {

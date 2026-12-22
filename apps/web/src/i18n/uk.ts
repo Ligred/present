@@ -9,6 +9,8 @@ export const uk = {
     newPassword: "Новий пароль",
     code: "Код",
     codeSent: "Надіслали 6 цифр на {{email}}.",
+    resend: "Надіслати новий код",
+    resent: "Надіслали новий код.",
     createAccount: "Створити акаунт",
     forgotPassword: "Забув пароль",
     back: "Назад",
