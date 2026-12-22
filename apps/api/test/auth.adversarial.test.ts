@@ -497,7 +497,8 @@ describe("a guest token", () => {
 
       const response = await call(route.method, route.path, bearer(guest));
 
-      if (openToGrouplessGuests.includes(route.path)) {
+      // PATCH /me is closed to them since batch 7 (FR-013)
+      if (openToGrouplessGuests.includes(route.path) && label(route) !== "PATCH /api/me") {
         expect(response.status).not.toBe(401);
         expect(response.status).not.toBe(403);
       } else {

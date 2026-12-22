@@ -42,6 +42,8 @@ export const useInvitePreview = (token: string) =>
     queryFn: async () => invitePreviewSchema.parse(await api("POST", "invites/preview", { token })),
     enabled: token !== "",
     retry: false,
+    // the server limits these calls per address, so one visit asks once
+    staleTime: Infinity,
   });
 
 /** A change to groups or memberships: everything that shows them is read again. */
@@ -49,7 +51,9 @@ function useChange<Input, Output>(change: (input: Input) => Promise<Output>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: change,
-    onSettled: () => client.invalidateQueries(),
+    // the invite preview shows nothing a change touches, and its calls are rate limited
+    onSettled: () =>
+      client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "invite" }),
   });
 }
 

@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { CreateGroup, Group, GroupSummary, Person, UpdateGroup } from "@present/contracts";
 import { and, asc, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
-import { conflict, forbidden, notFound } from "../../http.js";
+import { conflict, forbidden, notFound, unauthenticated } from "../../http.js";
 import {
   canChangeRole,
   canCreateGroup,
@@ -12,7 +12,7 @@ import {
   canRemoveMember,
   type Role,
 } from "../access/group-rules.js";
-import { memberOf } from "../access/predicates.js";
+import { canInherit, memberOf } from "../access/predicates.js";
 import { profiles } from "../users/users.schema.js";
 import { groupInvites, groupMembers, groups } from "./groups.schema.js";
 
@@ -91,13 +91,26 @@ export class GroupsService {
 
   /** Locks the person, so simultaneous joins cannot pass the limit together (FR-021). */
   async requireRoomFor(tx: Transaction, userId: string): Promise<void> {
-    await this.lockPerson(tx, userId);
+    await this.lockLivePerson(tx, userId);
     if ((await this.groupsHeld(tx, userId)) >= groupsPerUser) throw tooManyGroups();
   }
 
   /** Held until the transaction ends: joining, deleting and merging of one person take turns. */
   async lockPerson(tx: Transaction, userId: string): Promise<void> {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
+  }
+
+  /**
+   * The lock, then a check that the person still exists: a request let in before they were
+   * deleted or merged away may only get here afterwards.
+   */
+  async lockLivePerson(tx: Transaction, userId: string): Promise<void> {
+    await this.lockPerson(tx, userId);
+    const [live] = await tx
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(and(eq(profiles.id, userId), isNull(profiles.deletedAt)));
+    if (!live) throw unauthenticated();
   }
 
   private async groupsHeld(tx: Transaction, userId: string): Promise<number> {
@@ -132,14 +145,7 @@ export class GroupsService {
       .select({ userId: groupMembers.userId })
       .from(groupMembers)
       .innerJoin(profiles, eq(profiles.id, groupMembers.userId))
-      .where(
-        and(
-          eq(groupMembers.groupId, groupId),
-          ne(groupMembers.userId, ownerId),
-          eq(profiles.isGuest, false),
-          isNull(profiles.deletedAt),
-        ),
-      )
+      .where(and(eq(groupMembers.groupId, groupId), ne(groupMembers.userId, ownerId), canInherit()))
       .orderBy(
         sql`${groupMembers.role} <> 'admin'`,
         asc(groupMembers.createdAt),
@@ -156,7 +162,7 @@ export class GroupsService {
 
   /** Gives a guest's memberships to an account; where both are members, the account's stays. */
   async hand(tx: Transaction, guestId: string, accountId: string): Promise<void> {
-    await this.lockPerson(tx, accountId);
+    await this.lockLivePerson(tx, accountId);
     const mine = tx
       .select({ groupId: groupMembers.groupId })
       .from(groupMembers)
@@ -172,8 +178,11 @@ export class GroupsService {
   }
 
   /** Which of these people belong to any group. */
-  async membersAmong(userIds: string[]): Promise<Set<string>> {
-    const rows = await this.database.db
+  async membersAmong(
+    userIds: string[],
+    db: Transaction | Database["db"] = this.database.db,
+  ): Promise<Set<string>> {
+    const rows = await db
       .selectDistinct({ userId: groupMembers.userId })
       .from(groupMembers)
       .where(inArray(groupMembers.userId, userIds));

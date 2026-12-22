@@ -123,6 +123,8 @@ export class InvitesService {
 
   /** Adds the caller to the invite's group and returns its id. */
   private async join(tx: Transaction, me: Me, token: string, name: string | undefined) {
+    // the person's lock comes before the group's, the order deletion and merging take them
+    await this.groups.lockLivePerson(tx, me.id);
     const byToken = eq(groupInvites.tokenHash, sha256(token));
     const [found] = await tx
       .select({ id: groupInvites.id, groupId: groupInvites.groupId })

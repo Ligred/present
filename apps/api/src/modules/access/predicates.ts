@@ -1,4 +1,5 @@
-import { sql, type Column, type SQL } from "drizzle-orm";
+import { and, eq, isNull, sql, type Column, type SQL } from "drizzle-orm";
+import { profiles } from "../users/users.schema.js";
 
 /**
  * Conditions for a query's WHERE, so what a person may not read is never loaded.
@@ -14,3 +15,7 @@ export const connectedTo = (userId: string, otherId: Column): SQL =>
     join group_members as theirs on theirs.group_id = mine.group_id
     where mine.user_id = ${userId} and theirs.user_id = ${otherId}
       and theirs.user_id <> mine.user_id)`;
+
+/** Who a group can pass to: a registered person who still exists, never a guest (FR-012). */
+export const canInherit = (): SQL | undefined =>
+  and(eq(profiles.isGuest, false), isNull(profiles.deletedAt));

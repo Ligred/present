@@ -8,7 +8,8 @@ const key = "present.merge";
 
 /** Remembers the guest about to sign in elsewhere, so their groups follow (US8.6). */
 export async function rememberGuest(): Promise<void> {
-  const { data } = await supabase.auth.getSession();
+  // a fresh token, so it does not expire while the person signs in elsewhere
+  const { data } = await supabase.auth.refreshSession();
   if (data.session) sessionStorage.setItem(key, data.session.access_token);
 }
 

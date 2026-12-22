@@ -35,6 +35,12 @@ describe("invisible format characters", () => {
   });
 
   it("keep the joiners that emoji and some scripts are written with", () => {
-    for (const name of ["👨‍👩‍👧", "می‌روم"]) expect(tokenName(name)).toBe(name);
+    for (const name of ["👨‍👩‍👧", "می‌روم", "🏴\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}"])
+      expect(tokenName(name)).toBe(name);
+  });
+
+  it("strip tags that make no flag", () => {
+    expect(tokenName("Ol\u{e0067}\u{e007f}ia")).toBe("Olia");
+    expect(tokenName("🏴\u{e0067}")).toBe("🏴");
   });
 });

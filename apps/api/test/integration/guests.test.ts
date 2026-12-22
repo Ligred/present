@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Database } from "../../src/database/database.js";
+import { AccountService } from "../../src/modules/account/account.service.js";
+import { UsersService } from "../../src/modules/users/users.service.js";
 import { startApi, type Person } from "./api-app.js";
 
 let api: Awaited<ReturnType<typeof startApi>>;
@@ -192,5 +195,40 @@ describe("cleanup (FR-014)", () => {
     expect(await memberships(active)).toEqual({ [id]: "member" });
     const keys = await api.sql`select key from rate_limits where key in ('old', 'new')`;
     expect(keys.map((row) => row.key)).toEqual(["new"]);
+  });
+});
+
+describe("review follow-ups", () => {
+  it("lets a guest without a group neither rename itself nor do anything else (FR-013)", async () => {
+    const guest = await api.person("Ніхто", { guest: true });
+
+    expect((await api.call("GET", "me", guest)).status).toBe(200);
+    expect((await api.call("PATCH", "me", guest, { displayName: "Інше" })).status).toBe(403);
+  });
+
+  it("answers a change that lands after deletion with 401, and leaves the tombstone", async () => {
+    const who = await api.person("Оля");
+    await api.call("DELETE", "me", who);
+    const users = new UsersService(new Database());
+
+    await expect(users.update(who.id, { displayName: "Знову" })).rejects.toMatchObject({
+      status: 401,
+    });
+    expect((await profile(who))?.display_name).toBeNull();
+  });
+
+  it("keeps a guest that stopped being abandoned before cleanup reached them", async () => {
+    const { guest, id } = await family();
+    const account = api.app.get(AccountService);
+
+    expect(await account.erase(guest.id, async () => false)).toBe(false);
+    expect(await memberships(guest)).toEqual({ [id]: "member" });
+  });
+
+  it("answers a refused cleanup call like a route that is not there", async () => {
+    const refused = await api.call("GET", "maintenance/cleanup");
+    const unknown = await api.call("GET", "no-such-route");
+
+    expect(refused).toEqual(unknown);
   });
 });

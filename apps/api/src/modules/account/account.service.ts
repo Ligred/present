@@ -21,15 +21,24 @@ export class AccountService {
     private readonly auth: AuthAdmin,
   ) {}
 
-  /** Removes a person's data, leaves a tombstone and deletes the auth user (FR-012). */
-  async erase(userId: string): Promise<void> {
+  /**
+   * Removes a person's data, leaves a tombstone and deletes the auth user (FR-012).
+   * `stillDue` is asked under the person's lock; when it says no, nothing happens.
+   */
+  async erase(
+    userId: string,
+    stillDue: (tx: Transaction) => Promise<boolean> = async () => true,
+  ): Promise<boolean> {
     this.auth.ensureConfigured();
-    await this.database.db.transaction(async (tx) => {
+    const erased = await this.database.db.transaction(async (tx) => {
       await this.groups.lockPerson(tx, userId);
+      if (!(await stillDue(tx))) return false;
       await this.groups.release(tx, userId);
       await this.users.tombstone(tx, userId);
+      return true;
     });
-    await this.forget(userId);
+    if (erased) await this.forget(userId);
+    return erased;
   }
 
   /** Moves a guest's memberships to an account and deletes the guest, in one step (US8.6). */
@@ -49,7 +58,7 @@ export class AccountService {
   /** A token may still say "guest" after that guest was upgraded or merged. */
   private async requireLiveGuest(tx: Transaction, id: string): Promise<void> {
     await this.groups.lockPerson(tx, id);
-    if (!(await this.users.isLiveGuest(tx, id))) throw badRequest();
+    if (!(await this.users.lockGuest(tx, id))) throw badRequest();
   }
 
   /** The data is already gone, so a failure here is left for cleanup to repeat. */

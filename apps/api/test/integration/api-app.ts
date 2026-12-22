@@ -75,6 +75,7 @@ export async function startApi() {
 
   return {
     sql: testDatabase.sql,
+    app,
     call,
     auth,
     person,

@@ -4,11 +4,11 @@ import { AllowGrouplessGuest, CurrentUser } from "../auth/decorators.js";
 import { UsersService } from "./users.service.js";
 
 @Controller("me")
-@AllowGrouplessGuest()
 export class MeController {
   constructor(private readonly users: UsersService) {}
 
   @Get()
+  @AllowGrouplessGuest()
   me(@CurrentUser() me: Me): Me {
     return me;
   }

@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { Me, UpdateMe } from "@present/contracts";
 import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
+import { unauthenticated } from "../../http.js";
 import type { Caller } from "../auth/caller.js";
 import { profiles } from "./users.schema.js";
 
@@ -26,6 +27,13 @@ const isCurrent = (row: typeof profiles.$inferSelect, caller: Caller) =>
   row.deletedAt === null &&
   row.isGuest === (row.isGuest && caller.isGuest) &&
   Date.now() - (row.lastSeenAt?.getTime() ?? 0) < hour;
+
+const liveGuest = () => and(eq(profiles.isGuest, true), isNull(profiles.deletedAt));
+const activity = {
+  id: profiles.id,
+  createdAt: profiles.createdAt,
+  lastSeenAt: profiles.lastSeenAt,
+};
 
 @Injectable()
 export class UsersService {
@@ -82,20 +90,18 @@ export class UsersService {
       .where(and(eq(profiles.id, id), isNull(profiles.deletedAt)));
   }
 
-  async isLiveGuest(tx: Transaction, id: string): Promise<boolean> {
-    const rows = await tx
-      .select({ id: profiles.id })
-      .from(profiles)
-      .where(and(eq(profiles.id, id), eq(profiles.isGuest, true), isNull(profiles.deletedAt)))
-      .for("update");
-    return rows.length > 0;
+  liveGuests() {
+    return this.database.db.select(activity).from(profiles).where(liveGuest());
   }
 
-  liveGuests() {
-    return this.database.db
-      .select({ id: profiles.id, createdAt: profiles.createdAt, lastSeenAt: profiles.lastSeenAt })
+  /** One live guest, locked so no request can record activity until the transaction ends. */
+  async lockGuest(tx: Transaction, id: string) {
+    const [row] = await tx
+      .select(activity)
       .from(profiles)
-      .where(and(eq(profiles.isGuest, true), isNull(profiles.deletedAt)));
+      .where(and(eq(profiles.id, id), liveGuest()))
+      .for("update");
+    return row;
   }
 
   async deletedSince(since: Date): Promise<string[]> {
@@ -125,9 +131,10 @@ export class UsersService {
           birthMonth: birthday?.month ?? null,
         }),
       })
-      .where(eq(profiles.id, id))
+      // a tombstone is never written to again
+      .where(and(eq(profiles.id, id), isNull(profiles.deletedAt)))
       .returning();
-    if (!row) throw new Error("profile disappeared during the request");
+    if (!row) throw unauthenticated();
     return toMe(row);
   }
 }
