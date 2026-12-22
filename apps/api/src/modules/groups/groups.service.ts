@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { CreateGroup, Group, GroupSummary, Person, UpdateGroup } from "@present/contracts";
-import { and, asc, count, eq, isNull, ne } from "drizzle-orm";
-import { Database } from "../../database/database.js";
+import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
+import { Database, type Transaction } from "../../database/database.js";
 import { conflict, forbidden, notFound } from "../../http.js";
 import {
   canChangeRole,
@@ -17,8 +17,6 @@ import { profiles } from "../users/users.schema.js";
 import { groupInvites, groupMembers, groups } from "./groups.schema.js";
 
 const groupsPerUser = 30;
-
-export type Transaction = Parameters<Parameters<Database["db"]["transaction"]>[0]>[0];
 
 const inGroup = (groupId: string, userId: string) =>
   and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId));
@@ -92,11 +90,7 @@ export class GroupsService {
 
   /** Locks the person, so simultaneous joins cannot pass the limit together (FR-021). */
   async requireRoomFor(tx: Transaction, userId: string): Promise<void> {
-    await tx
-      .select({ id: profiles.id })
-      .from(profiles)
-      .where(eq(profiles.id, userId))
-      .for("update");
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
     const [held] = await tx
       .select({ groups: count() })
       .from(groupMembers)
@@ -190,7 +184,10 @@ export class GroupsService {
     return this.get(userId, groupId);
   }
 
-  /** Leaving, or removing someone else; removal also revokes the invites (FR-006). */
+  /**
+   * Leaving, or removing someone else. Removal revokes the group's invites (FR-006);
+   * leaving revokes the leaver's own, which they could no longer manage.
+   */
   async removeMember(userId: string, groupId: string, targetId: string): Promise<void> {
     await this.inLockedGroup(userId, groupId, async (tx, actor) => {
       if (targetId === userId) {
@@ -200,11 +197,12 @@ export class GroupsService {
       } else {
         const target = await this.member(tx, groupId, targetId);
         if (!canRemoveMember(actor, target.role)) throw forbidden();
-        await tx
-          .update(groupInvites)
-          .set({ revokedAt: new Date() })
-          .where(and(eq(groupInvites.groupId, groupId), isNull(groupInvites.revokedAt)));
       }
+      const ofThem = targetId === userId ? eq(groupInvites.createdBy, userId) : undefined;
+      await tx
+        .update(groupInvites)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(groupInvites.groupId, groupId), isNull(groupInvites.revokedAt), ofThem));
       await tx.delete(groupMembers).where(inGroup(groupId, targetId));
     });
   }

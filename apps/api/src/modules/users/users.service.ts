@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Me, UpdateMe } from "@present/contracts";
 import { eq, isNull, sql } from "drizzle-orm";
-import { Database } from "../../database/database.js";
+import { Database, type Transaction } from "../../database/database.js";
 import type { Caller } from "../auth/caller.js";
 import { profiles } from "./users.schema.js";
 
@@ -60,6 +60,11 @@ export class UsersService {
       })
       .returning();
     return row ? toMe(row) : null;
+  }
+
+  /** Sets a name inside someone else's transaction, so both happen or neither. */
+  async rename(tx: Transaction, id: string, displayName: string): Promise<void> {
+    await tx.update(profiles).set({ displayName }).where(eq(profiles.id, id));
   }
 
   async update(id: string, { birthday, ...changes }: UpdateMe): Promise<Me> {

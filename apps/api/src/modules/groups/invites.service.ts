@@ -8,14 +8,15 @@ import type {
   InvitePreview,
   Me,
 } from "@present/contracts";
-import { and, asc, count, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
-import { Database } from "../../database/database.js";
+import { Database, type Transaction } from "../../database/database.js";
 import { badRequest, conflict, forbidden, notFound } from "../../http.js";
 import { canInvite, canRevokeInvite } from "../access/group-rules.js";
+import { memberOf } from "../access/predicates.js";
 import { RateLimiter } from "../access/rate-limiter.js";
 import { UsersService } from "../users/users.service.js";
-import { GroupsService, type Transaction } from "./groups.service.js";
+import { GroupsService } from "./groups.service.js";
 import { groupInvites, groupMembers, groups } from "./groups.schema.js";
 
 const membersPerGroup = 100;
@@ -74,22 +75,26 @@ export class InvitesService {
     const rows = await this.database.db
       .select()
       .from(groupInvites)
-      .where(and(eq(groupInvites.groupId, groupId), usable()))
+      .where(
+        and(eq(groupInvites.groupId, groupId), memberOf(me.id, groupInvites.groupId), usable()),
+      )
       .orderBy(asc(groupInvites.createdAt), asc(groupInvites.id));
     return rows.map(toInvite);
   }
 
   async revoke(me: Me, inviteId: string): Promise<void> {
-    const [row] = await this.database.db
-      .select({ createdBy: groupInvites.createdBy, role: groupMembers.role })
+    const db = this.database.db;
+    const [invite] = await db
+      .select({ groupId: groupInvites.groupId, createdBy: groupInvites.createdBy })
       .from(groupInvites)
-      .innerJoin(
-        groupMembers,
-        and(eq(groupMembers.groupId, groupInvites.groupId), eq(groupMembers.userId, me.id)),
-      )
-      .where(eq(groupInvites.id, inviteId));
-    if (!row) throw notFound();
-    if (!canInvite(me) || !canRevokeInvite(me.id, row.role, row.createdBy)) throw forbidden();
+      .where(and(eq(groupInvites.id, inviteId), memberOf(me.id, groupInvites.groupId)));
+    if (!invite) throw notFound();
+    const [mine] = await db
+      .select({ role: groupMembers.role })
+      .from(groupMembers)
+      .where(and(eq(groupMembers.groupId, invite.groupId), eq(groupMembers.userId, me.id)));
+    const allowed = mine && canRevokeInvite(me.id, mine.role, invite.createdBy);
+    if (!canInvite(me) || !allowed) throw forbidden();
     await this.database.db
       .update(groupInvites)
       .set({ revokedAt: new Date() })
@@ -111,7 +116,6 @@ export class InvitesService {
   async accept(me: Me, { token, name }: AcceptInvite): Promise<GroupSummary> {
     await this.limit(`accept:${me.id}`, 20);
     const groupId = await this.database.db.transaction((tx) => this.join(tx, me, token, name));
-    if (me.isGuest && name) await this.users.update(me.id, { displayName: name });
     const summary = (await this.groups.list(me.id)).find((group) => group.id === groupId);
     if (!summary) throw invalid();
     return summary;
@@ -142,11 +146,10 @@ export class InvitesService {
       .where(and(byToken, usable()))
       .for("update");
     if (!live) throw invalid();
-    if (me.isGuest && !name && !me.displayName) throw badRequest();
-    if (members.length >= membersPerGroup) throw conflict("GROUP_FULL", "The group is full");
-    await this.groups.requireRoomFor(tx, me.id);
+    await this.requireAdmissible(tx, me, name, members.length);
 
     await tx.insert(groupMembers).values({ groupId, userId: me.id, role: "member" });
+    if (me.isGuest && name) await this.users.rename(tx, me.id, name);
     await tx
       .update(groupInvites)
       .set({ uses: sql`${groupInvites.uses} + 1` })
@@ -154,12 +157,24 @@ export class InvitesService {
     return groupId;
   }
 
+  /** A guest needs a name, the group a free place, and the person room for one more group. */
+  private async requireAdmissible(
+    tx: Transaction,
+    me: Me,
+    name: string | undefined,
+    members: number,
+  ): Promise<void> {
+    if (me.isGuest && !name && !me.displayName) throw badRequest();
+    if (members >= membersPerGroup) throw conflict("GROUP_FULL", "The group is full");
+    await this.groups.requireRoomFor(tx, me.id);
+  }
+
   private async requireInviter(me: Me, groupId: string): Promise<void> {
-    const [mine] = await this.database.db
-      .select({ members: count() })
-      .from(groupMembers)
-      .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, me.id)));
-    if (!mine?.members) throw notFound();
+    const [group] = await this.database.db
+      .select({ id: groups.id })
+      .from(groups)
+      .where(and(eq(groups.id, groupId), memberOf(me.id, groups.id)));
+    if (!group) throw notFound();
     if (!canInvite(me)) throw forbidden();
   }
 

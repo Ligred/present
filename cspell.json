@@ -18,6 +18,7 @@
     "giftee",
     "gotrue",
     "groupless",
+    "hashtextextended",
     "isready",
     "knip",
     "mailpit",
@@ -44,7 +45,8 @@
     "vite",
     "VITE",
     "vitejs",
-    "voidzero"
+    "voidzero",
+    "xact"
   ],
   "ignorePaths": [
     "pnpm-lock.yaml",
