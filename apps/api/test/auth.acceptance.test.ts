@@ -185,8 +185,11 @@ describe("T006 acceptance: tokens that must not be trusted", () => {
     const valid = await sign({ sub: randomUUID() });
     for (const [method, path] of protectedRoutes) {
       const { status } = await call(method, path, valid);
-      // PATCH /me without a body is invalid, which still means the token was accepted
-      expect(status, `${method} ${path}`).toBe(method === "PATCH" && path === "me" ? 400 : 200);
+      // PATCH /me without a body is invalid, which still means the token was accepted;
+      // Nest answers a POST with 201, which also means the token was accepted
+      let accepted = method === "POST" ? 201 : 200;
+      if (method === "PATCH" && path === "me") accepted = 400;
+      expect(status, `${method} ${path}`).toBe(accepted);
     }
   });
 

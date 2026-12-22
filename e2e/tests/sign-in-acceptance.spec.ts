@@ -119,6 +119,8 @@ test("registering twice and confirming after a reload leaves only the second pas
   // the person reads their mail in another app and the page reloads meanwhile
   await page.reload();
   await expect(heading(page, "Код із листа")).toBeVisible();
+  // the password is not kept across a reload, so the code step asks for it again
+  await page.getByLabel("Пароль").fill("second-password-2");
   await confirm(page, await emailCode(email, sentBefore));
   await expect(heading(page, "Головна")).toBeVisible();
 
