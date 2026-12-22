@@ -57,7 +57,5 @@
     "apps/api/drizzle/meta",
     "design/**"
   ],
-  "ignoreRegExpList": [
-    "[\\u0400-\\u04FF]+"
-  ]
+  "ignoreRegExpList": ["[\\u0400-\\u04FF]+"]
 }
