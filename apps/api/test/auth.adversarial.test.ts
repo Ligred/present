@@ -49,7 +49,7 @@ const failing = "00000000-0000-4000-8000-000000000016";
 const email = "olia.private@example.test";
 
 // FR-013 also opens accepting an invite to such a guest; that route arrives with T014
-const openToGrouplessGuests = ["/api/me"];
+const openToGrouplessGuests = ["/api/me", "/api/invites/accept"];
 
 const unauthenticated = { code: "UNAUTHENTICATED", message: "Sign in required" };
 const forbidden = { code: "FORBIDDEN", message: "Join a group first" };

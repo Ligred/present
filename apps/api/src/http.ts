@@ -9,16 +9,16 @@ import {
 import { z } from "zod";
 
 export const notFound = () => new NotFoundException({ code: "NOT_FOUND", message: "Not found" });
+export const badRequest = () =>
+  new BadRequestException({ code: "INVALID_REQUEST", message: "Invalid request" });
 export const forbidden = (code = "FORBIDDEN", message = "Not allowed") =>
   new ForbiddenException({ code, message });
 export const conflict = (code: string, message: string) => new ConflictException({ code, message });
 
 /** A body checked against its contract, or 400. */
-export function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
+export function parseBody<T>(schema: z.ZodType<T, unknown>, body: unknown): T {
   const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    throw new BadRequestException({ code: "INVALID_REQUEST", message: "Invalid request" });
-  }
+  if (!parsed.success) throw badRequest();
   return parsed.data;
 }
 
