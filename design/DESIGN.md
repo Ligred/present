@@ -25,29 +25,9 @@ Manrope, self-hosted so the installed app works offline. Weights 500 to 800. Scr
 
 One column, 16 to 20px gutter, two-column masonry for wishes. Details and choices open in bottom sheets. The bar is frosted: Головна, Списки, add, Дарую, Люди. Touch targets are at least 44px.
 
-## Screens
-
-| Screen | What matters |
-| --- | --- |
-| Home | the nearest occasion as a large photo collage, then what you are giving, then your people |
-| A person's list | who sees it, the surprise promise, filters, photo tiles with state badges |
-| Gift sheet | photo, price, shop link, the wisher's note, one primary action |
-| Group gift | progress, amount chips, one button; money never moves through the app |
-| My list | audience control; never shows claims |
-| People and groups | group cards with their members' wishes, then everyone once |
-| Group | members with role, guests marked «гість», invite link sheet |
-| Invite | Google, email, or guest with a name |
-| New event | Secret Santa or an occasion for one person |
-| Draw (organiser) | answers and exclusions; never any pairing |
-| Secret Santa | your giftee only, hidden until tapped |
-
 ## States on a wish
 
 Free: plain tile. Yours: green ring and «Даруєш ти». Taken by someone else: grey photo and «Вже дарують». Group gift: member faces and «Разом».
-
-## Motion
-
-Sheets slide up, a confirmed choice pops once, pool progress fills. All of it stops under reduced motion.
 
 ## Voice
 
@@ -65,6 +45,45 @@ A button says what happens: «Подарую це», «Додати 500 ₴», �
 | Toasts | `toast` |
 | WishTile, PersonRow, AvatarStack | own |
 
-## Not drawn yet
 
 Email sign-in and code, events list, «Мої подарунки», empty, loading and error states, desktop widths, English.
+
+## Motion
+
+Motion answers an action and shows what changed. Curves: `ease` cubic-bezier(.2,.8,.2,1) for movement, `spring` cubic-bezier(.34,1.45,.5,1) for confirmations.
+
+| What | Animation | Time |
+| --- | --- | --- |
+| Go deeper | screen slides in from the right with a fade | 340ms ease |
+| Back | slides in from the left | 340ms ease |
+| Tab change | cross-fade; active icon hops | 280ms; 450ms spring |
+| Lists and grids | items rise 18px, 40 to 70ms apart | 420ms ease |
+| Bottom sheet | slides up over the scrim; closes downward | 380ms; 220ms |
+| Wish photo in a sheet | settles from 114% | 700ms ease |
+| Dialog | scales in from 70% | 280ms spring |
+| Toast | drops from the top, leaves after 2.4s | 450ms spring |
+| Press | any button shrinks to 96% | 180ms spring |
+| Badge, status, chosen row | pops | 300 to 400ms spring |
+| Switch | knob springs across | 280ms |
+| Pool progress | bar fills | 900ms ease |
+| Claim a gift | confetti once | 1.5s |
+| Secret Santa card | breathes while closed, flips open | 3s loop; 700ms spring |
+| Photo collages | slow drift to 109% | 14s loop |
+| Loading | shimmer; spinner when the server wakes | 1.3s loop |
+| Form error | field shakes | 400ms |
+
+With reduced motion, everything appears in place with no animation.
+
+## Screen inventory
+
+Every frame on the design canvas «present — екрани», by page.
+
+- **Прототип** (2): Увесь застосунок, клікай у Play; Шлях гостя за запрошенням
+- **Вхід і запрошення** (14): Старт; Вхід поштою; Вхід: помилка; Реєстрація; Код із листа; Код не підійшов; Забув пароль; Новий пароль; Запрошення в групу; Гість: ім’я; Запрошення не діє; Список за посиланням; Потрібен акаунт; Такий акаунт уже є
+- **Головна і події** (28): Головна; Головна: порожня; Головна: завантаження; Головна гостя; Події; Подій немає; Нова подія; День народження; Минула подія; Santa: до жеребкування; Santa: картка; Жеребкування; Треба перекинути; Жеребкування неможливе; Santa: відкрита картка; Жеребкування проведено; Кнопка «+»; Вибір групи; Для кого; Кого кличемо; Дії з подією; Учасник; Винятки; Нова пара; Провести жеребкування?; Перекинути?; Скасувати подію?; Прибрати учасника?
+- **Списки і бажання** (38): Мої списки; Списків немає; Мій список; Порожній мій список; Список подруги; Список очима гостя; Чужий порожній список; Фільтр «Вільні»; Новий список; Назва й опис; Хто бачить; Вибрані люди; Посилання; Дії зі списком; Нове бажання; Читаємо посилання; Перевір і додай; Посилання не прочиталось; Редагувати бажання; Дії з бажанням; Бажання; Кілька штук; Ти вже даруєш; Вже дарують; Подарунок разом; Дії з чужим списком; Інші списки; Щойно взяв; Внесок додано; Видалити бажання?; Видалити список?; Скинути посилання?; Купують разом; Щойно взяв інший; Досягнуто ліміту; Гість: нове бажання; Гість: хто бачить; Гість: бажання
+- **Я дарую і збори** (16): Я дарую; Мої збори; Минулі; Нічого не взято; Збір: учасник; Збір: організатор; Дії з подарунком; Прибрано зі списку; Мій внесок; Почати збір; Дії зі збором; Не будеш дарувати?; Вийти зі збору?; Скасувати збір?; Збір: куплено; Збір скасовано
+- **Люди й групи** (17): Люди; Груп немає; Група: власник; Група: учасник; Нова група; Запросити; Налаштування групи; Меню учасника; Назва й значок; Дії з людиною; Роль; Передати власність; Скасувати запрошення?; Прибрати людину?; Вийти з групи?; Видалити групу?; Передати групу?
+- **Профіль і системні** (15): Профіль; Профіль гостя; Нічого немає; Немає зв’язку; Сервер прокидається; Ім’я та фото; Тема; Мова; Встановити; Встановити на iPhone; Зберегти доступ; Вийти?; Видалити акаунт?; Вийти з гостя?; Усі тости
+- **Темна тема** (9): Головна, темна; Список, темна; Бажання, темна; Мій список, темна; Люди, темна; Я дарую, темна; Створити, темна; Secret Santa, темна; Старт, темна
+- **Десктоп** (5): Головна; Список подруги; Бажання у вікні; Мої списки; Люди
