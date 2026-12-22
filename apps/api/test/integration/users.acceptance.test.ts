@@ -149,14 +149,12 @@ describe("T006 acceptance: profile and /api/me on a real database", () => {
     });
   });
 
-  it("lets a guest without a group keep a birthday, and nothing else until they join", async () => {
+  it("lets a guest set a birthday once in a group, and nothing else before (FR-013)", async () => {
     const id = randomUUID();
     const guest = await token(id, { is_anonymous: true, user_metadata: { name: "Guest" } });
 
     expect((await call("GET", "me", guest)).body).toMatchObject({ id, isGuest: true });
-    const saved = await call("PATCH", "me", guest, { birthday: { day: 1, month: 1 } });
-    expect(saved.status).toBe(200);
-    expect(saved.body).toMatchObject({ birthday: { day: 1, month: 1 }, isGuest: true });
+    expect((await call("PATCH", "me", guest, { birthday: { day: 1, month: 1 } })).status).toBe(403);
     const refused = await call("GET", "acceptance-probe", guest);
     expect(refused.status).toBe(403);
     expect(refused.body).toEqual({ code: "FORBIDDEN", message: "Join a group first" });
@@ -167,6 +165,9 @@ describe("T006 acceptance: profile and /api/me on a real database", () => {
       values (${groupId}, ${id}, 'member')`;
 
     expect((await call("GET", "acceptance-probe", guest)).status).toBe(200);
+    const saved = await call("PATCH", "me", guest, { birthday: { day: 1, month: 1 } });
+    expect(saved.status).toBe(200);
+    expect(saved.body).toMatchObject({ birthday: { day: 1, month: 1 }, isGuest: true });
   });
 
   it("lets a full account without a group in", async () => {
