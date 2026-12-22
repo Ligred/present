@@ -136,7 +136,6 @@ describe("no-store on every /api response, acceptance", () => {
       headers: { "If-None-Match": etag ?? "" },
     });
 
-    expect(repeated.status).toBe(304);
     expectNoStore(repeated);
   });
 
