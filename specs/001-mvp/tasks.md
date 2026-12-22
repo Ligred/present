@@ -24,7 +24,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 - [x] T004 [J] Drizzle, migrations for every table in data-model.md, pooled connection, `/api/health/db`
   - AC: migrate from empty succeeds; constraints in data-model.md exist; RLS on every table.
   - CHECK: `vp run api#test:integration -- schema && echo SCHEMA OK` EXPECT: `SCHEMA OK`
-- [ ] T004b [J] Add the migration step to the deploy workflow for preview and production: migrate, then deploy (R9)
+- [ ] T004b [J] Add the migration step to the deploy workflow for preview and production: migrate, then deploy (R9), and a daily call of `GET /api/maintenance/cleanup` with `CRON_SECRET` (FR-014)
   - AC: Vercel's automatic preview and production deploys are both off; the preview workflow runs on manual start or a push to a branch of this repository, never for forks; a failed migration stops the deploy; verified by a real run on preview.
   - CHECK: `actionlint .github/workflows/*.yml && node scripts/smoke.mjs "$PREVIEW_URL" && echo DEPLOY OK` EXPECT: `DEPLOY OK`
 - [x] T004d [J] Design: tokens (light and dark), type, components mapped to ui-sdk, key screens at 390 px and desktop, empty, error and loading states (`design/`)
@@ -72,7 +72,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 ## Phase 3: wishlists (PR 3)
 
 - [ ] T020 [J] Visibility predicate for all four options, former members and guests included, and the access matrix test (FR-001, SC-003) · CHECK: `vp run api#test:integration -- access-matrix && echo MATRIX OK` EXPECT: `MATRIX OK`
-- [ ] T021 [J] Lists and items API, share links, link grants, signed-out view (FR-004, FR-006, FR-020 to FR-022) · CHECK: `vp run api#test:integration -- wishlists && echo LISTS OK` EXPECT: `LISTS OK`
+- [ ] T021 [J] Lists and items API, share links, link grants, signed-out view (FR-004, FR-006, FR-020 to FR-022), a guest gets 403 on share-link routes and on `link` visibility (moved from T014) · CHECK: `vp run api#test:integration -- wishlists && echo LISTS OK` EXPECT: `LISTS OK`
 - [ ] T022 [M] List, item and audience picker screens (US3) · CHECK: `vp run e2e -- wishlists && echo E2E OK` EXPECT: `E2E OK`
 
 ## Phase 4: claims (PR 4). First usable release
@@ -98,7 +98,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 7: link preview and release (PR 7)
 
-- [ ] T060 [J] Link preview API (FR-030), tests for every blocked address class, redirect and DNS rebinding · CHECK: `vp run api#test -- link-preview && echo PREVIEW OK` EXPECT: `PREVIEW OK`
+- [ ] T060 [J] Link preview API (FR-030), tests for every blocked address class, redirect and DNS rebinding, a guest gets 403 (moved from T014) · CHECK: `vp run api#test -- link-preview && echo PREVIEW OK` EXPECT: `PREVIEW OK`
 - [ ] T061 [M] Paste-a-link in the item form (US7) · CHECK: `vp run e2e -- link-preview && echo E2E OK` EXPECT: `E2E OK`
 - [ ] T062 [M] "Waking up" state when the database is paused, sign-in included · CHECK: `vp run e2e -- paused && echo E2E OK` EXPECT: `E2E OK`
 - [ ] T063 [J] Release check: Lighthouse and axe signed in against the local stack, the owner signs in by hand on preview, a written script for SC-001, real-device install on iOS and Android (SC-001, SC-005) · CHECK: `node scripts/lighthouse.mjs && echo LH OK` EXPECT: `LH OK`
