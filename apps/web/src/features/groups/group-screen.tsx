@@ -36,7 +36,7 @@ function Members({ group }: { group: Group }) {
           <Member key={member.userId} group={group} member={member} />
         ))}
       </ul>
-      {me.data && group.role !== "owner" && <LeaveGroup groupId={group.id} userId={me.data.id} />}
+      {account && group.role !== "owner" && <LeaveGroup groupId={group.id} userId={me.data.id} />}
     </Screen>
   );
 }

@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { Me, UpdateMe } from "@present/contracts";
-import { eq, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import type { Caller } from "../auth/caller.js";
 import { profiles } from "./users.schema.js";
@@ -65,6 +65,54 @@ export class UsersService {
   /** Sets a name inside someone else's transaction, so both happen or neither. */
   async rename(tx: Transaction, id: string, displayName: string): Promise<void> {
     await tx.update(profiles).set({ displayName }).where(eq(profiles.id, id));
+  }
+
+  /** Removes every personal detail; the row stays, so old tokens are refused (FR-012). */
+  async tombstone(tx: Transaction, id: string): Promise<void> {
+    await tx
+      .update(profiles)
+      .set({
+        displayName: null,
+        avatarUrl: null,
+        birthDay: null,
+        birthMonth: null,
+        lastSeenAt: null,
+        deletedAt: new Date(),
+      })
+      .where(and(eq(profiles.id, id), isNull(profiles.deletedAt)));
+  }
+
+  async isLiveGuest(tx: Transaction, id: string): Promise<boolean> {
+    const rows = await tx
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(and(eq(profiles.id, id), eq(profiles.isGuest, true), isNull(profiles.deletedAt)))
+      .for("update");
+    return rows.length > 0;
+  }
+
+  liveGuests() {
+    return this.database.db
+      .select({ id: profiles.id, createdAt: profiles.createdAt, lastSeenAt: profiles.lastSeenAt })
+      .from(profiles)
+      .where(and(eq(profiles.isGuest, true), isNull(profiles.deletedAt)));
+  }
+
+  async deletedSince(since: Date): Promise<string[]> {
+    const rows = await this.database.db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(gt(profiles.deletedAt, since));
+    return rows.map((row) => row.id);
+  }
+
+  /** Which of these ids have a profile, a tombstone included. */
+  async existingAmong(ids: string[]): Promise<Set<string>> {
+    const rows = await this.database.db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(inArray(profiles.id, ids));
+    return new Set(rows.map((row) => row.id));
   }
 
   async update(id: string, { birthday, ...changes }: UpdateMe): Promise<Me> {

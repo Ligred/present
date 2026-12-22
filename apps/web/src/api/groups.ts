@@ -5,6 +5,7 @@ import {
   invitePreviewSchema,
   inviteSchema,
   personSchema,
+  type AcceptInvite,
   type CreateGroup,
 } from "@present/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -58,8 +59,8 @@ export const useCreateGroup = () =>
   );
 
 export const useAcceptInvite = () =>
-  useChange(async (token: string) =>
-    groupSummarySchema.parse(await api("POST", "invites/accept", { token })),
+  useChange(async (values: AcceptInvite) =>
+    groupSummarySchema.parse(await api("POST", "invites/accept", values)),
   );
 
 export const useCreateInvite = (groupId: string) =>

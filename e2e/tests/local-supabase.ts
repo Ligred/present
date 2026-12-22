@@ -19,6 +19,7 @@ export function localSupabase() {
   return {
     url: read("API_URL"),
     publishableKey: read("PUBLISHABLE_KEY"),
+    secretKey: read("SECRET_KEY"),
     databaseUrl: read("DB_URL"),
     mailUrl: read("MAILPIT_URL"),
   };

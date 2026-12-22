@@ -11,3 +11,8 @@ export const canInvite = (caller: { isGuest: boolean }) => !caller.isGuest;
 export const canHoldRole = (role: Role, isGuest: boolean) => !isGuest || role === "member";
 export const canRevokeInvite = (userId: string, role: Role, createdBy: string) =>
   userId === createdBy || role !== "member";
+/** An account takes over a guest's place, never the other way round (US8.6). */
+export const canMergeGuest = (
+  caller: { id: string; isGuest: boolean },
+  guest: { id: string; isGuest: boolean },
+) => !caller.isGuest && guest.isGuest && caller.id !== guest.id;

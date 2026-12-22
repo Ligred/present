@@ -1,12 +1,15 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useAcceptInvite, useInvitePreview } from "../../api/groups.js";
+import { useInvitePreview } from "../../api/groups.js";
+import { useMe } from "../../api/me.js";
 import { useSession } from "../../auth/use-session.js";
 import { AuthScreen } from "../auth/auth-screen.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { loadPending } from "../auth/flow.js";
 import { Failure } from "../ui/failure.js";
+import { GuestEntry } from "./guest-entry.js";
+import { useJoin } from "./use-join.js";
 
 /**
  * Where an invite link lands. Signing in happens on this same address, so the token stays
@@ -41,41 +44,55 @@ function Invitation({
 }) {
   const { t } = useTranslation();
   const session = useSession();
+  const [asGuest, setAsGuest] = useState(false);
+  const visitor = <Visitor onSignIn={onSignIn} onGuest={() => setAsGuest(true)} />;
 
   return (
     <Card>
       <p className="mb-6">{t("join.invited", { name: groupName })}</p>
-      {session === true && <Join token={token} />}
-      {session === false && (
-        <button type="button" className={primaryButton} onClick={onSignIn}>
-          {t("join.signIn")}
-        </button>
-      )}
+      {asGuest && <GuestEntry token={token} />}
+      {!asGuest && session === true && <Member token={token} />}
+      {!asGuest && session === false && visitor}
     </Card>
+  );
+}
+
+/** Someone with a session; a guest who never finished joining still has to give a name. */
+function Member({ token }: { token: string }) {
+  const me = useMe();
+  if (!me.data) return <Failure error={me.error} />;
+  return me.data.isGuest && !me.data.displayName ? (
+    <GuestEntry token={token} />
+  ) : (
+    <Join token={token} />
+  );
+}
+
+function Visitor({ onSignIn, onGuest }: { onSignIn: () => void; onGuest: () => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <button type="button" className={primaryButton} onClick={onSignIn}>
+        {t("join.signIn")}
+      </button>
+      <button type="button" className={quietButton} onClick={onGuest}>
+        {t("join.asGuest")}
+      </button>
+    </>
   );
 }
 
 function Join({ token }: { token: string }) {
   const { t } = useTranslation();
-  const router = useRouter();
-  const accept = useAcceptInvite();
+  const { join, busy, error } = useJoin(token);
 
   return (
     <>
-      <button
-        type="button"
-        className={primaryButton}
-        disabled={accept.isPending}
-        onClick={() =>
-          accept.mutate(token, {
-            onSuccess: (group) =>
-              void router.navigate({ to: "/groups/$groupId", params: { groupId: group.id } }),
-          })
-        }
-      >
+      <button type="button" className={primaryButton} disabled={busy} onClick={() => join()}>
         {t("join.join")}
       </button>
-      <Failure error={accept.error} />
+      <Failure error={error} />
     </>
   );
 }

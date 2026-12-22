@@ -12,6 +12,7 @@ export {
   updateMeSchema,
   type Me,
   type UpdateMe,
+  mergeGuestSchema,
 } from "./me.js";
 export { isVisible, stripFormat } from "./text.js";
 export {

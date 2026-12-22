@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { returnPath } from "./auth/return-path.js";
 import { hasSession } from "./auth/supabase.js";
+import { GuestNotice } from "./features/account/guest-notice.js";
 import { AuthScreen } from "./features/auth/auth-screen.js";
 import { GroupScreen } from "./features/groups/group-screen.js";
 import { PeopleScreen } from "./features/groups/people-screen.js";
@@ -76,6 +77,7 @@ function Home() {
         </Link>
       }
     >
+      <GuestNotice />
       <p className="text-muted">{t("home.empty")}</p>
     </Screen>
   );

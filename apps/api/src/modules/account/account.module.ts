@@ -1,0 +1,22 @@
+import { Module } from "@nestjs/common";
+import { RateLimitModule } from "../access/rate-limit.module.js";
+import { AuthModule } from "../auth/auth.module.js";
+import { GroupsModule } from "../groups/groups.module.js";
+import { UsersModule } from "../users/users.module.js";
+import { AccountController } from "./account.controller.js";
+import { AccountService } from "./account.service.js";
+import { AUTH_ENV, AuthAdmin } from "./auth-admin.js";
+import { CleanupService } from "./cleanup.service.js";
+import { MaintenanceController } from "./maintenance.controller.js";
+
+@Module({
+  imports: [AuthModule, GroupsModule, RateLimitModule, UsersModule],
+  controllers: [AccountController, MaintenanceController],
+  providers: [
+    AccountService,
+    CleanupService,
+    AuthAdmin,
+    { provide: AUTH_ENV, useFactory: () => process.env },
+  ],
+})
+export class AccountModule {}

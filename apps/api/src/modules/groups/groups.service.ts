@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { CreateGroup, Group, GroupSummary, Person, UpdateGroup } from "@present/contracts";
-import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import { conflict, forbidden, notFound } from "../../http.js";
 import {
@@ -17,6 +17,7 @@ import { profiles } from "../users/users.schema.js";
 import { groupInvites, groupMembers, groups } from "./groups.schema.js";
 
 const groupsPerUser = 30;
+const tooManyGroups = () => conflict("GROUP_LIMIT", "Too many groups");
 
 const inGroup = (groupId: string, userId: string) =>
   and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId));
@@ -90,14 +91,93 @@ export class GroupsService {
 
   /** Locks the person, so simultaneous joins cannot pass the limit together (FR-021). */
   async requireRoomFor(tx: Transaction, userId: string): Promise<void> {
+    await this.lockPerson(tx, userId);
+    if ((await this.groupsHeld(tx, userId)) >= groupsPerUser) throw tooManyGroups();
+  }
+
+  /** Held until the transaction ends: joining, deleting and merging of one person take turns. */
+  async lockPerson(tx: Transaction, userId: string): Promise<void> {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
+  }
+
+  private async groupsHeld(tx: Transaction, userId: string): Promise<number> {
     const [held] = await tx
       .select({ groups: count() })
       .from(groupMembers)
       .where(eq(groupMembers.userId, userId));
-    if ((held?.groups ?? 0) >= groupsPerUser) {
-      throw conflict("GROUP_LIMIT", "Too many groups");
+    return held?.groups ?? 0;
+  }
+
+  /**
+   * Takes a person who is being deleted out of every group. An owned group passes to the
+   * longest-standing admin, else registered member, else is deleted; never to a guest.
+   */
+  async release(tx: Transaction, userId: string): Promise<void> {
+    const owned = await tx
+      .select({ groupId: groupMembers.groupId })
+      .from(groupMembers)
+      .where(and(eq(groupMembers.userId, userId), eq(groupMembers.role, "owner")))
+      .orderBy(asc(groupMembers.groupId));
+    for (const { groupId } of owned) await this.passOn(tx, groupId, userId);
+    await tx
+      .update(groupInvites)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(groupInvites.createdBy, userId), isNull(groupInvites.revokedAt)));
+    await tx.delete(groupMembers).where(eq(groupMembers.userId, userId));
+  }
+
+  private async passOn(tx: Transaction, groupId: string, ownerId: string): Promise<void> {
+    await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for("update");
+    const [heir] = await tx
+      .select({ userId: groupMembers.userId })
+      .from(groupMembers)
+      .innerJoin(profiles, eq(profiles.id, groupMembers.userId))
+      .where(
+        and(
+          eq(groupMembers.groupId, groupId),
+          ne(groupMembers.userId, ownerId),
+          eq(profiles.isGuest, false),
+          isNull(profiles.deletedAt),
+        ),
+      )
+      .orderBy(
+        sql`${groupMembers.role} <> 'admin'`,
+        asc(groupMembers.createdAt),
+        asc(groupMembers.userId),
+      )
+      .limit(1);
+    if (!heir) {
+      await tx.delete(groups).where(eq(groups.id, groupId));
+      return;
     }
+    await tx.update(groupMembers).set({ role: "member" }).where(inGroup(groupId, ownerId));
+    await tx.update(groupMembers).set({ role: "owner" }).where(inGroup(groupId, heir.userId));
+  }
+
+  /** Gives a guest's memberships to an account; where both are members, the account's stays. */
+  async hand(tx: Transaction, guestId: string, accountId: string): Promise<void> {
+    await this.lockPerson(tx, accountId);
+    const mine = tx
+      .select({ groupId: groupMembers.groupId })
+      .from(groupMembers)
+      .where(eq(groupMembers.userId, accountId));
+    await tx
+      .delete(groupMembers)
+      .where(and(eq(groupMembers.userId, guestId), inArray(groupMembers.groupId, mine)));
+    await tx
+      .update(groupMembers)
+      .set({ userId: accountId })
+      .where(eq(groupMembers.userId, guestId));
+    if ((await this.groupsHeld(tx, accountId)) > groupsPerUser) throw tooManyGroups();
+  }
+
+  /** Which of these people belong to any group. */
+  async membersAmong(userIds: string[]): Promise<Set<string>> {
+    const rows = await this.database.db
+      .selectDistinct({ userId: groupMembers.userId })
+      .from(groupMembers)
+      .where(inArray(groupMembers.userId, userIds));
+    return new Set(rows.map((row) => row.userId));
   }
 
   async get(userId: string, groupId: string): Promise<Group> {

@@ -7,6 +7,7 @@ import { remoteKeys, TOKEN_KEYS, TokenVerifier } from "./token-verifier.js";
 
 @Module({
   imports: [AccessModule, UsersModule],
+  exports: [TokenVerifier],
   providers: [
     { provide: TOKEN_KEYS, useFactory: remoteKeys },
     TokenVerifier,

@@ -1,0 +1,136 @@
+import { useTranslation } from "react-i18next";
+import { supabase } from "../../auth/supabase.js";
+import { Captcha } from "../auth/auth-screen.js";
+import { Field, primaryButton, quietButton } from "../auth/field.js";
+import { rememberGuest } from "./merge.js";
+import { useUpgrade } from "./use-upgrade.js";
+
+type Upgrade = ReturnType<typeof useUpgrade>;
+
+const submitLabels = {
+  email: "account.sendCode",
+  code: "auth.confirm.submit",
+  exists: "account.merge",
+} as const;
+
+export function KeepAccess() {
+  const { t } = useTranslation();
+  const upgrade = useUpgrade();
+
+  return (
+    <section aria-labelledby="keep-access" className="mb-8">
+      <h2 id="keep-access" className="mb-2 text-title font-extrabold">
+        {t("account.keep")}
+      </h2>
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void upgrade.submit();
+        }}
+      >
+        <Fields upgrade={upgrade} />
+        {upgrade.error && (
+          <p role="alert" className="font-bold text-hot">
+            {t(upgrade.error)}
+          </p>
+        )}
+        <button type="submit" className={primaryButton} disabled={!upgrade.canSubmit}>
+          {t(submitLabels[upgrade.step])}
+        </button>
+      </form>
+      {import.meta.env.VITE_GOOGLE_SIGN_IN === "true" && <Google />}
+    </section>
+  );
+}
+
+function Fields({ upgrade }: { upgrade: Upgrade }) {
+  const { t } = useTranslation();
+  const { step, values, change } = upgrade;
+
+  if (step === "code") {
+    return (
+      <Field
+        label={t("auth.code")}
+        required
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        value={values.code}
+        onChange={(event) => change("code", event.target.value)}
+      />
+    );
+  }
+  if (step === "exists") return <Exists upgrade={upgrade} />;
+  return (
+    <>
+      <Field
+        label={t("auth.email")}
+        type="email"
+        required
+        autoComplete="email"
+        value={values.email}
+        onChange={(event) => change("email", event.target.value)}
+      />
+      <Field
+        label={t("account.newPassword")}
+        type="password"
+        required
+        minLength={8}
+        autoComplete="new-password"
+        value={values.password}
+        onChange={(event) => change("password", event.target.value)}
+      />
+    </>
+  );
+}
+
+function Exists({ upgrade }: { upgrade: Upgrade }) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <p className="font-bold">{t("account.exists")}</p>
+      <p className="text-muted">{t("account.existsHint")}</p>
+      <Field
+        label={t("auth.password")}
+        type="password"
+        required
+        autoComplete="current-password"
+        value={upgrade.values.password}
+        onChange={(event) => upgrade.change("password", event.target.value)}
+      />
+      <Captcha
+        key={upgrade.attempt}
+        onToken={upgrade.setCaptcha}
+        onError={() => upgrade.setCaptcha("")}
+      />
+    </>
+  );
+}
+
+function Google() {
+  const { t } = useTranslation();
+  const options = { redirectTo: `${window.location.origin}/profile` };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={quietButton}
+        onClick={() => void supabase.auth.linkIdentity({ provider: "google", options })}
+      >
+        {t("account.google")}
+      </button>
+      <button
+        type="button"
+        className={quietButton}
+        onClick={async () => {
+          await rememberGuest();
+          await supabase.auth.signInWithOAuth({ provider: "google", options });
+        }}
+      >
+        {t("account.mergeGoogle")}
+      </button>
+    </>
+  );
+}

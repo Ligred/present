@@ -294,6 +294,11 @@
           "subject": "present: код для нового пароля",
           "content_path": "./supabase/templates/recovery.html",
         },
+        // a guest adding an email (US8.5)
+        "email_change": {
+          "subject": "present: код, щоб додати пошту",
+          "content_path": "./supabase/templates/email_change.html",
+        },
       },
 
       // Uncomment to customize email template

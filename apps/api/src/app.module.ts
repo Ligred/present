@@ -1,13 +1,14 @@
 import { Module, type MiddlewareConsumer, type NestModule } from "@nestjs/common";
 import { APP_FILTER } from "@nestjs/core";
 import { DatabaseModule } from "./database/database.module.js";
+import { AccountModule } from "./modules/account/account.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
 import { UsersModule } from "./modules/users/users.module.js";
 import { noStore, NoStoreExceptionFilter } from "./no-store.js";
 
 @Module({
-  imports: [DatabaseModule, AuthModule, UsersModule, HealthModule],
+  imports: [DatabaseModule, AuthModule, UsersModule, AccountModule, HealthModule],
   providers: [{ provide: APP_FILTER, useClass: NoStoreExceptionFilter }],
 })
 export class AppModule implements NestModule {

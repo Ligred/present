@@ -1,0 +1,63 @@
+import { Injectable, Logger } from "@nestjs/common";
+import type { Me } from "@present/contracts";
+import { Database, type Transaction } from "../../database/database.js";
+import { badRequest, forbidden } from "../../http.js";
+import { canMergeGuest } from "../access/group-rules.js";
+import { TokenVerifier } from "../auth/token-verifier.js";
+import { GroupsService } from "../groups/groups.service.js";
+import { UsersService } from "../users/users.service.js";
+import { AuthAdmin } from "./auth-admin.js";
+
+/** Ending an account: by its owner, by merging a guest away, or by cleanup. */
+@Injectable()
+export class AccountService {
+  private readonly logger = new Logger(AccountService.name);
+
+  constructor(
+    private readonly database: Database,
+    private readonly users: UsersService,
+    private readonly groups: GroupsService,
+    private readonly verifier: TokenVerifier,
+    private readonly auth: AuthAdmin,
+  ) {}
+
+  /** Removes a person's data, leaves a tombstone and deletes the auth user (FR-012). */
+  async erase(userId: string): Promise<void> {
+    this.auth.ensureConfigured();
+    await this.database.db.transaction(async (tx) => {
+      await this.groups.lockPerson(tx, userId);
+      await this.groups.release(tx, userId);
+      await this.users.tombstone(tx, userId);
+    });
+    await this.forget(userId);
+  }
+
+  /** Moves a guest's memberships to an account and deletes the guest, in one step (US8.6). */
+  async mergeGuest(me: Me, guestToken: string): Promise<void> {
+    const guest = await this.verifier.verify(guestToken);
+    if (!guest?.isGuest) throw badRequest();
+    if (!canMergeGuest(me, guest)) throw forbidden();
+    this.auth.ensureConfigured();
+    await this.database.db.transaction(async (tx) => {
+      await this.requireLiveGuest(tx, guest.id);
+      await this.groups.hand(tx, guest.id, me.id);
+      await this.users.tombstone(tx, guest.id);
+    });
+    await this.forget(guest.id);
+  }
+
+  /** A token may still say "guest" after that guest was upgraded or merged. */
+  private async requireLiveGuest(tx: Transaction, id: string): Promise<void> {
+    await this.groups.lockPerson(tx, id);
+    if (!(await this.users.isLiveGuest(tx, id))) throw badRequest();
+  }
+
+  /** The data is already gone, so a failure here is left for cleanup to repeat. */
+  async forget(userId: string): Promise<void> {
+    try {
+      await this.auth.deleteUser(userId);
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.message : "deleting an auth user failed");
+    }
+  }
+}

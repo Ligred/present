@@ -28,7 +28,12 @@ export default defineConfig({
       command: "vp run api#build && node apps/api/dist/main.mjs",
       cwd: "..",
       url: `http://localhost:${apiPort}/api/health`,
-      env: { PORT: apiPort, SUPABASE_URL: supabase.url, DATABASE_URL: supabase.databaseUrl },
+      env: {
+        PORT: apiPort,
+        SUPABASE_URL: supabase.url,
+        SUPABASE_SECRET_KEY: supabase.secretKey,
+        DATABASE_URL: supabase.databaseUrl,
+      },
       reuseExistingServer: false,
     },
     {
