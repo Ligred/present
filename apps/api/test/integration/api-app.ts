@@ -1,0 +1,69 @@
+import "reflect-metadata";
+import { randomUUID } from "node:crypto";
+import type { INestApplication } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK } from "jose";
+import { AppModule } from "../../src/app.module.js";
+import { TOKEN_KEYS } from "../../src/modules/auth/token-verifier.js";
+import { createTestDatabase } from "./test-database.js";
+
+const issuer = "http://auth.test/auth/v1";
+
+export interface Person {
+  id: string;
+  token: string;
+}
+
+/** The whole API on its own database, with tokens signed by a key only the test holds. */
+export async function startApi() {
+  const testDatabase = await createTestDatabase();
+  process.env.DATABASE_URL = testDatabase.url;
+  process.env.SUPABASE_URL = "http://auth.test";
+  const pair = await generateKeyPair("ES256");
+  const jwk: JWK = { ...(await exportJWK(pair.publicKey)), kid: "k1", alg: "ES256" };
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(TOKEN_KEYS)
+    .useValue(createLocalJWKSet({ keys: [jwk] }))
+    .compile();
+  const app: INestApplication = module.createNestApplication({ logger: false });
+  app.setGlobalPrefix("api");
+  await app.listen(0, "127.0.0.1");
+  const base = await app.getUrl();
+
+  async function call(method: string, path: string, who?: Person, body?: unknown) {
+    const response = await fetch(`${base}/api/${path}`, {
+      method,
+      headers: {
+        ...(who && { authorization: `Bearer ${who.token}` }),
+        "content-type": "application/json",
+      },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+    const text = await response.text();
+    return { status: response.status, body: text ? (JSON.parse(text) as any) : undefined };
+  }
+
+  /** Someone with a token and, after this first request, a profile. */
+  async function person(name: string, { guest = false } = {}): Promise<Person> {
+    const id = randomUUID();
+    const token = await new SignJWT({ is_anonymous: guest, user_metadata: { name } })
+      .setProtectedHeader({ alg: "ES256", kid: "k1" })
+      .setSubject(id)
+      .setIssuer(issuer)
+      .setAudience("authenticated")
+      .setExpirationTime("1h")
+      .sign(pair.privateKey);
+    await call("GET", "me", { id, token });
+    return { id, token };
+  }
+
+  return {
+    sql: testDatabase.sql,
+    call,
+    person,
+    async stop() {
+      await app.close();
+      await testDatabase.drop();
+    },
+  };
+}
