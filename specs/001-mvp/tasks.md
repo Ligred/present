@@ -55,9 +55,9 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
   - CHECK: `vp run api#test:integration -- access && echo ACCESS OK` EXPECT: `ACCESS OK`
 - [x] T011 [J] Groups and roles API (FR-011, FR-021), removal revokes invites · CHECK: `vp run api#test:integration -- groups && echo GROUPS OK` EXPECT: `GROUPS OK`
 - [x] T012 [J] Invites API (FR-006) with expiry, use limit, revoke; any registered member invites · CHECK: `vp run api#test:integration -- invites && echo INVITES OK` EXPECT: `INVITES OK`
-- [ ] T013 [M] Group and People screens, join flow (US2) · CHECK: `vp run e2e -- groups && echo E2E OK` EXPECT: `E2E OK`
+- [x] T013 [M] Group and People screens, join flow (US2) · CHECK: `vp run e2e -- groups && echo E2E OK` EXPECT: `E2E OK`
 
-- [ ] T015 [M] Phase 2 review follow-ups (fixed once, no new review round)
+- [x] T015 [M] Phase 2 review follow-ups (fixed once, no new review round)
   - Leaving a group also revokes the invites the leaver created, as removal does (they can no longer manage them).
   - Names also lose Hangul fillers, Braille blank, combining grapheme joiner, tag characters and line separators, so no name is invisible; length counts characters, not UTF-16 units.
   - Invite reads use `memberOf` from `access` (rule 1); the group limit lock goes through the users module or an advisory lock (rule 4).
@@ -68,6 +68,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 - [ ] T014 [J] Guest entry from an invite, guest permissions in `access`, upgrade to Google or email, merge into an existing account, `DELETE /me` with auth-user deletion, cleanup of inactive and group-less guests including anonymous auth users without a profile and of expired `rate_limits` rows (US8, FR-013 to FR-015)
   - AC: an e2e journey joins as a guest, upgrades and keeps the membership; merge works after the invite has expired, and a failed sign-in changes nothing; a guest gets 403 on admin, group-creation, invite, share-link, `link` visibility and `/link-preview` routes; making a guest admin or owner is refused. Later tasks extend merge and deletion to their data.
   - CHECK: `vp run api#test:integration -- guests && vp run e2e -- guest && echo GUEST OK` EXPECT: `GUEST OK`
+  - 2026-12-22: guest entry, email upgrade, merge, `DELETE /me` and cleanup passed code review and both testers (PR #6). Still open: upgrade and merge with Google (needs T000, as T006). Guest 403 on share links, `link` visibility and link preview moved to T021 and T060; the daily cleanup call to T004b. Tick T014 when Google passes.
 
 ## Phase 3: wishlists (PR 3)
 
