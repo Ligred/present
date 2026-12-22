@@ -1,0 +1,118 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { confirm, emailCode, newEmail, register } from "./account.js";
+
+test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
+
+const heading = (page: Page, name: string | RegExp) =>
+  page.getByRole("heading", { level: 1, name });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+async function signUp(page: Page, name: string) {
+  const email = newEmail();
+  await register(page, email, "a-password-123", name);
+  await confirm(page, await emailCode(email));
+  // signed in once the code step is gone
+  await expect(page.getByLabel("Код", { exact: true })).toHaveCount(0);
+}
+
+/** A second person in their own browser profile. */
+async function visitor(browser: Browser) {
+  const context = await browser.newContext({
+    locale: "uk-UA",
+    storageState: { cookies: [], origins: [] },
+  });
+  return context.newPage();
+}
+
+async function createGroup(page: Page, name: string) {
+  await page.goto("/people");
+  await button(page, "Нова група").click();
+  await page.getByLabel("Назва").fill(name);
+  await page.getByLabel("Значок").fill("🏠");
+  await button(page, "Створити групу").click();
+  await expect(heading(page, `🏠 ${name}`)).toBeVisible();
+}
+
+async function inviteLink(page: Page) {
+  await button(page, "Запросити").click();
+  await button(page, "Створити посилання").click();
+  const link = await page.getByLabel("Посилання").inputValue();
+  expect(link).toMatch(/\/invite#[\w-]{43}$/);
+  await button(page, "Закрити").click();
+  return link;
+}
+
+const expectNoViolations = async (page: Page) =>
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+test("a group is created, joined by link, seen by both and left", async ({ page, browser }) => {
+  await page.goto("/");
+  await signUp(page, "Оля");
+  await createGroup(page, "Сім’я");
+  const link = await inviteLink(page);
+  const group = page.url();
+
+  const friend = await visitor(browser);
+  await friend.goto(link);
+  await expect(friend.getByText("Тебе запрошують у групу «Сім’я».")).toBeVisible();
+  await button(friend, "Увійти або зареєструватися").click();
+  await signUp(friend, "Андрій");
+  // back at the invitation, and the token never left the fragment
+  await expect(friend).toHaveURL(link);
+  await button(friend, "Приєднатися").click();
+  await expect(heading(friend, "🏠 Сім’я")).toBeVisible();
+  await expect(friend.getByRole("listitem").filter({ hasText: "Оля" })).toContainText("Власник");
+  await expect(button(friend, "Налаштування групи")).toHaveCount(0);
+  await expectNoViolations(friend);
+
+  await friend.goto("/people");
+  await expect(friend.getByRole("listitem").filter({ hasText: "Оля" })).toContainText("Сім’я");
+  await expectNoViolations(friend);
+
+  await friend.goto(group);
+  await button(friend, "Вийти з групи").click();
+  await friend.getByRole("alertdialog").getByRole("button", { name: "Вийти з групи" }).click();
+  await expect(heading(friend, "Люди")).toBeVisible();
+  await expect(friend.getByRole("link", { name: /Сім’я/ })).toHaveCount(0);
+});
+
+test("the owner changes a role and removes a member, with a question first", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  await signUp(page, "Оля");
+  await createGroup(page, "Друзі");
+  const link = await inviteLink(page);
+  const friend = await visitor(browser);
+  await friend.goto("/");
+  await signUp(friend, "Андрій");
+  await friend.goto(link);
+  await button(friend, "Приєднатися").click();
+  await expect(heading(friend, "🏠 Друзі")).toBeVisible();
+
+  await page.reload();
+  const row = page.getByRole("listitem").filter({ hasText: "Андрій" });
+  await button(page, "Дії: Андрій").click();
+  await button(page, "Зробити адміном").click();
+  await expect(row).toContainText("Адмін");
+
+  await button(page, "Дії: Андрій").click();
+  await button(page, "Прибрати з групи").click();
+  const question = page.getByRole("alertdialog");
+  await question.getByRole("button", { name: "Залишити" }).click();
+  // the actions stay open once the question is answered
+  await button(page, "Прибрати з групи").click();
+  await question.getByRole("button", { name: "Прибрати з групи" }).click();
+  await expect(row).toHaveCount(0);
+
+  await friend.reload();
+  await expect(heading(friend, "Нічого немає")).toBeVisible();
+});
+
+test("a dead invitation says so", async ({ page }) => {
+  await page.goto("/invite#no-such-token");
+
+  await expect(page.getByText("Запрошення не діє")).toBeVisible();
+});
