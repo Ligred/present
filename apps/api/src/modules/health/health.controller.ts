@@ -1,0 +1,13 @@
+import { Controller, Get } from "@nestjs/common";
+import type { HealthResponse } from "@present/contracts";
+import { HealthService } from "./health.service.js";
+
+@Controller("health")
+export class HealthController {
+  constructor(private readonly healthService: HealthService) {}
+
+  @Get()
+  health(): HealthResponse {
+    return this.healthService.liveness();
+  }
+}

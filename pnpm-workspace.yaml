@@ -1,0 +1,35 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+
+catalogMode: prefer
+
+catalog:
+  "@nestjs/common": 12.7.4
+  "@nestjs/core": 12.7.4
+  "@nestjs/platform-express": 12.7.4
+  "@nestjs/testing": 12.7.4
+  "@playwright/test": 1.66.1
+  "@types/node": ^24
+  "@types/react": 19.3.4
+  "@types/react-dom": 19.3.0
+  "@vitejs/plugin-react": 6.3.1
+  cspell: 10.7.0
+  fallow: 3.59.1
+  knip: 6.57.0
+  react: 19.3.1
+  react-dom: 19.3.1
+  reflect-metadata: 0.2.2
+  rxjs: 7.8.2
+  supabase: 3.7.0
+  typescript: 6.0.3
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
+  zod: 4.6.7
+
+overrides:
+  vite@*: "catalog:"
+
+allowBuilds:
+  fallow: false
