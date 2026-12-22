@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { stripFormat } from "./text.js";
 
 const daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -25,6 +26,7 @@ export const updateMeSchema = z
   .strictObject({
     displayName: z
       .string()
+      .overwrite(stripFormat)
       .trim()
       .min(1)
       .max(displayNameMaxLength)

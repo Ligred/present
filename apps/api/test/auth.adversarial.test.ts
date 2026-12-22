@@ -185,6 +185,7 @@ const claims = (overrides: JWTPayload = {}): JWTPayload => ({
   aud: "authenticated",
   exp: now() + 3600,
   role: "authenticated",
+  is_anonymous: false,
   email,
   user_metadata: { email, name: "Olia" },
   ...overrides,

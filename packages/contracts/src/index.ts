@@ -13,3 +13,4 @@ export {
   type Me,
   type UpdateMe,
 } from "./me.js";
+export { stripFormat } from "./text.js";

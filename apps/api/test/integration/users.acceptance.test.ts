@@ -54,7 +54,7 @@ afterAll(async () => {
 });
 
 const token = (sub: string, claims: Record<string, unknown> = {}, exp = "1h") =>
-  new SignJWT(claims)
+  new SignJWT({ is_anonymous: false, ...claims })
     .setProtectedHeader({ alg: "ES256", kid: "k1" })
     .setSubject(sub)
     .setIssuer(issuer)
@@ -180,7 +180,7 @@ describe("T006 acceptance: profile and /api/me on a real database", () => {
     [
       "from another issuer",
       (id: string) =>
-        new SignJWT({})
+        new SignJWT({ is_anonymous: false })
           .setProtectedHeader({ alg: "ES256", kid: "k1" })
           .setSubject(id)
           .setIssuer("http://other.test/auth/v1")
@@ -191,7 +191,7 @@ describe("T006 acceptance: profile and /api/me on a real database", () => {
     [
       "unsigned",
       async (id: string) =>
-        new UnsecuredJWT({})
+        new UnsecuredJWT({ is_anonymous: false })
           .setSubject(id)
           .setIssuer(issuer)
           .setAudience("authenticated")

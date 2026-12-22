@@ -25,7 +25,7 @@ export function remoteKeys(): JWTVerifyGetKey {
 
 const claimsSchema = z.object({
   sub: z.uuid(),
-  is_anonymous: z.boolean().default(false),
+  is_anonymous: z.boolean(),
   user_metadata: z.record(z.string(), z.unknown()).default({}),
 });
 
