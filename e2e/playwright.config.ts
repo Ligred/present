@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
+import { localSupabase } from "./tests/local-supabase.js";
 
 const baseURL = "http://localhost:4173";
+const apiPort = "3199";
+const supabase = localSupabase();
 
 export default defineConfig({
   testDir: "./tests",
@@ -8,15 +11,38 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: { baseURL, trace: "on-first-retry" },
   projects: [
+    { name: "setup", testMatch: /\.setup\.ts$/ },
     {
       name: "mobile",
-      use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
+      dependencies: ["setup"],
+      use: {
+        ...devices["Pixel 7"],
+        viewport: { width: 390, height: 844 },
+        storageState: "e2e/test-results/signed-in.json",
+      },
     },
   ],
-  webServer: {
-    command: "vp run web#build && vp run web#preview --port 4173 --strictPort",
-    cwd: "..",
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-  },
+  // needs `supabase start` and `vp run api#db:migrate`
+  webServer: [
+    {
+      command: "vp run api#build && node apps/api/dist/main.mjs",
+      cwd: "..",
+      url: `http://localhost:${apiPort}/api/health`,
+      env: { PORT: apiPort, SUPABASE_URL: supabase.url, DATABASE_URL: supabase.databaseUrl },
+      reuseExistingServer: false,
+    },
+    {
+      command: "vp run web#build && vp run web#preview --port 4173 --strictPort",
+      cwd: "..",
+      url: baseURL,
+      env: {
+        API_PORT: apiPort,
+        VITE_SUPABASE_URL: supabase.url,
+        VITE_SUPABASE_PUBLISHABLE_KEY: supabase.publishableKey,
+        // Cloudflare's published always-pass test site key
+        VITE_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+      },
+      reuseExistingServer: false,
+    },
+  ],
 });

@@ -82,4 +82,5 @@ jobs:
       - run: vp install --frozen-lockfile
       - run: vp exec playwright install --with-deps chromium
       - run: vp exec supabase start
+      - run: vp run api#db:migrate
       - run: vp run e2e
