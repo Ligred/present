@@ -122,6 +122,10 @@ Hover: rows and pick rows tint `soft`, cards lift 4px, buttons brighten.
 - The date picker moves between months; past days and past months are off.
 - An event’s type is fixed after it is created.
 - Empty states do not animate.
+- Text fields, code cells and select rows have a visible 1px edge in both themes.
+- A wish without a photo shows the placeholder mark in its tile and its name once, in the caption.
+- One’s own birthday has no “Ти береш участь?” question, only the guest answers.
+- Opening a sheet or dialog moves focus into it; closing returns focus to the button that opened it.
 
 ## Widths
 
