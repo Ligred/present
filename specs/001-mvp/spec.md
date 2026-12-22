@@ -1,0 +1,164 @@
+# Feature specification: present MVP
+
+**Status**: Draft, before independent review
+**Input**: the owner's brief: a wishlist app like Giftster but more advanced and nicer. Web only, mobile-first, installable PWA. Simple login. Groups a user can create and manage; one user can be in several. Many wishlists per user with different visibility (everyone, some people, a group). Events, for example Secret Santa or several people buying one present for someone.
+
+## What makes it better than the usual wishlist app
+
+1. **The surprise is protected by design.** Nothing the list owner can read ever depends on reservations or pledges.
+2. **Group gifts are first-class**: people pledge amounts towards one present and see the progress. The app never moves money.
+3. **One access model** for lists, groups and events, so "who can see this" is always answerable and shown on screen.
+
+## Terms
+
+- **Connection**: a user who shares at least one group with you.
+- **Claim**: "I am getting this" (reserved, later bought), for a quantity of an item.
+- **Gift pool**: several people pledging towards one present for one recipient.
+- **Recipient**: the person a present is for.
+
+## User stories
+
+### US1 (P1) Sign in and install
+
+As a visitor I sign in with Google or with email and password, or enter an invite as a guest, and can install the app on my phone.
+
+1. **Given** a visitor, **when** they sign in with Google, **then** a profile is created from their name and photo and they land on Home.
+2. **Given** a visitor, **when** they register with name, email and password, **then** they confirm the email with a 6-digit code and can then sign in. A forgotten password is reset with a code sent by email.
+3. **Given** a signed-in user on a phone, **when** they choose "Install" (or follow the iOS "Add to Home Screen" hint), **then** the app opens standalone with its own icon.
+4. **Given** a signed-out visitor who opens an invite or share link, **when** they sign in, **then** they return to that link (only same-origin return paths are accepted).
+
+### US2 (P1) Groups
+
+1. **Given** a user, **when** they create a group (name, emoji), **then** they are its owner.
+2. **Given** any registered member, **when** they create an invite link, **then** anyone who opens it can join with Google, by registering or signing in with email, or as a guest, until it expires (default 7 days), reaches its use limit, or is revoked.
+3. **Given** an owner, **when** they remove a member or change a role, **then** access changes on the next request.
+4. **Given** a member of several groups, **then** Home and People show each group separately and each person once.
+
+### US8 (P1) Join as a guest
+
+1. **Given** a visitor with a valid invite, **when** they choose "Continue as guest" and type a name, **then** they join that group without email or password.
+2. **Given** a guest, **then** they see only the groups they were invited to, the members of those groups, and what belongs to those groups: lists shared with them, and events and gift pools bound to them, subject to the surprise rules. They see no group administration.
+3. **Given** a guest, **then** they can claim, pledge, answer and take part in events, and keep wishlists of their own that are private, shared with their groups, or shared with chosen members of those groups.
+4. **Given** a guest, **then** they cannot create groups, events or gift pools, invite people, hold the admin or owner role, use the "anyone with the link" visibility or share links, or use link preview. Members see them marked "guest".
+5. **Given** a guest, **when** they add Google or email and password, **then** the same account becomes a full one and keeps everything.
+6. **Given** a guest whose Google account or email already belongs to another account, **when** they sign in to that account and confirm, **then** the guest's memberships, lists, reservations, pledges and event places move to it in one step and the guest account is deleted. No invite is needed. If both hold a claim or pledge on the same thing, the account's own is kept; if both are in one drawn event, it asks for a redraw. A failed sign-in changes nothing.
+7. **Given** a guest, **then** the app says that access lives only in this browser and offers to create an account.
+
+### US3 (P1) Wishlists, items and visibility
+
+1. **Given** a user, **when** they create a list, **then** they choose one visibility:
+
+| Visibility | Who can read the list |
+| --- | --- |
+| Only me | the owner |
+| Chosen people and groups | the listed connections, plus members of the listed groups |
+| All my groups | every connection, including ones who join later |
+| Anyone with the link | holders of the secret link; reading works signed out, claiming needs an account. A guest counts only while they share a group with the owner; otherwise they read it like a signed-out visitor |
+
+2. **Given** a list, **when** the owner adds an item (title; optional link, price and currency, note, priority, quantity, image URL), **then** it appears for everyone who can read the list.
+A listed person must still be a connection, and a listed group counts only while both the owner and the reader are members of it.
+
+3. **Given** a list screen, **then** the current audience is shown in words ("Family and 2 people can see this").
+4. **Given** the owner narrows the visibility, **then** people who lose access cannot read the list or its items from the next request (their claims follow FR-005).
+
+### US4 (P1) Claims that stay a surprise
+
+1. **Given** a reader who is not the owner, **when** they claim an item, **then** other readers see only that it is taken, and the owner sees nothing. A claimer may choose to show their name (off by default); it is shown only to readers who share a group with them, and never to participants of a drawn Secret Santa on the giftee's lists.
+2. **Given** an item with quantity 1 already claimed, **when** a second person claims it (also at the same moment), **then** exactly one claim succeeds and the other is told it is taken.
+3. **Given** a claimer, **then** "My gifts" lists their claims and pledges and they can mark them bought or cancel.
+4. **Given** the owner removes a claimed item, **then** claimers still see it in "My gifts", marked "no longer on the list".
+
+### US5 (P2) Group gifts
+
+1. **Given** a connection of a recipient, **when** they start a gift pool with a target amount and invited people, **then** invitees can see it and pledge. A pool may be bound to a group (required if a guest takes part, FR-015). A pool on a wishlist item takes its recipient from the item's list owner, and the organizer and every invitee must be able to read that item. A free-text pool names a recipient who is the organizer's connection, and invitees must be the organizer's connections. A pool may belong to an event; its members are still the only people who see it.
+2. **Given** a pool, **then** participants see each pledge, the total and what is left; the recipient sees nothing about it anywhere.
+3. **Given** the organizer, **when** they mark a pledge as received, or set the pool to bought or cancelled, **then** participants see that state. A member who loses access to the item or leaves is marked "left"; their pledge stays visible to the organizer.
+4. **Given** a pool on a wishlist item, **then** the pool takes the whole item, other readers see "being bought together" and cannot claim it. A pool cannot start while a claim exists. Only cancelling a pool frees the item.
+
+### US6 (P2) Events and Secret Santa
+
+1. **Given** a user, **when** they create an event (title, date, optional group (required if a guest takes part), optional budget, optional person it is for), **then** invited people (the organizer's connections) see it and can accept or decline; the organizer can remove a participant, and a participant who stops being a connection stays listed. Pools can be started inside an event for its person; that person never sees them.
+2. **Given** a Secret Santa with at least 3 accepted participants, **when** the organizer draws, **then** everyone gets exactly one giftee, nobody gets themselves, and exclusions are respected.
+3. **Given** a draw, **then** each participant sees only their own giftee. No screen or API response shows anyone else's pairing, the organizer included.
+4. **Given** exclusions that make a draw impossible, **then** the organizer is told so and nothing changes.
+After a draw, changing participants, answers or exclusions asks the organizer to redraw; a redraw replaces all pairings. Exclusions are visible to the organizer only.
+
+5. **Given** a giftee, **then** their Santa sees the lists that the giftee has already made visible to that Santa. Being drawn grants no extra access.
+
+### US7 (P2) Add an item from a link
+
+1. **Given** a product link, **when** the user pastes it, **then** title, image and price are pre-filled where the page provides them, and stay editable.
+2. **Given** a page that fails, blocks or is slow, **then** the user can still save the item by hand.
+
+### Later (not in this spec)
+
+Questions to a list owner without revealing the asker, web push and email notifications, managed profiles for children and pets, uploading photos, sign-in without a password by email code, inviting by email from inside the app, native mobile apps, browser extension, any payment or affiliate feature.
+
+## Requirements
+
+### Access and surprise (the rules that must never break)
+
+- **FR-001** Every read of a list, item, claim, pool or event MUST pass one shared access policy. A resource the user may not read answers `404`.
+- **FR-002** No response to a list owner or pool recipient MAY contain, or change because of, claims or pledges: not in status, headers or body, for reads or writes. That includes flags, counts, totals, order, timestamps, limits (hidden removed items do not count towards any limit) and errors. A claim call by the owner is refused with a constant `403`; a pool call by the recipient gets the same `404` as a pool that does not exist. Both checks run before any claim or pledge is read.
+- **FR-003** A gift pool MUST be invisible to its recipient everywhere, including lists, events, search and counts.
+- **FR-007** Accepted limit: an owner who opens their own invite or share link with a second account or as a guest can see claims. Guests are marked in the member list, so this is visible to the group.
+- **FR-004** Signed-out readers of a link MUST NOT receive any claim or pool state.
+- **FR-005** Losing access releases the user's "reserved" claims; "bought" claims stay in the claimer's "My gifts" with title only. Triggers: visibility change, a person or group removed from the audience, leaving or removal from a group, group deletion, share link reset.
+- **FR-008** When a pool organizer leaves, deletes their account or loses access (the FR-005 triggers), an open pool passes to the longest-standing active member, or is cancelled if there is none. A recipient who deletes their account cancels the pool.
+- **FR-006** Invite and share tokens MUST be at least 128 random bits and revocable. Invite tokens are stored hashed. Share tokens are stored hashed for lookup and encrypted (app key) so the owner can copy the link again; "reset link" is a separate action that removes access granted through the old one. Removing a member revokes the group's active invites. Tokens travel in the URL fragment and request bodies, never in API paths.
+
+### Accounts and groups
+
+- **FR-010** Three ways in: Google, email with password (confirmed by code, at least 8 characters), and guest (only through a valid invite). Auth forms, registration and guest entry are protected by CAPTCHA.
+- **FR-013** A guest session that belongs to no group can do nothing but accept an invite and delete itself. Every guest restriction of US8 is enforced by the API, not by the screens.
+- **FR-015** An event or pool that includes a guest MUST be bound to a group, and everyone in it must be a member of that group. A guest who does not share a current group with a list owner gets no link grant and no claim state; this is checked on every read and claim. Guests are skipped when a pool passes to a new organizer (FR-008).
+- **FR-014** A guest with no activity for 90 days, or removed from their last group, is deleted as in FR-012.
+- **FR-011** A group has exactly one owner. The owner transfers ownership before leaving, or deletes the group. Any registered member invites; an invite is revoked by its creator or an admin. Admins remove members but not the owner or other admins; only the owner changes roles.
+- **FR-012** A user can delete their account. Their lists and items are removed; claimers of those items keep a "My gifts" entry with the title and "no longer on the list". Their claims are released, their pledges removed, pools they are the recipient of are cancelled, pools they organize follow FR-008, events they organize are cancelled, and a drawn event they took part in asks for a redraw. Groups they own pass to the longest-standing admin, else registered member, else are deleted (never to a guest). The auth user is deleted with a server-only key, and tokens of a deleted user are rejected (tombstone). Deleting a list behaves like deleting its items.
+
+### Wishlists and items
+
+- **FR-020** Prices are integers in minor units with an ISO 4217 code. No currency conversion.
+- **FR-021** Limits: 50 active lists per user, 200 items per list, 30 groups per user, 100 members per group, title 120 characters, note 1000.
+- **FR-022** Deleting an item (or its list) with claims or pledges hides it and keeps it for claimers and pool members.
+- **FR-025** Item and image URLs allow only `http` and `https`; images load with `referrerpolicy="no-referrer"`.
+- **FR-023** If the owner lowers a quantity below what is claimed, the save succeeds unchanged in wording and claimers see a warning.
+- **FR-024** A claim and a gift pool cannot both be active on the same item.
+
+### Link preview
+
+- **FR-030** The server fetches only `http`/`https` on ports 80 and 443, refuses private, loopback, link-local and metadata addresses after DNS resolution and on every redirect (at most 3), times out after 5 s, reads at most 1 MB of HTML after decompression, connects to the validated IP address, also covers IPv4-mapped IPv6 and carrier-grade NAT ranges, returns one uniform error, and is limited to 20 requests per user per 10 minutes.
+
+### App and quality
+
+- **FR-040** Ukrainian and English from the first screen; no user-facing text outside the translation files.
+- **FR-041** Designed for 360–430 px first; usable to 1440 px.
+- **FR-042** Installable PWA; the app shell loads offline and shows an offline state. No offline editing, and no personal data in the service worker cache; API responses send `Cache-Control: no-store` and the query cache is cleared on sign-out.
+- **FR-043** WCAG 2.2 AA: contrast, keyboard, focus, names, targets of at least 44 px, reduced motion.
+- **FR-044** Light and dark themes.
+
+## Success criteria
+
+- **SC-001** A new user creates a list with one item and shares it in under 2 minutes.
+- **SC-002** An automated test calls every route (enumerated from the router) as list owner and as pool recipient, reads and writes, before and after claims and pledges, and finds identical status, headers (except date and request id) and bodies.
+- **SC-003** An access matrix test covers every visibility against owner, listed person, group member, former member, connection outside the audience, guest of the group, guest of another group, stranger, link holder and signed-out visitor, and the same for pools and events.
+- **SC-004** 50 parallel claims on a quantity-1 item produce exactly 1 success.
+- **SC-005** Lighthouse mobile on Home: performance and accessibility at least 90.
+- **SC-006** Running cost 0 USD per month at family scale (under 100 users).
+
+## Edge cases
+
+- Invite link opened by an existing member: opens the group, uses no invite slot.
+- Removing someone from a group while they have a pledge: the pledge stays, they lose access, the organizer sees them marked "left".
+- Secret Santa participant leaves after the draw: the organizer is told a redraw is needed; a redraw replaces all pairings.
+- The same person reachable through several groups and the people list: shown once.
+- Event in the past: read-only, grouped under "Past".
+- The free database is paused: the app shows a "waking up, try again shortly" state, not a blank screen.
+
+## Assumptions (change any of them before development starts)
+
+1. "For everyone" is offered as two options: all my groups, and anyone with the link.
+2. Any registered member may invite people; guests may not.
+3. Money is only recorded, never transferred.
+4. Non-commercial, so the Vercel Hobby terms apply.
+5. Interface in Ukrainian and English.
