@@ -7,7 +7,8 @@
     "dev": "vp pack --watch --on-success \"node dist/main.mjs\"",
     "build": "vp pack",
     "test": "vp test run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test:integration": "vp test run -c vite.integration.config.ts"
   },
   "dependencies": {
     "@nestjs/common": "catalog:",
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@nestjs/testing": "catalog:",
     "@types/node": "catalog:",
+    "postgres": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   }
