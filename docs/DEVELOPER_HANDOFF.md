@@ -13,8 +13,13 @@ The owner runs the **Developer** role of [the pipeline](DEVELOPMENT_PIPELINE.md)
 7. If a task needs a credential, an account or a product decision, stop that task, write `Blocked: OWNER: <exact question>` in your report and go on with the next task that does not depend on it.
 8. Stop after the batch. Report per task: files changed, gate output lines, acceptance criteria met, deviations, blockers.
 
-## Current batch: 4 (T006 review fixes)
+## Current batch: 4 (T006, round 2)
 
-- Phase 1 (T001, T002, T004, T004d, T005, T005b, T005c) is merged to `main`.
-- T006 lives on `t006-sign-in`; the orchestrator rebases it onto `main` and opens its pull request, then runs code review and both testers.
-- Wait for the orchestrator's findings in the T006 pull request before changing that branch. T003 and T004b still wait on the owner's accounts (T000).
+- Branch: `phase-1-sign-in` (T006 replayed onto `main`; pull request #4). Work here, not on `t006-sign-in`.
+- Gate C (code review) asked for changes, and gate T added tests. Fix in production code until CI is green:
+  1. **Major, US1.2:** the code step is a dead end. After `email_not_confirmed` the app shows the code screen but sends no code, and there is no way to get a new one when a code expires. Add "send a new code" on the confirm step (its own CAPTCHA, `supabase.auth.resend({ type: "signup", ... })`), use it after `email_not_confirmed`, and cover it with an e2e test.
+  2. **Registering twice:** after a page reload the code step has no password, so the first password keeps working (`use-auth-flow.ts`, `flow.ts`). The second password must be the only one that works after confirming, reload or not. Do not keep the password in storage; ask for it again on the code step if it is missing.
+  3. **NUL and control characters in a display name** (PATCH `/me` and the name from the token) reach Postgres and give 500. Refuse them in the contract and strip them from token names; cut names at 80 characters without splitting a character.
+  4. **Tests that predate the guard:** the probe controllers in `no-store.acceptance.test.ts` and `no-store.adversarial.test.ts` now get 401 from the global guard. Mark those test-only controllers `@Public()`; change nothing else in those files.
+- Minor, fix once in the same commit if small: fail fast when `SUPABASE_URL` is missing and strip a trailing slash; require the `is_anonymous` claim; only write `last_seen_at` when it is older than an hour; move focus to the heading when the auth step changes; show a message when CAPTCHA fails; a comment in `supabase/config.jsonc` that it is for local use only.
+- Commit as `T006: fixes from code review and testers`, push, stop and report.
