@@ -3,14 +3,19 @@
   "workspaces": {
     "apps/api": {
       "vite": {
-        "config": ["vite.config.ts", "vite.integration.config.ts"]
+        "config": [
+          "vite.config.ts",
+          "vite.integration.config.ts"
+        ]
       }
     },
     "e2e": {
-      "playwright": {
-        "config": ["playwright.config.ts"]
-      },
-      "entry": ["tests/*.setup.ts"]
+      "playwright": false,
+      "entry": [
+        "playwright.config.ts",
+        "tests/*.spec.ts",
+        "tests/*.setup.ts"
+      ]
     }
   }
 }
