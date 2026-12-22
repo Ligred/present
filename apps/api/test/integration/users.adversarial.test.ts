@@ -68,7 +68,7 @@ const caller = (values: object = {}) => ({
 });
 
 const token = (sub: string, claims: JWTPayload = {}) =>
-  new SignJWT({ user_metadata: { name: "Olia" }, ...claims })
+  new SignJWT({ is_anonymous: false, user_metadata: { name: "Olia" }, ...claims })
     .setProtectedHeader({ alg: "ES256", kid: "k1" })
     .setSubject(sub)
     .setIssuer(issuer)

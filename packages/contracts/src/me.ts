@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { nameSchema } from "./text.js";
 
 const daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -23,12 +24,7 @@ export const meSchema = z.strictObject({
 
 export const updateMeSchema = z
   .strictObject({
-    displayName: z
-      .string()
-      .trim()
-      .min(1)
-      .max(displayNameMaxLength)
-      .regex(/^\P{Cc}*$/u),
+    displayName: nameSchema(displayNameMaxLength),
     birthday: birthdaySchema.nullable(),
     locale: localeSchema,
   })

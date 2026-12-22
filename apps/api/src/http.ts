@@ -1,0 +1,32 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  type PipeTransform,
+} from "@nestjs/common";
+import { z } from "zod";
+
+export const notFound = () => new NotFoundException({ code: "NOT_FOUND", message: "Not found" });
+export const badRequest = () =>
+  new BadRequestException({ code: "INVALID_REQUEST", message: "Invalid request" });
+export const forbidden = (code = "FORBIDDEN", message = "Not allowed") =>
+  new ForbiddenException({ code, message });
+export const conflict = (code: string, message: string) => new ConflictException({ code, message });
+
+/** A body checked against its contract, or 400. */
+export function parseBody<T>(schema: z.ZodType<T, unknown>, body: unknown): T {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) throw badRequest();
+  return parsed.data;
+}
+
+/** An id from the path. Something that is not an id names nothing, so it is a 404. */
+@Injectable()
+export class IdPipe implements PipeTransform<string, string> {
+  transform(value: string): string {
+    if (!z.uuid().safeParse(value).success) throw notFound();
+    return value;
+  }
+}

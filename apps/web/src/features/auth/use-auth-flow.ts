@@ -118,7 +118,8 @@ export function useAuthFlow(onSignedIn: () => void) {
     reset: () => finishWithCode("recovery"),
   };
 
-  async function resend(token: string): Promise<boolean> {
+  /** `quiet` errors are not shown: the person did not ask for that call. */
+  async function resend(token: string, quiet: string[] = []): Promise<boolean> {
     setError(undefined);
     setResent(false);
     const { error: failed } = await supabase.auth.resend({
@@ -126,7 +127,7 @@ export function useAuthFlow(onSignedIn: () => void) {
       email: values.email,
       options: { captchaToken: token },
     });
-    if (failed) setError(errorKey(failed));
+    if (failed && !quiet.includes(failed.code ?? "")) setError(errorKey(failed));
     newCaptcha();
     return !failed;
   }
@@ -137,7 +138,8 @@ export function useAuthFlow(onSignedIn: () => void) {
     setCaptcha(token);
     if (!owesCode.current) return;
     owesCode.current = false;
-    void resend(token);
+    // a code sent moments ago makes the automatic one unnecessary
+    void resend(token, ["over_email_send_rate_limit"]);
   };
 
   const onCaptchaError = () => setError("auth.errors.captcha");

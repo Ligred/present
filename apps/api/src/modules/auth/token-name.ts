@@ -1,4 +1,4 @@
-import { displayNameMaxLength } from "@present/contracts";
+import { displayNameMaxLength, stripFormat } from "@present/contracts";
 
 /**
  * A name from a sign-in provider, made safe to store: control characters are removed
@@ -7,7 +7,7 @@ import { displayNameMaxLength } from "@present/contracts";
 export function tokenName(value: unknown): string {
   if (typeof value !== "string") return "";
   let name = "";
-  for (const character of value.replace(/\p{Cc}/gu, "").trim()) {
+  for (const character of stripFormat(value.replace(/\p{Cc}/gu, "")).trim()) {
     if (name.length + character.length > displayNameMaxLength) break;
     name += character;
   }

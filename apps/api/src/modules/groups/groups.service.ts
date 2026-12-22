@@ -1,7 +1,53 @@
 import { Injectable } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import type { CreateGroup, Group, GroupSummary, Person, UpdateGroup } from "@present/contracts";
+import { and, asc, count, eq, isNull, ne } from "drizzle-orm";
 import { Database } from "../../database/database.js";
-import { groupMembers } from "./groups.schema.js";
+import { conflict, forbidden, notFound } from "../../http.js";
+import {
+  canChangeRole,
+  canCreateGroup,
+  canDeleteGroup,
+  canEditGroup,
+  canHoldRole,
+  canRemoveMember,
+  type Role,
+} from "../access/group-rules.js";
+import { memberOf } from "../access/predicates.js";
+import { profiles } from "../users/users.schema.js";
+import { groupInvites, groupMembers, groups } from "./groups.schema.js";
+
+const groupsPerUser = 30;
+
+export type Transaction = Parameters<Parameters<Database["db"]["transaction"]>[0]>[0];
+
+const inGroup = (groupId: string, userId: string) =>
+  and(eq(groupMembers.groupId, groupId), eq(groupMembers.userId, userId));
+
+/** What connections may see of a profile. */
+const personColumns = {
+  userId: profiles.id,
+  displayName: profiles.displayName,
+  avatarUrl: profiles.avatarUrl,
+  isGuest: profiles.isGuest,
+  birthDay: profiles.birthDay,
+  birthMonth: profiles.birthMonth,
+};
+
+function toPerson(row: {
+  userId: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  isGuest: boolean;
+  birthDay: number | null;
+  birthMonth: number | null;
+}) {
+  const { birthDay: day, birthMonth: month, displayName, ...person } = row;
+  return {
+    ...person,
+    displayName: displayName ?? "",
+    birthday: day !== null && month !== null ? { day, month } : null,
+  };
+}
 
 @Injectable()
 export class GroupsService {
@@ -14,5 +60,178 @@ export class GroupsService {
       .where(eq(groupMembers.userId, userId))
       .limit(1);
     return rows.length > 0;
+  }
+
+  async list(userId: string): Promise<GroupSummary[]> {
+    const db = this.database.db;
+    const rows = await db
+      .select({
+        id: groups.id,
+        name: groups.name,
+        emoji: groups.emoji,
+        role: groupMembers.role,
+        memberCount: db.$count(groupMembers, eq(groupMembers.groupId, groups.id)),
+      })
+      .from(groups)
+      .innerJoin(groupMembers, eq(groupMembers.groupId, groups.id))
+      .where(eq(groupMembers.userId, userId))
+      .orderBy(asc(groups.createdAt), asc(groups.id));
+    return rows;
+  }
+
+  async create(me: { id: string; isGuest: boolean }, values: CreateGroup): Promise<GroupSummary> {
+    if (!canCreateGroup(me)) throw forbidden();
+    return this.database.db.transaction(async (tx) => {
+      await this.requireRoomFor(tx, me.id);
+      const [group] = await tx.insert(groups).values(values).returning();
+      if (!group) throw new Error("insert returned no group");
+      await tx.insert(groupMembers).values({ groupId: group.id, userId: me.id, role: "owner" });
+      return { id: group.id, ...values, role: "owner", memberCount: 1 };
+    });
+  }
+
+  /** Locks the person, so simultaneous joins cannot pass the limit together (FR-021). */
+  async requireRoomFor(tx: Transaction, userId: string): Promise<void> {
+    await tx
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(eq(profiles.id, userId))
+      .for("update");
+    const [held] = await tx
+      .select({ groups: count() })
+      .from(groupMembers)
+      .where(eq(groupMembers.userId, userId));
+    if ((held?.groups ?? 0) >= groupsPerUser) {
+      throw conflict("GROUP_LIMIT", "Too many groups");
+    }
+  }
+
+  async get(userId: string, groupId: string): Promise<Group> {
+    const db = this.database.db;
+    const [group] = await db
+      .select({ id: groups.id, name: groups.name, emoji: groups.emoji })
+      .from(groups)
+      .where(and(eq(groups.id, groupId), memberOf(userId, groups.id)));
+    if (!group) throw notFound();
+
+    const rows = await db
+      .select({ ...personColumns, role: groupMembers.role })
+      .from(groupMembers)
+      .innerJoin(profiles, eq(profiles.id, groupMembers.userId))
+      .where(and(eq(groupMembers.groupId, groupId), isNull(profiles.deletedAt)))
+      .orderBy(asc(groupMembers.createdAt), asc(profiles.id));
+    const members = rows.map(({ role, ...row }) => ({ ...toPerson(row), role }));
+    const mine = members.find((member) => member.userId === userId);
+    if (!mine) throw notFound();
+    return { ...group, role: mine.role, members };
+  }
+
+  /** Everyone sharing a group with the caller, once, with the groups they share. */
+  async people(userId: string): Promise<Person[]> {
+    const rows = await this.database.db
+      .select({
+        ...personColumns,
+        groupId: groups.id,
+        groupName: groups.name,
+        emoji: groups.emoji,
+      })
+      .from(groupMembers)
+      .innerJoin(groups, eq(groups.id, groupMembers.groupId))
+      .innerJoin(profiles, eq(profiles.id, groupMembers.userId))
+      .where(and(memberOf(userId, groups.id), ne(profiles.id, userId), isNull(profiles.deletedAt)))
+      .orderBy(asc(profiles.displayName), asc(profiles.id), asc(groups.createdAt), asc(groups.id));
+
+    const people = new Map<string, Person>();
+    for (const { groupId, groupName, emoji, ...row } of rows) {
+      const person = people.get(row.userId) ?? { ...toPerson(row), groups: [] };
+      person.groups.push({ id: groupId, name: groupName, emoji });
+      people.set(row.userId, person);
+    }
+    return [...people.values()];
+  }
+
+  async update(userId: string, groupId: string, changes: UpdateGroup): Promise<Group> {
+    await this.inLockedGroup(userId, groupId, async (tx, role) => {
+      if (!canEditGroup(role)) throw forbidden();
+      await tx.update(groups).set(changes).where(eq(groups.id, groupId));
+    });
+    return this.get(userId, groupId);
+  }
+
+  async remove(userId: string, groupId: string): Promise<void> {
+    await this.inLockedGroup(userId, groupId, async (tx, role) => {
+      if (!canDeleteGroup(role)) throw forbidden();
+      await tx.delete(groups).where(eq(groups.id, groupId));
+    });
+  }
+
+  async changeRole(userId: string, groupId: string, targetId: string, role: Role): Promise<Group> {
+    await this.inLockedGroup(userId, groupId, async (tx, actor) => {
+      const target = await this.member(tx, groupId, targetId);
+      if (!canChangeRole(actor, target.role)) throw forbidden();
+      if (!canHoldRole(role, target.isGuest)) throw forbidden("GUEST_ROLE", "Guests stay members");
+      await tx.update(groupMembers).set({ role }).where(inGroup(groupId, targetId));
+    });
+    return this.get(userId, groupId);
+  }
+
+  async transfer(userId: string, groupId: string, targetId: string): Promise<Group> {
+    await this.inLockedGroup(userId, groupId, async (tx, actor) => {
+      if (actor !== "owner") throw forbidden();
+      const target = await this.member(tx, groupId, targetId);
+      if (targetId === userId) return;
+      if (!canHoldRole("owner", target.isGuest)) {
+        throw forbidden("GUEST_ROLE", "Guests stay members");
+      }
+      // demote first: a group never has two owners, not even inside a transaction
+      await tx.update(groupMembers).set({ role: "admin" }).where(inGroup(groupId, userId));
+      await tx.update(groupMembers).set({ role: "owner" }).where(inGroup(groupId, targetId));
+    });
+    return this.get(userId, groupId);
+  }
+
+  /** Leaving, or removing someone else; removal also revokes the invites (FR-006). */
+  async removeMember(userId: string, groupId: string, targetId: string): Promise<void> {
+    await this.inLockedGroup(userId, groupId, async (tx, actor) => {
+      if (targetId === userId) {
+        if (actor === "owner") {
+          throw conflict("OWNER_MUST_TRANSFER", "Transfer the group before leaving");
+        }
+      } else {
+        const target = await this.member(tx, groupId, targetId);
+        if (!canRemoveMember(actor, target.role)) throw forbidden();
+        await tx
+          .update(groupInvites)
+          .set({ revokedAt: new Date() })
+          .where(and(eq(groupInvites.groupId, groupId), isNull(groupInvites.revokedAt)));
+      }
+      await tx.delete(groupMembers).where(inGroup(groupId, targetId));
+    });
+  }
+
+  private async member(tx: Transaction, groupId: string, userId: string) {
+    const [row] = await tx
+      .select({ role: groupMembers.role, isGuest: profiles.isGuest })
+      .from(groupMembers)
+      .innerJoin(profiles, eq(profiles.id, groupMembers.userId))
+      .where(inGroup(groupId, userId));
+    if (!row) throw notFound();
+    return row;
+  }
+
+  /**
+   * Runs a change with the group row locked, so roles read here cannot change under it.
+   * Someone outside the group gets the same 404 as for a group that does not exist.
+   */
+  private async inLockedGroup(
+    userId: string,
+    groupId: string,
+    change: (tx: Transaction, role: Role) => Promise<void>,
+  ): Promise<void> {
+    await this.database.db.transaction(async (tx) => {
+      await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for("update");
+      const { role } = await this.member(tx, groupId, userId);
+      await change(tx, role);
+    });
   }
 }

@@ -82,7 +82,7 @@ const token = ({
   exp = "1h",
   claims,
 }: Options = {}) =>
-  new SignJWT(claims ?? {})
+  new SignJWT({ is_anonymous: false, ...claims })
     .setProtectedHeader({ alg: "ES256", kid: "k1" })
     .setSubject(sub)
     .setIssuer(iss)
@@ -108,11 +108,15 @@ describe("auth guard", () => {
     ["expired", () => token({ exp: "-1m" })],
     ["wrong issuer", () => token({ iss: "http://elsewhere.test/auth/v1" })],
     ["wrong audience", () => token({ aud: "anon" })],
-    ["unsigned", async () => new UnsecuredJWT({}).setSubject(user).setIssuer(issuer).encode()],
+    [
+      "unsigned",
+      async () =>
+        new UnsecuredJWT({ is_anonymous: false }).setSubject(user).setIssuer(issuer).encode(),
+    ],
     [
       "signed with the public key as a shared secret",
       () =>
-        new SignJWT({})
+        new SignJWT({ is_anonymous: false })
           .setProtectedHeader({ alg: "HS256", kid: "k1" })
           .setSubject(user)
           .setIssuer(issuer)
