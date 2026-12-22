@@ -50,14 +50,22 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 2: groups (PR 2)
 
-- [ ] T010 [J] `access` module: connections and membership predicates, rate limiter
+- [x] T010 [J] `access` module: connections and membership predicates, rate limiter
   - AC: unit and integration tests for member, former member, stranger.
   - CHECK: `vp run api#test:integration -- access && echo ACCESS OK` EXPECT: `ACCESS OK`
-- [ ] T011 [J] Groups and roles API (FR-011, FR-021), removal revokes invites · CHECK: `vp run api#test:integration -- groups && echo GROUPS OK` EXPECT: `GROUPS OK`
-- [ ] T012 [J] Invites API (FR-006) with expiry, use limit, revoke; any registered member invites · CHECK: `vp run api#test:integration -- invites && echo INVITES OK` EXPECT: `INVITES OK`
+- [x] T011 [J] Groups and roles API (FR-011, FR-021), removal revokes invites · CHECK: `vp run api#test:integration -- groups && echo GROUPS OK` EXPECT: `GROUPS OK`
+- [x] T012 [J] Invites API (FR-006) with expiry, use limit, revoke; any registered member invites · CHECK: `vp run api#test:integration -- invites && echo INVITES OK` EXPECT: `INVITES OK`
 - [ ] T013 [M] Group and People screens, join flow (US2) · CHECK: `vp run e2e -- groups && echo E2E OK` EXPECT: `E2E OK`
 
-- [ ] T014 [J] Guest entry from an invite, guest permissions in `access`, upgrade to Google or email, merge into an existing account, `DELETE /me` with auth-user deletion, cleanup of inactive and group-less guests including anonymous auth users without a profile (US8, FR-013 to FR-015)
+- [ ] T015 [M] Phase 2 review follow-ups (fixed once, no new review round)
+  - Leaving a group also revokes the invites the leaver created, as removal does (they can no longer manage them).
+  - Names also lose Hangul fillers, Braille blank, combining grapheme joiner, tag characters and line separators, so no name is invisible; length counts characters, not UTF-16 units.
+  - Invite reads use `memberOf` from `access` (rule 1); the group limit lock goes through the users module or an advisory lock (rule 4).
+  - The client address for the preview limit comes from `x-vercel-forwarded-for` only on Vercel, else the socket address.
+  - A guest's name is set in the same transaction as the join.
+  - A token without `is_anonymous` gets 401 (test).
+  - CHECK: `vp run api#test:integration -- groups invites && echo FOLLOWUP2 OK` EXPECT: `FOLLOWUP2 OK`
+- [ ] T014 [J] Guest entry from an invite, guest permissions in `access`, upgrade to Google or email, merge into an existing account, `DELETE /me` with auth-user deletion, cleanup of inactive and group-less guests including anonymous auth users without a profile and of expired `rate_limits` rows (US8, FR-013 to FR-015)
   - AC: an e2e journey joins as a guest, upgrades and keeps the membership; merge works after the invite has expired, and a failed sign-in changes nothing; a guest gets 403 on admin, group-creation, invite, share-link, `link` visibility and `/link-preview` routes; making a guest admin or owner is refused. Later tasks extend merge and deletion to their data.
   - CHECK: `vp run api#test:integration -- guests && vp run e2e -- guest && echo GUEST OK` EXPECT: `GUEST OK`
 
@@ -69,7 +77,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 4: claims (PR 4). First usable release
 
-- [ ] T030 [J] Claims API with row lock (US4, FR-002, FR-005, FR-022, FR-023), route-enumerating surprise test (SC-002), race test (SC-004), claimer name rules, guest link access (FR-015), merge and deletion of claims · CHECK: `vp run api#test:integration -- claims surprise && echo CLAIMS OK` EXPECT: `CLAIMS OK`
+- [ ] T030 [J] Claims API with row lock (US4, FR-002, FR-005, FR-022, FR-023), route-enumerating surprise test (SC-002), race test (SC-004), claimer name rules, guest link access (FR-015), merge and deletion of claims, claims released when a claimer leaves or is removed from the group (FR-005) · CHECK: `vp run api#test:integration -- claims surprise && echo CLAIMS OK` EXPECT: `CLAIMS OK`
 - [ ] T031 [M] Claim controls and "My gifts" · CHECK: `vp run e2e -- claims && echo E2E OK` EXPECT: `E2E OK`
 - [ ] T033 [J] Scheduled health check and encrypted database dump with a tested restore, before the first real users
   - AC: a dump from preview is restored into an empty database and the row counts match.
@@ -77,13 +85,13 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 5: group gifts (PR 5)
 
-- [ ] T040 [J] Pools API (US5, FR-003, FR-024); organizer handover (FR-008), guest confinement in pools (FR-015), merge and deletion of pledges, extend surprise and access matrix tests to pools, and keep "recipient is the list owner and never a member" true when an item moves list or a list changes owner (guest merge, found in phase 1 testing) · CHECK: `vp run api#test:integration -- pools surprise && echo POOLS OK` EXPECT: `POOLS OK`
+- [ ] T040 [J] Pools API (US5, FR-003, FR-024); organizer handover (FR-008) also on leave or removal, group deletion with pools, guest confinement in pools (FR-015), merge and deletion of pledges, extend surprise and access matrix tests to pools, and keep "recipient is the list owner and never a member" true when an item moves list or a list changes owner (guest merge, found in phase 1 testing) · CHECK: `vp run api#test:integration -- pools surprise && echo POOLS OK` EXPECT: `POOLS OK`
 - [ ] T041 [M] Pool screens · CHECK: `vp run e2e -- pools && echo E2E OK` EXPECT: `E2E OK`
 
 ## Phase 6: events and Secret Santa (PR 6)
 
 - [ ] T050 [J] Draw as a pure function: property tests over 1,000 random groups with exclusions, impossible cases reported · CHECK: `vp run api#test -- santa-draw && echo DRAW OK` EXPECT: `DRAW OK`
-- [ ] T051 [J] Events, RSVP, exclusions, draw, my-giftee API (US6), claimer names hidden from Secret Santa participants, guest confinement in events (FR-015), merge and deletion of event data, events with a person and their pools, matrix and surprise tests extended · CHECK: `vp run api#test:integration -- events && echo EVENTS OK` EXPECT: `EVENTS OK`
+- [ ] T051 [J] Events, RSVP, exclusions, draw, my-giftee API (US6), claimer names hidden from Secret Santa participants, guest confinement in events (FR-015), merge and deletion of event data, events with a person and their pools, group deletion with events, matrix and surprise tests extended · CHECK: `vp run api#test:integration -- events && echo EVENTS OK` EXPECT: `EVENTS OK`
 - [ ] T052 [M] Event screens · CHECK: `vp run e2e -- events && echo E2E OK` EXPECT: `E2E OK`
 
 - [ ] T053 [J] Account deletion for every entity (FR-012) and the settings screen (name, language, theme, delete) · CHECK: `vp run api#test:integration -- account && vp run e2e -- settings && echo ACCOUNT OK` EXPECT: `ACCOUNT OK`

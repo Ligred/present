@@ -13,9 +13,9 @@ The owner runs the **Developer** role of [the pipeline](DEVELOPMENT_PIPELINE.md)
 7. If a task needs a credential, an account or a product decision, stop that task, write `Blocked: OWNER: <exact question>` in your report and go on with the next task that does not depend on it.
 8. Stop after the batch. Report per task: files changed, gate output lines, acceptance criteria met, deviations, blockers.
 
-## Current batch: 5 (phase 2, groups)
+## Current batch: 6 (phase 2, screens and guests)
 
-- Branch: `phase-2-groups`, from `main` after pull request #4 is merged.
-- Tasks, in order: **T010** access module, **T011** groups and roles API, **T012** invites API. All run against Postgres; none needs the owner's accounts.
-- Carry these review minors into T010, where they belong: require the `is_anonymous` claim in the token (no default); the automatic code resend ignores Supabase's email rate-limit error; strip invisible format characters (bidi overrides, zero-width) from display names.
-- One commit per task, push after each, stop after T012 and report. T013 (screens) and T014 (guests) come next.
+- Branch: `phase-2-guests`, from `main` after pull request #5 (T010–T012) is merged.
+- Tasks, in order: **T015** phase 2 review follow-ups, **T013** group and people screens with the join flow, **T014** guests. All run against local Supabase; none needs the owner's accounts.
+- T014 now also cleans up expired `rate_limits` rows. Later tasks carry what phase 2 left open: T030 releases claims on leave or removal, T040 hands over pools and handles group deletion with pools, T051 handles group deletion with events.
+- One commit per task, push after each, stop after T014 and report.
