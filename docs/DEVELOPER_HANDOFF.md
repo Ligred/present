@@ -13,9 +13,10 @@ The owner runs the **Developer** role of [the pipeline](DEVELOPMENT_PIPELINE.md)
 7. If a task needs a credential, an account or a product decision, stop that task, write `Blocked: OWNER: <exact question>` in your report and go on with the next task that does not depend on it.
 8. Stop after the batch. Report per task: files changed, gate output lines, acceptance criteria met, deviations, blockers.
 
-## Current batch: 1 (phase 1, walking skeleton)
+## Current batch: 2 (finish phase 1)
 
-- Branch: `phase-1-skeleton`
-- Tasks, in order: **T001** workspace, **T002** CI, **T004** Drizzle schema and migrations.
-- Skip T003 and T004b: they need the owner's accounts (T000). Skip T005 and T006 until the orchestrator says so.
-- Pinned versions checked on 2026-12-22: `vite-plus` 1.11.1, `typescript` 6.0.3, `@nestjs/core` 12.7.x, `@ui-sdk/react` 0.1.0-beta.26.
+- Branch: `phase-1-skeleton` (pull first: the orchestrator added tester files and edited `tasks.md`).
+- Batch 1 (T001, T002, T004) and T004d, T005 passed code review and both testers.
+- Tasks, in order: **T005b** `Cache-Control: no-store` on the API, then **T005c** phase 1 review follow-ups. Both are in `tasks.md`.
+- Keep every existing test green; tests named `*.acceptance.*` and `*.adversarial.*` belong to the testers. If a follow-up changes a constraint name they use, update that test, nothing else in it.
+- Skip T003, T004b and T006: they need the owner's accounts (T000). Stop after T005c and report.
