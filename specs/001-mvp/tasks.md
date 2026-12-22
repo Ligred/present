@@ -33,7 +33,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 - [ ] T005 [M] App shell: routes, bottom navigation, themes, i18n uk/en, PWA manifest and service worker (FR-040 to FR-044). Depends T001, T004e
   - AC: installable; offline shows the offline state; no API response is cached.
   - CHECK: `vp run e2e -- shell && echo SHELL OK` EXPECT: `SHELL OK`
-- [ ] T006 [J] Sign-in with Google and with email and password (register, confirm by code, reset), CAPTCHA, JWT guard, profile on first request, `/api/me`. Depends T003, T004, T005
+- [ ] T006 [J] Sign-in with Google and with email and password (register, confirm by code, reset), CAPTCHA, JWT guard, profile on first request, `/api/me`, optional birthday (US1.5, FR-016). Depends T003, T004, T005
   - AC: US1 1, 2 and 4; expired, wrong-issuer and unsigned tokens get 401; a guest token without a group gets 403 everywhere except `/me`; registering one email twice with different passwords and then confirming leaves only the second password working (if Supabase does not do this, set the password again after the code and end other sessions); Google sign-in over an unconfirmed registration is safe; a password reset ends other sessions; a direct sign-up without CAPTCHA against the hosted preview project is refused; an unconfirmed email cannot sign in.
   - CHECK: `vp run api#test -- auth && vp run e2e -- sign-in && echo AUTH OK` EXPECT: `AUTH OK`
 
