@@ -74,9 +74,28 @@ Motion answers an action and shows what changed. Curves: `ease` cubic-bezier(.2,
 
 With reduced motion, everything appears in place with no animation.
 
+## Desktop
+
+From 768px the same screens are laid out for a wide window. Every screen, sheet, dialog, toast and state has a desktop frame on the canvas.
+
+| Phone | Desktop |
+| --- | --- |
+| Frosted tab bar | Left rail, 232px, with a “Створити” button |
+| Bottom sheet with a form | Centred window, 500px; the wish form puts the photo beside the fields |
+| Wish sheet | Window 880 by 540: photo left, details right |
+| Action sheet | Menu in the top right corner, without dimming |
+| Create sheet | Menu beside the rail |
+| Dialog | Centred, 420px |
+| Toast | Bottom right |
+| Two-column wish grid | Four columns |
+| Entry screens | Photo mosaic on the left, form on the right |
+| Group, pool, event, profile | Two columns |
+
+Hover: rows and pick rows tint `soft`, cards lift 4px, buttons brighten.
+
 ## Screen inventory
 
-Every frame on the design canvas «present — екрани», by page.
+Every frame on the design canvas «present — екрани»; each has a phone and a desktop version.
 
 - **Прототип** (2): Увесь застосунок, клікай у Play; Шлях гостя за запрошенням
 - **Вхід і запрошення** (14): Старт; Вхід поштою; Вхід: помилка; Реєстрація; Код із листа; Код не підійшов; Забув пароль; Новий пароль; Запрошення в групу; Гість: ім’я; Запрошення не діє; Список за посиланням; Потрібен акаунт; Такий акаунт уже є
@@ -86,4 +105,3 @@ Every frame on the design canvas «present — екрани», by page.
 - **Люди й групи** (17): Люди; Груп немає; Група: власник; Група: учасник; Нова група; Запросити; Налаштування групи; Меню учасника; Назва й значок; Дії з людиною; Роль; Передати власність; Скасувати запрошення?; Прибрати людину?; Вийти з групи?; Видалити групу?; Передати групу?
 - **Профіль і системні** (15): Профіль; Профіль гостя; Нічого немає; Немає зв’язку; Сервер прокидається; Ім’я та фото; Тема; Мова; Встановити; Встановити на iPhone; Зберегти доступ; Вийти?; Видалити акаунт?; Вийти з гостя?; Усі тости
 - **Темна тема** (9): Головна, темна; Список, темна; Бажання, темна; Мій список, темна; Люди, темна; Я дарую, темна; Створити, темна; Secret Santa, темна; Старт, темна
-- **Десктоп** (5): Головна; Список подруги; Бажання у вікні; Мої списки; Люди
