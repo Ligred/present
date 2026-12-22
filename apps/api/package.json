@@ -8,20 +8,24 @@
     "build": "vp pack",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json",
-    "test:integration": "vp test run -c vite.integration.config.ts"
+    "test:integration": "vp test run -c vite.integration.config.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-express": "catalog:",
     "@present/contracts": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "postgres": "catalog:",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:"
   },
   "devDependencies": {
     "@nestjs/testing": "catalog:",
     "@types/node": "catalog:",
-    "postgres": "catalog:",
+    "drizzle-kit": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   }

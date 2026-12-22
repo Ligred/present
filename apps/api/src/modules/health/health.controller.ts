@@ -10,4 +10,9 @@ export class HealthController {
   health(): HealthResponse {
     return this.healthService.liveness();
   }
+
+  @Get("db")
+  database(): Promise<HealthResponse> {
+    return this.healthService.databaseCheck();
+  }
 }

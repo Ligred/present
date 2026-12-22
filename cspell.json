@@ -3,11 +3,26 @@
   "language": "en",
   "words": [
     "apikey",
+    "esbuild",
+    "giftee",
     "gotrue",
     "isready",
     "knip",
+    "nonnulls",
+    "onnotice",
     "paramtypes",
+    "plpgsql",
+    "pooler",
+    "regnamespace",
+    "relkind",
+    "relname",
+    "relnamespace",
+    "relrowsecurity",
+    "schemaname",
+    "smallint",
+    "tablename",
     "Taras",
+    "timestamptz",
     "unlazy",
     "Vercel",
     "vite",
@@ -22,6 +37,7 @@
     "docs/**",
     "supabase/.temp",
     "supabase/.branches",
-    "supabase/config.jsonc"
+    "supabase/config.jsonc",
+    "apps/api/drizzle/meta"
   ]
 }
