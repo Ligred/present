@@ -46,6 +46,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 - [ ] T006 [J] Sign-in with Google and with email and password (register, confirm by code, reset), CAPTCHA, JWT guard, profile on first request, `/api/me`, optional birthday (US1.5, FR-016). Depends T003, T004, T005
   - AC: US1 1, 2 and 4; expired, wrong-issuer and unsigned tokens get 401; a guest token without a group gets 403 everywhere except `/me`; registering one email twice with different passwords and then confirming leaves only the second password working (if Supabase does not do this, set the password again after the code and end other sessions); Google sign-in over an unconfirmed registration is safe; a password reset ends other sessions; a direct sign-up without CAPTCHA against the hosted preview project is refused; an unconfirmed email cannot sign in.
   - CHECK: `vp run api#test -- auth && vp run e2e -- sign-in && echo AUTH OK` EXPECT: `AUTH OK`
+  - 2026-12-22: email sign-in, the JWT guard, the profile and `/api/me` passed code review and both testers against local Supabase (PR #4). Still open, after T000 and T003: Google sign-in and Google over an unconfirmed registration; CAPTCHA refusal on the hosted preview project; hosted projects sign tokens with ES256 or RS256; hosted SMTP sends the codes. Tick T006 when these pass.
 
 ## Phase 2: groups (PR 2)
 

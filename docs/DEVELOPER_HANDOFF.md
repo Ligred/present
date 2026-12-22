@@ -13,14 +13,9 @@ The owner runs the **Developer** role of [the pipeline](DEVELOPMENT_PIPELINE.md)
 7. If a task needs a credential, an account or a product decision, stop that task, write `Blocked: OWNER: <exact question>` in your report and go on with the next task that does not depend on it.
 8. Stop after the batch. Report per task: files changed, gate output lines, acceptance criteria met, deviations, blockers.
 
-## Current batch: 4 (T006, round 2)
+## Current batch: 5 (phase 2, groups)
 
-- Branch: `phase-1-sign-in` (T006 replayed onto `main`; pull request #4). Work here, not on `t006-sign-in`.
-- Gate C (code review) asked for changes, and gate T added tests. Fix in production code until CI is green:
-  1. **Major, US1.2:** the code step is a dead end. After `email_not_confirmed` the app shows the code screen but sends no code, and there is no way to get a new one when a code expires. Add "send a new code" on the confirm step (its own CAPTCHA, `supabase.auth.resend({ type: "signup", ... })`), use it after `email_not_confirmed`, and cover it with an e2e test.
-  2. **Registering twice:** after a page reload the code step has no password, so the first password keeps working (`use-auth-flow.ts`, `flow.ts`). The second password must be the only one that works after confirming, reload or not. Do not keep the password in storage; ask for it again on the code step if it is missing.
-  3. **NUL and control characters in a display name** (PATCH `/me` and the name from the token) reach Postgres and give 500. Refuse them in the contract and strip them from token names; cut names at 80 characters without splitting a character.
-  4. **Tests that predate the guard:** the probe controllers in `no-store.acceptance.test.ts` and `no-store.adversarial.test.ts` now get 401 from the global guard. Mark those test-only controllers `@Public()`; change nothing else in those files.
-  5. **e2e `sign-in-acceptance.spec.ts`:** after signing in again with the password (line 55) and after a password reset (line 76) the Home heading never shows. Find the root cause. Fix it if it is the app; if the test assumes something the spec does not state, do not change the test: report it and the orchestrator decides.
-- Minor, fix once in the same commit if small: fail fast when `SUPABASE_URL` is missing and strip a trailing slash; require the `is_anonymous` claim; only write `last_seen_at` when it is older than an hour; move focus to the heading when the auth step changes; show a message when CAPTCHA fails; a comment in `supabase/config.jsonc` that it is for local use only.
-- Commit as `T006: fixes from code review and testers`, push, stop and report.
+- Branch: `phase-2-groups`, from `main` after pull request #4 is merged.
+- Tasks, in order: **T010** access module, **T011** groups and roles API, **T012** invites API. All run against Postgres; none needs the owner's accounts.
+- Carry these review minors into T010, where they belong: require the `is_anonymous` claim in the token (no default); the automatic code resend ignores Supabase's email rate-limit error; strip invisible format characters (bidi overrides, zero-width) from display names.
+- One commit per task, push after each, stop after T012 and report. T013 (screens) and T014 (guests) come next.
