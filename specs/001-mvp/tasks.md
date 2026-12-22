@@ -31,13 +31,13 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
   - CHECK: `test -f design/DESIGN.md && test -f design/tokens.css && echo DESIGN FILES OK` EXPECT: `DESIGN FILES OK`
 - [x] T004e [O] Owner approves the design. Done when the approval is recorded here with its date.
   - 2026-12-22: the owner chose the design (design/DESIGN.md) and delegated design and code decisions to the agents; the design check that day found every review finding closed.
-- [ ] T005 [M] App shell: routes, bottom navigation, themes, i18n uk/en, PWA manifest and service worker (FR-040 to FR-044). Depends T001, T004e
+- [x] T005 [M] App shell: routes, bottom navigation, themes, i18n uk/en, PWA manifest and service worker (FR-040 to FR-044). Depends T001, T004e
   - AC: installable; offline shows the offline state; no API response is cached.
   - CHECK: `vp run e2e -- shell && echo SHELL OK` EXPECT: `SHELL OK`
-- [ ] T005b [J] `Cache-Control: no-store` on every `/api/*` response (FR-042), before any personal data is served. Depends T001
+- [x] T005b [J] `Cache-Control: no-store` on every `/api/*` response (FR-042), before any personal data is served. Depends T001
   - AC: a global middleware sets it, also on errors and 401/403; an integration test checks `/api/health`, `/api/health/db` and an unknown `/api` route.
   - CHECK: `vp run api#test -- no-store && echo NO STORE OK` EXPECT: `NO STORE OK`
-- [ ] T005c [M] Phase 1 review follow-ups (minor findings, fixed once, no new review round)
+- [x] T005c [M] Phase 1 review follow-ups (minor findings, fixed once, no new review round)
   - `DATABASE_URL` missing fails fast at start; pool `max` 1 with an idle timeout for serverless.
   - `group_invites.max_uses` null or at least 1; `gift_pools.group_id` and `events.group_id` without `ON DELETE SET NULL`; explicit names for the share and invite token unique constraints (update tests that use the old names).
   - The 503 health error shape becomes a Zod schema in `packages/contracts`.
