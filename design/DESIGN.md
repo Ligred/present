@@ -1,6 +1,6 @@
 # Design
 
-Status: the owner chose this direction on 2026-12-22. Source of truth: [tokens.css](tokens.css), this guide, and the screens on the owner's design canvas (tab «З фото»).
+Status: the owner chose this direction on 2026-12-22. Source of truth: [tokens.css](tokens.css), this guide, the owner's design system «present — дизайн-система» (same tokens, with component previews) and the screens on the owner's design canvas «present — екрани».
 
 ## The idea
 

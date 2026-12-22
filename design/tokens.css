@@ -16,7 +16,11 @@
   --color-ok: #0e7a4a;
   --color-ok-text: var(--ok-text);
   --color-hot: var(--hot);
-  --color-scrim: rgb(10 10 12 / 0.55);
+  --color-badge: #ffffff;
+  --color-on-badge: #0f0f10;
+  --color-santa: #7a1f2b;
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
 
   --font-sans: 'Manrope Variable', system-ui, sans-serif;
 
@@ -55,6 +59,8 @@
   --muted: #66666b;
   --ok-text: #0c7043;
   --hot: #c4231a;
+  --focus: #2563eb;
+  --scrim: rgb(10 10 12 / 0.55);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -68,6 +74,8 @@
     --muted: #a1a1a8;
     --ok-text: #4cc38a;
     --hot: #ff7a70;
+    --focus: #6ea8ff;
+    --scrim: rgb(10 10 12 / 0.6);
   }
 }
 
@@ -81,4 +89,6 @@
   --muted: #a1a1a8;
   --ok-text: #4cc38a;
   --hot: #ff7a70;
+  --focus: #6ea8ff;
+  --scrim: rgb(10 10 12 / 0.6);
 }
