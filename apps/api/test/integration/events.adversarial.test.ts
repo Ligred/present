@@ -793,26 +793,27 @@ describe("four steps at the same moment", () => {
   });
 });
 
+/** Takes steps one after another until one breaks something, and says which ones they were. */
+async function walk(seed: number) {
+  const roll = dice(seed * 7919);
+  const known = Object.entries(steps);
+  const world = await crowd();
+  const taken: string[] = [];
+  while (taken.length < 14) {
+    const [name, step] = known[roll(known.length)] ?? [];
+    const status = (await step?.(world, 0))?.status ?? 500;
+    taken.push(`${name} ${status}`);
+    const wrong = await broken();
+    if (wrong.length || status >= 500) return [`seed ${seed}`, ...taken, ...wrong].join(" | ");
+  }
+  return undefined;
+}
+
 describe("coming and going", () => {
   it("many steps one after another keep every rule, whoever takes them", async () => {
-    const failed: string[] = [];
-    for (let seed = 1; seed <= (everyRace ? 60 : 6); seed += 1) {
-      const roll = dice(seed * 7919);
-      const world = await crowd();
-      const taken: string[] = [];
-      for (let step = 0; step < 14; step += 1) {
-        const known = Object.keys(steps);
-        const name = known[roll(known.length)] ?? "";
-        const answer = await steps[name]?.(world, 0);
-        taken.push(`${name} ${answer?.status}`);
-        const wrong = await broken();
-        if (wrong.length || !answer || answer.status >= 500) {
-          failed.push([`seed ${seed}`, ...taken, ...wrong].join(" | "));
-          break;
-        }
-      }
-    }
-    expect(failed).toEqual([]);
+    const failed: (string | undefined)[] = [];
+    for (let seed = 1; seed <= (everyRace ? 60 : 6); seed += 1) failed.push(await walk(seed));
+    expect(failed.filter(Boolean)).toEqual([]);
   }, 60_000);
 
   it("a merge keeps the exclusions of both, and never makes one of somebody and themselves", async () => {
@@ -1119,6 +1120,10 @@ describe("what may be written", () => {
     expect(apart).toHaveLength(900);
     const { status, body } = await exclude(taras, eventId, apart);
     expect([status, body?.santa?.exclusions?.length]).toEqual([200, 900]);
+    // one more is refused, and changes nothing
+    const [stranger = taras] = many.slice(-1);
+    expect((await exclude(taras, eventId, [...apart, [taras, stranger]])).status).toBe(400);
+    expect((await read(taras, eventId)).santa?.exclusions).toHaveLength(900);
   });
 });
 

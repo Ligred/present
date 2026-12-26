@@ -168,9 +168,9 @@ export const fitsItsEvent = (starter: Viewer): SQL =>
       and ${isOpenEvent()} and ${canReadEvent(starter)}))`;
 
 /**
- * Whether a drawn Secret Santa hides who gives something on this list: from everyone who was in
- * the draw with its owner, whoever the giver is; and from everyone else, when the giver was in it
- * with the owner. Otherwise a name would tell whose Santa somebody is (US4.1, US6.3). People who
+ * Whether a drawn Secret Santa hides who gives something on this list: from everyone who was
+ * invited to it with its owner, whoever the giver is; and from everyone else, when the giver was
+ * invited to it with the owner. Otherwise a name would tell whose Santa somebody is (US4.1, US6.3). People who
  * left since count too. What is claimed after the event is no longer its secret.
  */
 export const hiddenBySanta = (readerId: string): SQL =>

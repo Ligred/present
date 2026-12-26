@@ -76,7 +76,7 @@ export function Exclusions({
             <li key={`${pair[0].userId} ${pair[1].userId}`} className={row}>
               <span className="min-w-0 flex-1 break-words">{t("santa.pair", names)}</span>
               <RemovePair
-                label={t("santa.removePair", names)}
+                names={names}
                 holds={holds}
                 busy={action.isPending}
                 onRemove={() => save(pairs.filter((each) => each !== pair))}
@@ -105,17 +105,18 @@ export function Exclusions({
 
 /** Asks first only when it would undo a draw: putting the pair back does not bring that back. */
 function RemovePair({
-  label,
+  names,
   holds,
   busy,
   onRemove,
 }: {
-  label: string;
+  names: { one: string; other: string };
   holds: boolean;
   busy: boolean;
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
+  const label = t("santa.removePair", names);
   const remove = () => {
     if (!busy) onRemove();
   };
@@ -125,7 +126,8 @@ function RemovePair({
         trigger={t("santa.allow")}
         triggerLabel={label}
         className={softButton}
-        question={`${t("santa.removePairQuestion")} ${t("santa.changesDraw")}`}
+        question={t("santa.removePairQuestion", names)}
+        details={t("santa.changesDraw")}
         action={t("santa.allow")}
         back={t("common.cancel")}
         onConfirm={remove}

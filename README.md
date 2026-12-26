@@ -11,7 +11,7 @@ Stack: React, NestJS, Supabase (Postgres, Auth), Tailwind, ui-sdk, Vite+, Vitest
 
 ## Run it on your computer
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) running, [Node.js 24 or newer](https://nodejs.org/) and pnpm (`npm install -g pnpm`, with `sudo` in front if it says `EACCES`). In a terminal:
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) running, [Node.js 24 or newer](https://nodejs.org/) and pnpm (`npm install -g pnpm`, with `sudo` in front if it is refused). In a terminal:
 
 ```sh
 git clone https://github.com/Ligred/present.git

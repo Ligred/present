@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 import { drawPairs, type Pair } from "../src/modules/events/santa-draw.js";
 
-// US6.2 and US6.4 against a count of every possible draw, made another way than the code does it.
+// US6.2 and US6.4 against a count of every possible draw that takes nothing from the code.
 
 /** Repeatable chance, so a failure can be run again. */
 function chance(seed: number) {
@@ -29,51 +29,45 @@ const table = (size: number, rule: (giver: number, receiver: number) => boolean)
     Array.from({ length: size }, (__, receiver) => giver !== receiver && rule(giver, receiver)),
   );
 
+/** In how many ways the givers of `rest`, with `row` before them, take what is not taken yet. */
+const waysOn = (row: boolean[], taken: number, rest: Float64Array) =>
+  row.reduce((ways, allowed, to) => {
+    const free = allowed && !(taken & (1 << to));
+    return free ? ways + (rest[taken | (1 << to)] ?? 0) : ways;
+  }, 0);
+
+/** For each giver, in how many ways they and all after them take what each set leaves. */
+function endings(may: boolean[][]) {
+  const nobody = new Float64Array(2 ** may.length);
+  nobody[nobody.length - 1] = 1;
+  return may.reduceRight(
+    (rows, row) => {
+      const [rest = nobody] = rows;
+      return [rest.map((_, taken) => waysOn(row, taken, rest)), ...rows];
+    },
+    [nobody],
+  );
+}
+
 /** In how many draws each giver gives to each receiver, by adding givers to sets of receivers. */
 function count(may: boolean[][]) {
-  const size = may.length;
-  const all = 2 ** size;
-  const before = Array.from({ length: size + 1 }, () => new Float64Array(all));
-  const after = Array.from({ length: size + 1 }, () => new Float64Array(all));
-  const [none] = before;
-  const last = after[size];
-  if (none) none[0] = 1;
-  if (last) last[all - 1] = 1;
-  const at = (rows: Float64Array[], row: number, set: number) => rows[row]?.[set] ?? 0;
-  const add = (rows: Float64Array[], row: number, set: number, more: number) => {
-    const line = rows[row];
-    if (line) line[set] = (line[set] ?? 0) + more;
-  };
-  for (let giver = 0; giver < size; giver += 1) {
-    for (let set = 0; set < all; set += 1) {
-      const ways = at(before, giver, set);
-      for (let to = 0; ways && to < size; to += 1) {
-        if (may[giver]?.[to] && !(set & (1 << to))) add(before, giver + 1, set | (1 << to), ways);
-      }
-    }
-  }
-  for (let giver = size - 1; giver >= 0; giver -= 1) {
-    for (let set = 0; set < all; set += 1) {
-      for (let to = 0; to < size; to += 1) {
-        if (may[giver]?.[to] && !(set & (1 << to))) {
-          add(after, giver, set, at(after, giver + 1, set | (1 << to)));
-        }
-      }
-    }
-  }
-  const total = at(before, size, all - 1);
+  const after = endings(may);
+  // who comes before a giver, looked at from the other end, comes after them
+  const before = endings(may.toReversed()).toReversed();
   const through = may.map((row, giver) =>
     row.map((allowed, to) => {
-      let ways = 0;
-      for (let set = 0; allowed && set < all; set += 1) {
-        if (!(set & (1 << to))) {
-          ways += at(before, giver, set) * at(after, giver + 1, set | (1 << to));
-        }
-      }
-      return ways;
+      const earlier = before[giver];
+      const later = after[giver + 1];
+      if (!allowed || !earlier || !later) return 0;
+      const last = later.length - 1;
+      return later.reduce((sum, ways, taken) => {
+        const withThem = taken & (1 << to);
+        // what is left for those before is what neither this giver nor the later ones take
+        return withThem ? sum + ways * (earlier[last - (taken ^ withThem)] ?? 0) : sum;
+      }, 0);
     }),
   );
-  return { total, through };
+  return { total: after[0]?.[0] ?? 0, through };
 }
 
 function fair(people: string[], exclusions: Pair[], pairs: Pair[]) {
@@ -84,6 +78,32 @@ function fair(people: string[], exclusions: Pair[], pairs: Pair[]) {
     expect(giverId).not.toBe(receiverId);
     expect(refused.has(`${giverId}>${receiverId}`)).toBe(false);
   }
+}
+
+/** Who got whom, in one word. */
+const inOneWord = (result: ReturnType<typeof drawPairs>) =>
+  "pairs" in result ? result.pairs.map((pair) => pair.receiverId).join() : "none";
+
+/** How often each draw came up. */
+function tally(size: number, exclusions: Pair[], rounds: number, pick?: (below: number) => number) {
+  const seen = new Map<string, number>();
+  for (let round = 0; round < rounds; round += 1) {
+    const key = inOneWord(drawPairs(named(size), exclusions, pick));
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+  }
+  return seen;
+}
+
+/** How often each giver gave to each receiver. */
+function givenIn(seen: Map<string, number>, size: number) {
+  const found = Array.from({ length: size }, () => named(size).map(() => 0));
+  for (const [draw, times] of seen) {
+    for (const [giver, receiver] of draw.split(",").entries()) {
+      const to = Number(receiver.slice(1));
+      found[giver]?.splice(to, 1, (found[giver][to] ?? 0) + times);
+    }
+  }
+  return found;
 }
 
 describe("santa draw, compared with every possible one", () => {
@@ -119,13 +139,8 @@ describe("santa draw, compared with every possible one", () => {
   }
 
   it("each of the 44 draws of five people is as likely as any other", () => {
-    const seen = new Map<string, number>();
     const rounds = 22_000;
-    for (let round = 0; round < rounds; round += 1) {
-      const result = drawPairs(named(5), []);
-      const key = "pairs" in result ? result.pairs.map((pair) => pair.receiverId).join() : "none";
-      seen.set(key, (seen.get(key) ?? 0) + 1);
-    }
+    const seen = tally(5, [], rounds);
     expect(seen.size).toBe(44);
     const equal = Array.from({ length: 44 }, () => rounds / 44);
     // 43 degrees of freedom: more than 100 comes once in a million runs
@@ -136,18 +151,10 @@ describe("santa draw, compared with every possible one", () => {
     const family = (index: number) => Math.floor(index / 4);
     const may = table(12, (giver, receiver) => family(giver) !== family(receiver));
     const { total, through } = count(may);
-    const exclusions = excludedBy(may);
-    const pick = chance(77);
-    const found = may.map((row) => row.map(() => 0));
     const rounds = 6000;
-    for (let round = 0; round < rounds; round += 1) {
-      const result = drawPairs(named(12), exclusions, pick);
-      for (const pair of "pairs" in result ? result.pairs : []) {
-        const row = found[Number(pair.giverId.slice(1))];
-        const to = Number(pair.receiverId.slice(1));
-        if (row) row[to] = (row[to] ?? 0) + 1;
-      }
-    }
+    const seen = tally(12, excludedBy(may), rounds, chance(77));
+    expect(seen.has("none")).toBe(false);
+    const found = givenIn(seen, 12);
     for (const [giver, row] of found.entries()) {
       for (const [receiver, times] of row.entries()) {
         const share = (through[giver]?.[receiver] ?? 0) / total;
@@ -164,21 +171,33 @@ describe("santa draw, compared with every possible one", () => {
     const choices = ["56", "45", "036", "17", "1238", "04", "0278", "058", "67"];
     const may = table(9, (giver, to) => choices[giver]?.includes(String(to)) ?? false);
     expect(count(may).total).toBe(9);
-    const exclusions = excludedBy(may);
-    const pick = chance(5);
-    const seen = new Map<string, number>();
     const rounds = 4500;
-    for (let round = 0; round < rounds; round += 1) {
-      const result = drawPairs(named(9), exclusions, pick);
-      const key = "pairs" in result ? result.pairs.map((pair) => pair.receiverId).join() : "none";
-      seen.set(key, (seen.get(key) ?? 0) + 1);
-    }
+    const seen = tally(9, excludedBy(may), rounds, chance(5));
     expect(seen.size).toBe(9);
     const shares = [...seen.values()].map((times) => (times / rounds).toFixed(3));
     // 8 degrees of freedom: more than 45 comes once in two million runs
     const equal = Array.from({ length: 9 }, () => rounds / 9);
     expect(distance([...seen.values()], equal), shares.join(" ")).toBeLessThan(45);
   });
+
+  it("sixteen people, the most whose draws are counted, get every one of 18 as often", () => {
+    // nine people with nine draws among themselves, and a ring of seven with two
+    const choices = ["56", "45", "036", "17", "1238", "04", "0278", "058", "67"];
+    const inRing = (giver: number, to: number) =>
+      giver > 8 && to > 8 && [1, 2].includes((to - giver + 7) % 7);
+    const may = table(
+      16,
+      (giver, to) => (to < 9 && choices[giver]?.includes(String(to))) || inRing(giver, to),
+    );
+    expect(count(may).total).toBe(18);
+    const rounds = 540;
+    const seen = tally(16, excludedBy(may), rounds, chance(16));
+    expect(seen.has("none")).toBe(false);
+    expect(seen.size).toBe(18);
+    const equal = Array.from({ length: 18 }, () => rounds / 18);
+    // 17 degrees of freedom: more than 65 comes once in five million runs
+    expect(distance([...seen.values()], equal), [...seen.values()].join(" ")).toBeLessThan(65);
+  }, 60_000);
 });
 
 describe("santa draw, on what it should not trip over", () => {
@@ -234,6 +253,11 @@ describe("santa draw, on what it should not trip over", () => {
     ["in families of ten", (one, two) => Math.floor(one / 10) !== Math.floor(two / 10)],
     ["in two halves that give to each other", (one, two) => one < 50 !== two < 50],
     ["each with two choices", (one, two) => [1, 2].includes((two - one + 100) % 100)],
+    // most shuffles go far before they fail
+    [
+      "the last nine with two choices",
+      (one, two) => one < 91 || [one - 91, one - 90].includes(two),
+    ],
     ["with a crowd that only two people may give to", (one, two) => two > 1 || one > 97],
   ] as [string, (giver: number, receiver: number) => boolean][])(
     "a hundred people, %s, are paired within a second",

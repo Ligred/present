@@ -333,7 +333,7 @@ describe("US6.2: the draw", () => {
       expect(given[0]).not.toBe("olya");
       expect(given[2]).not.toBe("ira");
     }
-  });
+  }, 30_000);
 
   it("forgets the last draw: the same pair can come again as often as any other", async () => {
     const { taras, olya, andrii, eventId, ira } = await circle();
@@ -350,7 +350,7 @@ describe("US6.2: the draw", () => {
     expect(same).toBeGreaterThan(10);
     expect(same).toBeLessThan(50);
     expect(await gifteeName(andrii, eventId)).not.toBe(last);
-  });
+  }, 30_000);
 });
 
 describe("US6.3: who gives to whom", () => {

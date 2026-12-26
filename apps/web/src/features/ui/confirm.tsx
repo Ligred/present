@@ -3,6 +3,7 @@ import {
   AlertDialogBackdrop,
   AlertDialogClose,
   AlertDialogContent,
+  AlertDialogDescription,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
@@ -15,6 +16,7 @@ import { backdrop, panel } from "./sheet.js";
 export function Confirm({
   trigger,
   question,
+  details,
   action,
   triggerLabel,
   back,
@@ -23,6 +25,8 @@ export function Confirm({
 }: {
   trigger: string;
   question: string;
+  /** What else there is to know; several sentences are too much for a title. */
+  details?: string;
   action: string;
   /** Said in place of the trigger where many alike stand in one list. */
   triggerLabel?: string;
@@ -44,6 +48,7 @@ export function Confirm({
         <AlertDialogTitle className="mb-4 text-title font-extrabold break-words">
           {question}
         </AlertDialogTitle>
+        {details && <AlertDialogDescription className="mb-4">{details}</AlertDialogDescription>}
         <AlertDialogClose className={className} onClick={onConfirm}>
           {action}
         </AlertDialogClose>

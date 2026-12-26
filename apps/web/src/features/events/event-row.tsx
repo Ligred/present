@@ -29,9 +29,10 @@ export function EventRow({ event }: { event: EventSummary }) {
   const mark = markOf(event);
   const draw = drawOf(event);
   const facts = [
+    // first, because a narrow phone cuts the end off
+    draw && t(`event.drawn.${draw}`),
     ...words(event),
     t("event.people", { total: event.peopleCount }),
-    draw && t(`event.drawn.${draw}`),
   ].filter(Boolean);
 
   return (

@@ -204,7 +204,7 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   }
   await button(page, "Провести жеребкування").click();
   await expect(question(page)).toContainText("Беруть участь: 4.");
-  await expect(question(page)).toContainText("винятки звужують вибір");
+  await expect(question(page)).toContainText("зовсім мало вибору");
   await expectNoViolations(page);
   await picture(page, "santa-draw-question");
   await confirmWith(page, "Провести жеребкування");
@@ -226,6 +226,7 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   await picture(page, "santa-drawn-organizer");
   // to take an exclusion back would undo the draw, so it is asked first
   await button(page, "Прибрати пару: Оля і Андрій").click();
+  await expect(question(page)).toContainText("Прибрати виняток: Оля і Андрій?");
   await expect(question(page)).toContainText("жеребкування треба буде провести заново");
   await expectNoViolations(page);
   await confirmWith(page, "Скасувати");
@@ -311,9 +312,7 @@ test("a guest answers but cannot plan, and someone taken out sees the event no m
   await expect(participant(page, "Андрій")).toHaveCount(0);
   await friend.reload();
   await expect(heading(friend, "Нічого немає")).toBeVisible();
-  await expect(
-    friend.getByText("Такої події немає, або ти вже не береш у ній участі."),
-  ).toBeVisible();
+  await expect(friend.getByText("Такої події немає, або тебе в ній уже немає.")).toBeVisible();
   await button(page, "Покликати ще").click();
   await dialog(page).getByRole("checkbox", { name: "Андрій" }).check();
   await button(page, "Покликати").click();

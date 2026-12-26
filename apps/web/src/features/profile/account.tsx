@@ -27,7 +27,9 @@ export function Account({ me }: { me: Me }) {
         event.preventDefault();
         const wrong = faultIn(birthday);
         setFault(wrong);
-        if (!wrong) update.mutate({ displayName: name, birthday: parseBirthday(birthday) });
+        // what was saved before is not what is there now
+        if (wrong) update.reset();
+        else update.mutate({ displayName: name, birthday: parseBirthday(birthday) });
       }}
     >
       <Field
@@ -60,7 +62,7 @@ export function Account({ me }: { me: Me }) {
           {t("profile.clearBirthday")}
         </button>
       )}
-      <SaveStatus saved={update.isSuccess && !fault} failed={update.isError} />
+      <SaveStatus saved={update.isSuccess} failed={update.isError} />
     </form>
   );
 }

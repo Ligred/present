@@ -59,7 +59,7 @@ export const en: Translation = {
     drawImpossible:
       "These exclusions leave no way to make pairs. Remove at least one. Nothing has changed.",
     drawPredictable:
-      "With these exclusions you could work out who gives to whom. Remove at least one or invite someone else. Nothing has changed.",
+      "With these exclusions someone can only get one person, so you would know that pair for certain. Remove at least one or invite someone else. Nothing has changed.",
   },
   group: {
     name: "Name",
@@ -498,11 +498,12 @@ export const en: Translation = {
     draw: "Draw",
     redraw: "Draw again",
     drawQuestion: "Draw now?",
-    redrawQuestion: "Draw again? All pairs change; the old ones no longer count.",
+    redrawQuestion: "Draw again?",
+    allChange: "All pairs change; the old ones no longer count.",
     inDraw: "Taking part: {{total}}.",
     silent: "No answer yet: {{total}}. They will not be in the draw.",
     fewChoices:
-      "There are few of you and the exclusions narrow the choice, so someone may work out who gives to whom.",
+      "The exclusions leave someone very little choice, so some of you may work out who gives to whom.",
     guessable: "With only three of you, everyone can work out who gives to whom.",
     tooFew: "At least three people have to accept.",
     done: "Done. Everyone sees only who they give to, and so do you. Tell everyone to look: the app sends no notifications.",
@@ -512,7 +513,7 @@ export const en: Translation = {
     exclusionsHint: "For example, couples who give each other something anyway. Only you see this.",
     pair: "{{one}} and {{other}}",
     removePair: "Remove the pair: {{one}} and {{other}}",
-    removePairQuestion: "Remove the pair?",
+    removePairQuestion: "Remove the exclusion: {{one}} and {{other}}?",
     allow: "Remove",
     addPair: "Add a pair",
     newPair: "New pair",

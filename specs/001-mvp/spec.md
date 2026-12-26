@@ -82,9 +82,9 @@ A listed person must still be a connection, and a listed group counts only while
    - The person it is for sees the event and who comes, but neither its budget nor any pool, and is never invited. It may be the organizer.
    - An event of a group is for its members only: whoever leaves the group is out of it. An event whose organizer is out of it, or deletes their account, is cancelled. When the group is deleted, its events go on without a group and without guests; a guest whom such an event is for stays named in it.
    - The kind of event, its group and its person stay as they were created; name, date and budget can change. A pool in an event is for its person, in the group of the event, and is started by someone in the event.
-2. **Given** a Secret Santa with at least 3 accepted participants, **when** the organizer draws, **then** everyone gets exactly one giftee, nobody gets themselves, and exclusions are respected. Every possible draw is as likely as any other, and nothing of an earlier draw matters. Only among more than 16 people with hardly any choice left can some draws be likelier than others.
+2. **Given** a Secret Santa with at least 3 accepted participants, **when** the organizer draws, **then** everyone gets exactly one giftee, nobody gets themselves, and exclusions are respected. Every possible draw is as likely as any other, and nothing of an earlier draw matters. Only among more than 16 people with large excluded circles can draws be very slightly uneven.
 3. **Given** a draw, **then** each participant sees only their own giftee. No screen or API response shows anyone else's pairing, the organizer included.
-4. **Given** exclusions that make a draw impossible, **then** the organizer is told so and nothing changes. The same when they leave someone a single possible giftee: the organizer, who wrote them, would know that pair. In a small circle someone can still work out other pairs from their own giftee: always among three, sometimes among five or fewer with exclusions. That is allowed, and the organizer is warned before the draw.
+4. **Given** exclusions that make a draw impossible, **then** the organizer is told so and nothing changes. The same when they leave someone a single possible giftee: the organizer, who wrote them, would know that pair. In a small circle someone can still work out other pairs from their own giftee: always among three, and otherwise when exclusions leave someone only two people to give to. That is allowed, and the organizer is warned before the draw.
 
    After a draw, a change of who has accepted, or of the exclusions, asks the organizer to redraw; a redraw replaces all pairings. Until then the pairs of whoever dropped out are gone and the others keep seeing their giftee, with a word to wait. The organizer is asked to redraw after any change of exclusions, whether or not the pairs respect it, because to tell would give a pair away. Exclusions are visible to the organizer only.
 
@@ -158,7 +158,7 @@ Questions to a list owner without revealing the asker, web push and email notifi
 - Removing someone from a group while they have a pledge: the pledge stays, they lose access, the organizer sees them marked "left".
 - Secret Santa participant leaves after the draw: the organizer is told a redraw is needed; a redraw replaces all pairings.
 - The same person reachable through several groups and the people list: shown once.
-- Event in the past: read-only, grouped under "Past". It is past once its day is over everywhere on Earth. A cancelled one stays among the others until then, marked as cancelled.
+- Event in the past: read-only, grouped under "Past". It is past once its day is over everywhere on Earth. A cancelled one stays among the others until its day has gone where the reader is, marked as cancelled.
 - "Past" in Giving holds finished pools and gifts that were bought and then taken off their list.
 - The free database is paused: the app shows a "waking up, try again shortly" state, not a blank screen.
 

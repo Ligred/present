@@ -51,7 +51,7 @@ export function drawPairs(
 
 /**
  * Every draw that is possible is as likely as any other, which matching one by one is not. Nothing
- * only when many people have hardly any choice.
+ * only when many people have large circles excluded.
  */
 function drawEvenly(may: boolean[][], pick: Pick): Matching | undefined {
   const few = may.length <= countable;
