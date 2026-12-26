@@ -87,9 +87,12 @@ export function AudienceForm({
             }}
           />
         ))}
-      <p role="status" className="mb-4 font-bold empty:hidden">
-        {initial.visibility === "link" && visibility !== "link" && t("audience.linkEnds")}
-      </p>
+      {/* always there, so that a screen reader hears the text appear */}
+      <div role="status">
+        {initial.visibility === "link" && visibility !== "link" && (
+          <p className="mb-4 font-bold">{t("audience.linkEnds")}</p>
+        )}
+      </div>
       <button type="submit" className={primaryButton} disabled={busy || nobody}>
         {submit}
       </button>

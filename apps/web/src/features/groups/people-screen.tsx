@@ -58,7 +58,8 @@ function Groups({ groups }: { groups: GroupSummary[] }) {
 function Connections() {
   const { t } = useTranslation();
   const people = usePeople();
-  if (people.error) return <Failure error={people.error} onRetry={() => void people.refetch()} />;
+  if (people.error && !people.data)
+    return <Failure error={people.error} onRetry={() => void people.refetch()} />;
   if (!people.data?.length) return null;
 
   return (

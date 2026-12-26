@@ -9,6 +9,7 @@ import { AuthScreen } from "../auth/auth-screen.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { loadPending } from "../auth/flow.js";
 import { Failure } from "../ui/failure.js";
+import { Loading } from "../ui/loading.js";
 import { GuestEntry } from "./guest-entry.js";
 import { useJoin } from "./use-join.js";
 
@@ -31,7 +32,7 @@ export function InviteScreen() {
       </Card>
     );
   }
-  if (!preview.data) return null;
+  if (!preview.data) return <Loading />;
   if (signingIn) {
     const leave = () => setSigningIn(false);
     return <AuthScreen onSignedIn={leave} onBack={leave} />;

@@ -113,7 +113,7 @@ export const en: Translation = {
       link: "Reading works without signing in. Your groups see the list only after opening the link.",
     },
     linkEnds:
-      "The link will stop working. If you open the list by link again, it will be a new one.",
+      "The link will stop working. If you make the list available by link again, the link will be new.",
     group: "the group “{{name}}”",
     more: "{{total}} more",
     now: {

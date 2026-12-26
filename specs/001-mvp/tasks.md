@@ -76,10 +76,11 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 3: wishlists (PR 3)
 
-- [ ] T020 [J] Visibility predicate for all four options, former members and guests included, and the access matrix test (FR-001, SC-003); reviewed first · CHECK: `vp run api#test:integration -- access-matrix && echo MATRIX OK` EXPECT: `MATRIX OK`
-- [ ] T021 [J] Lists and items API, share links, link grants, signed-out view (FR-004, FR-006, FR-020 to FR-022), a guest gets 403 on share-link routes and on `link` visibility (moved from T014) · CHECK: `vp run api#test:integration -- wishlists && echo LISTS OK` EXPECT: `LISTS OK`
-- [ ] T022 [M] List, item and audience picker screens (US3) · CHECK: `vp run e2e -- wishlists && echo E2E OK` EXPECT: `E2E OK`
-- [ ] T023 [M] Phase 2 leftovers: `erase` checks the profile is still live; the cleanup test exercises `stillAbandoned` itself; no linter warnings about the unused `softButton` import and `owner` variable · CHECK: `vp check && vp run api#test:integration -- guests && echo FOLLOWUP3 OK` EXPECT: `FOLLOWUP3 OK`
+- [x] T020 [J] Visibility predicate for all four options, former members and guests included, and the access matrix test (FR-001, SC-003); reviewed first · CHECK: `vp run api#test:integration -- access-matrix && echo MATRIX OK` EXPECT: `MATRIX OK`
+- [x] T021 [J] Lists and items API, share links, link grants, signed-out view (FR-004, FR-006, FR-020 to FR-022), a guest gets 403 on share-link routes and on `link` visibility (moved from T014) · CHECK: `vp run api#test:integration -- wishlists && echo LISTS OK` EXPECT: `LISTS OK`
+- [x] T022 [M] List, item and audience picker screens (US3) · CHECK: `vp run e2e -- wishlists && echo E2E OK` EXPECT: `E2E OK`
+- [x] T023 [M] Phase 2 leftovers: `erase` checks the profile is still live; the cleanup test exercises `stillAbandoned` itself; no linter warnings about the unused `softButton` import and `owner` variable · CHECK: `vp check && vp run api#test:integration -- guests && echo FOLLOWUP3 OK` EXPECT: `FOLLOWUP3 OK`
+- 2026-12-26: T020 to T023 passed code review, one tester and the product check of the whole batch (PR #7). Still open: signing in with Google on `/shared` (needs T000, as T006), and the visitor's words about taking a gift are ahead of the feature until T031.
 
 ## Phase 4: claims (PR 4). First usable release
 
