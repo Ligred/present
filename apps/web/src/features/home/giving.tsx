@@ -107,10 +107,9 @@ function CardFace({
   return (
     <>
       <Photo url={url} className="mb-2 h-28 w-full rounded-photo" />
-      {person && <span className="sr-only">{title}, </span>}
-      <span className="line-clamp-2 text-small font-extrabold break-words">
+      <span className="sr-only">{person ? `${title}, ${person},` : `${title},`}</span>
+      <span aria-hidden="true" className="line-clamp-2 text-small font-extrabold break-words">
         {person ?? title}
-        <span className="sr-only">, </span>
       </span>
       <span
         className={`line-clamp-3 text-small font-semibold break-words ${done ? "text-ok-text" : "text-muted"}`}
