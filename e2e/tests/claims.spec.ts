@@ -80,7 +80,7 @@ test("whoever is second is told so", async ({ page, browser }) => {
   await button(second, "Подарую це").click();
 
   await expect(second.getByRole("alert")).toHaveText(
-    "Щойно це взяв хтось інший. Обери інший подарунок.",
+    "Щойно хтось узяв це, повністю або частково. Подивись, чи щось лишилося.",
   );
   await expect(dialog(second)).toContainText("Вже дарують");
   await expect(button(second, "Подарую це")).toHaveCount(0);
