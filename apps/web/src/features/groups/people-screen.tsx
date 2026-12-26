@@ -1,13 +1,12 @@
 import type { GroupSummary, Person } from "@present/contracts";
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { useCreateGroup, useGroups, usePeople } from "../../api/groups.js";
+import { useGroups, usePeople } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { Screen } from "../shell/screen.js";
 import { row, softButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
-import { Sheet } from "../ui/sheet.js";
-import { GroupForm } from "./group-form.js";
+import { NewGroup } from "./new-group.js";
 import { PersonLine } from "./person-line.js";
 
 export function PeopleScreen() {
@@ -18,40 +17,17 @@ export function PeopleScreen() {
   return (
     <Screen
       title={t("people.title")}
-      action={me.data && !me.data.isGuest ? <NewGroup /> : undefined}
+      action={
+        me.data && !me.data.isGuest ? (
+          <NewGroup trigger={t("people.newGroup")} className={softButton} />
+        ) : undefined
+      }
     >
       <Failure error={groups.error} />
       {groups.data?.length === 0 && <p className="text-muted">{t("people.empty")}</p>}
       <Groups groups={groups.data ?? []} />
       <Connections />
     </Screen>
-  );
-}
-
-function NewGroup() {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const create = useCreateGroup();
-
-  return (
-    <Sheet trigger={t("people.newGroup")} className={softButton} title={t("people.newGroup")}>
-      {() => (
-        <>
-          <GroupForm
-            initial={{ name: "", emoji: "" }}
-            submit={t("group.create")}
-            busy={create.isPending}
-            onSubmit={(values) =>
-              create.mutate(values, {
-                onSuccess: (group) =>
-                  void router.navigate({ to: "/groups/$groupId", params: { groupId: group.id } }),
-              })
-            }
-          />
-          <Failure error={create.error} />
-        </>
-      )}
-    </Sheet>
   );
 }
 
@@ -100,12 +76,14 @@ function Connections() {
 
 function Connection({ person }: { person: Person }) {
   return (
-    <li className={row}>
-      <PersonLine person={person}>
-        <span className="block text-small text-muted">
-          {person.groups.map((group) => group.name).join(" · ")}
-        </span>
-      </PersonLine>
+    <li>
+      <Link to="/people/$userId" params={{ userId: person.userId }} className={row}>
+        <PersonLine person={person}>
+          <span className="block text-small text-muted">
+            {person.groups.map((group) => group.name).join(" · ")}
+          </span>
+        </PersonLine>
+      </Link>
     </li>
   );
 }

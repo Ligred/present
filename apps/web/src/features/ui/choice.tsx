@@ -7,7 +7,7 @@ export function Choice<Value extends string>({
 }: {
   legend: string;
   name: string;
-  options: readonly { value: Value; label: string }[];
+  options: readonly { value: Value; label: string; hint?: string }[];
   value: Value;
   onChange: (value: Value) => void;
 }) {
@@ -17,11 +17,14 @@ export function Choice<Value extends string>({
       <div className="rounded-card bg-soft px-4">
         {options.map((option) => (
           <label key={option.value} className="flex min-h-12 items-center justify-between gap-3">
-            {option.label}
+            <span className="py-2">
+              {option.label}
+              {option.hint && <span className="block text-small text-muted">{option.hint}</span>}
+            </span>
             <input
               type="radio"
               name={name}
-              className="size-5 accent-ink"
+              className="size-5 shrink-0 accent-ink"
               checked={option.value === value}
               onChange={() => onChange(option.value)}
             />

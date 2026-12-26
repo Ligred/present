@@ -1,7 +1,8 @@
 import type { Invite } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCreateInvite, useGroupAction, useInvites } from "../../api/groups.js";
+import { useCreateInvite, useInvites } from "../../api/groups.js";
+import { useAction } from "../../api/change.js";
 import { Field, primaryButton } from "../auth/field.js";
 import { row } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
@@ -90,7 +91,7 @@ function ActiveInvites({ groupId }: { groupId: string }) {
 
 function ActiveInvite({ invite }: { invite: Invite }) {
   const { t, i18n } = useTranslation();
-  const revoke = useGroupAction();
+  const revoke = useAction();
   const until = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long" });
 
   return (

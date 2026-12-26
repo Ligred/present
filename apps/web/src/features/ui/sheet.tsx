@@ -20,19 +20,26 @@ export function Sheet({
   triggerLabel,
   className,
   title,
+  onClosed,
   children,
 }: {
   trigger: ReactNode;
   triggerLabel?: string;
   className: string;
   title: string;
+  /** For a sheet with several steps, to start from the first one next time. */
+  onClosed?: () => void;
   children: (close: () => void) => ReactNode;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const change = (next: boolean) => {
+    setOpen(next);
+    if (!next) onClosed?.();
+  };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => setOpen(next)}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogTrigger className={className} aria-label={triggerLabel}>
         {trigger}
       </DialogTrigger>
@@ -41,7 +48,7 @@ export function Sheet({
         <DialogTitle className="mb-4 text-heading font-extrabold tracking-tight">
           {title}
         </DialogTitle>
-        {children(() => setOpen(false))}
+        {children(() => change(false))}
         <DialogClose className={quietButton}>{t("common.close")}</DialogClose>
       </DialogContent>
     </Dialog>

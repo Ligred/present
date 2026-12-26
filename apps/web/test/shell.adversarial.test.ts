@@ -148,15 +148,12 @@ describe("every key the app asks for", () => {
     }
   });
 
-  it.each(["lists", "add", "gifting", "people"])(
-    "exists for the placeholder screen %s",
-    (section) => {
-      for (const key of [`${section}.title`, `${section}.empty`]) {
-        expect(ukStrings.has(key), `uk ${key}`).toBe(true);
-        expect(enStrings.has(key), `en ${key}`).toBe(true);
-      }
-    },
-  );
+  it.each(["lists", "gifting", "people"])("exists for the placeholder screen %s", (section) => {
+    for (const key of [`${section}.title`, `${section}.empty`]) {
+      expect(ukStrings.has(key), `uk ${key}`).toBe(true);
+      expect(enStrings.has(key), `en ${key}`).toBe(true);
+    }
+  });
 });
 
 describe("components", () => {

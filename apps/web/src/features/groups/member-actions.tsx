@@ -1,6 +1,6 @@
 import type { Group } from "@present/contracts";
 import { useTranslation } from "react-i18next";
-import { useGroupAction } from "../../api/groups.js";
+import { useAction } from "../../api/change.js";
 import { primaryButton } from "../auth/field.js";
 import { softButton } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
@@ -11,7 +11,7 @@ type Member = Group["members"][number];
 
 export function MemberActions({ group, member }: { group: Group; member: Member }) {
   const { t } = useTranslation();
-  const action = useGroupAction();
+  const action = useAction();
   const title = t("group.actions", { name: member.displayName });
   const path = `groups/${group.id}/members/${member.userId}`;
 
@@ -46,7 +46,7 @@ function OwnerActions({
   close: () => void;
 }) {
   const { t } = useTranslation();
-  const action = useGroupAction();
+  const action = useAction();
   const role = member.role === "admin" ? "member" : "admin";
 
   return (

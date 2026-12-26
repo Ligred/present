@@ -10,7 +10,7 @@ import { KeepAccess } from "../account/keep-access.js";
 import { Leaving } from "../account/leaving.js";
 import { Screen } from "../shell/screen.js";
 import { Account } from "./account.js";
-import { Choice } from "./choice.js";
+import { Choice } from "../ui/choice.js";
 import { Install } from "./install.js";
 
 const themeLabels = {

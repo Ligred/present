@@ -20,6 +20,11 @@ import { Icon } from "./features/shell/icons.js";
 import { NotFound } from "./features/shell/not-found.js";
 import { Screen } from "./features/shell/screen.js";
 import { Shell } from "./features/shell/shell.js";
+import { CreateScreen } from "./features/wishlists/create-screen.js";
+import { ListScreen } from "./features/wishlists/list-screen.js";
+import { ListsScreen } from "./features/wishlists/lists-screen.js";
+import { PersonLists } from "./features/wishlists/person-lists.js";
+import { SharedScreen } from "./features/wishlists/shared-screen.js";
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound });
 
@@ -52,8 +57,8 @@ const appRoute = createRoute({
   component: Shell,
 });
 
-// Empty screens until their features arrive (phases 2 to 5).
-function Placeholder({ section }: { section: "lists" | "add" | "gifting" }) {
+// Empty until its feature arrives (phase 4).
+function Placeholder({ section }: { section: "gifting" }) {
   const { t } = useTranslation();
   return (
     <Screen title={t(`${section}.title`)}>
@@ -88,10 +93,12 @@ const page = <Path extends string>(path: Path, component: () => React.ReactNode)
 
 const appRoutes = appRoute.addChildren([
   page("/", Home),
-  page("/lists", () => <Placeholder section="lists" />),
-  page("/new", () => <Placeholder section="add" />),
+  page("/lists", ListsScreen),
+  page("/lists/$listId", ListScreen),
+  page("/new", CreateScreen),
   page("/gifting", () => <Placeholder section="gifting" />),
   page("/people", PeopleScreen),
+  page("/people/$userId", PersonLists),
   page("/groups/$groupId", GroupScreen),
   page("/profile", ProfileScreen),
   // any other address stays inside the shell, so it keeps the tab bar and the offline state
@@ -104,7 +111,14 @@ const inviteRoute = createRoute({
   component: InviteScreen,
 });
 
-const routeTree = rootRoute.addChildren([welcomeRoute, inviteRoute, appRoutes]);
+// open to everyone too: a share link is read signed out
+const sharedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/shared",
+  component: SharedScreen,
+});
+
+const routeTree = rootRoute.addChildren([welcomeRoute, inviteRoute, sharedRoute, appRoutes]);
 
 export const router = createRouter({ routeTree });
 
