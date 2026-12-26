@@ -95,7 +95,7 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   // the organizer is told whose money they hold before leaving
   await button(first, "Дії зі збором").click();
   await button(first, "Вийти зі збору").click();
-  await expect(first.getByRole("alertdialog")).toContainText("У тебе є гроші учасників.");
+  await expect(first.getByRole("alertdialog")).toContainText("У ньому позначено отримані гроші.");
   await expectNoViolations(first);
   await picture(first, "pool-leave-with-money");
   await confirmWith(first, "Залишити");
@@ -110,6 +110,7 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await expect(first.getByText("Подарунок куплено.")).toBeVisible();
 
   await second.getByRole("link", { name: "Деталі збору" }).click();
+  await expect(heading(second, "Камера")).toBeVisible();
   await second.reload();
   await expect(second.getByText("Подарунок куплено.")).toBeVisible();
   await expect(button(second, "Змінити мій внесок")).toHaveCount(0);
@@ -280,4 +281,29 @@ test("a part of the wish goes while a pool is being started: it is said, and wha
   await button(first, "Подарую це").click();
   await expect(dialog(first)).toContainText("Ти це даруєш.");
   await expect(dialog(first).getByRole("alert")).toHaveCount(0);
+});
+
+test("a pledge under the wish to a pool that has just been bought is refused aloud", async ({
+  page,
+  browser,
+}) => {
+  const { first, second } = await party(page, browser);
+  await addWish(page, "Камера");
+  await openList(first);
+  await button(first, /Камера/).click();
+  await button(first, "Скинутися разом").click();
+  await first.getByLabel("Скільки треба").fill("300");
+  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await button(first, "Почати збір").click();
+  await expect(heading(first, "Камера")).toBeVisible();
+
+  await openList(second);
+  await button(second, /Камера/).click();
+  // all that is missing, when that is less than the usual sum
+  await expect(second.getByLabel("Сума, ₴")).toHaveValue("300");
+  await button(first, "Позначити купленим").click();
+  await expect(first.getByText("Подарунок куплено.")).toBeVisible();
+  await button(second, sum("^Додати 300 ₴")).click();
+  await expect(dialog(second).getByRole("alert")).toHaveText("Збір уже завершено або скасовано.");
+  await expect(dialog(second)).toContainText("Подарунок куплено.");
 });

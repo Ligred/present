@@ -11,7 +11,7 @@ import { Sheet } from "../ui/sheet.js";
 import { typedPrice } from "../wishlists/money.js";
 import { Step } from "../wishlists/step.js";
 import { AmountField, useAmount } from "./amount-field.js";
-import { hintFor, PoolPeople, usePoolCandidates } from "./pool-people.js";
+import { hintFor, PoolPeople, shownAmong, usePoolCandidates } from "./pool-people.js";
 
 type StepName = "menu" | "target" | "invite";
 
@@ -95,9 +95,7 @@ function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
   });
   const inIt = new Set(pool.members.filter((member) => !member.left).map(({ userId }) => userId));
   const candidates = all.within(groupId)?.filter((person) => !inIt.has(person.userId));
-  const people = (candidates ?? [])
-    .map((person) => person.userId)
-    .filter((id) => chosen.includes(id));
+  const people = shownAmong(chosen, candidates);
 
   return (
     <form

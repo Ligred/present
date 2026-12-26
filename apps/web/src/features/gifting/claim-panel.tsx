@@ -6,7 +6,7 @@ import { useClaim } from "../../api/gifts.js";
 import { usePledge, useStartPool } from "../../api/pools.js";
 import { quietButton } from "../auth/field.js";
 import { StartPoolForm, usePoolRecipient } from "../pools/start-pool.js";
-import { TogetherPanel } from "../pools/together-panel.js";
+import { canPledge, TogetherPanel } from "../pools/together-panel.js";
 import { Failure } from "../ui/failure.js";
 import { Step } from "../wishlists/step.js";
 import { MyClaim, TakeForm } from "./giving.js";
@@ -28,19 +28,16 @@ export function ClaimPanel({
   const state = stateOf(item, claim !== null);
   // a pool takes the whole wish, so nobody may have taken a part of it
   const asking = useAsking(owner, state === "free" && left === item.quantity, onGone);
-  const pledged = item.pool?.mine?.myPledgeMinor != null;
-  const panel = useFocusOnChange(asking.open ? "asking" : pledged ? "pledged" : state);
+  const pledging = item.pool?.mine ? canPledge(item.pool.mine) : false;
+  const panel = useFocusOnChange(asking.open ? "asking" : pledging ? "pledging" : state);
   // a form that is still open says itself what went wrong
-  const unsaid = [
-    change,
-    !asking.open && asking.start,
-    (pledged || state !== "together") && pledge,
-  ].filter((each) => each !== false);
+  const unsaid = [change, !asking.open && asking.start, !pledging && pledge];
+  const error = lastError(...unsaid.filter((each) => each !== false));
 
   return (
     <>
       {/* above the state: when someone else was faster, the state below changes with it */}
-      <Failure error={lastError(...unsaid)} />
+      <Failure error={error} gone={error === pledge.error ? "pool.gone" : undefined} />
       <div ref={panel} tabIndex={-1} className="outline-none">
         {item.pool && <TogetherPanel pool={item.pool} save={pledge} />}
         {(state === "free" || state === "mine") && <Others item={item} />}
@@ -87,7 +84,12 @@ function useAsking(owner: PersonCard, whole: boolean, onGone: (gone: boolean) =>
   const recipient = whole ? known : undefined;
   const [asked, setAsked] = useState(false);
   if (asked && !recipient) setAsked(false);
-  return { start, recipient, open: asked && recipient !== undefined, setAsked };
+  const ask = (next: boolean) => {
+    // what went wrong with a form that they left is not said over what they do now
+    start.reset();
+    setAsked(next);
+  };
+  return { start, recipient, open: asked && recipient !== undefined, ask };
 }
 
 /** The other way to give a wish that nobody has taken: with others. */
@@ -96,13 +98,13 @@ function Together({
   start,
   recipient,
   open,
-  setAsked,
+  ask,
 }: { item: ReaderItem } & ReturnType<typeof useAsking>) {
   const { t } = useTranslation();
   if (!recipient) return null;
   if (!open) {
     return (
-      <button type="button" className={quietButton} onClick={() => setAsked(true)}>
+      <button type="button" className={quietButton} onClick={() => ask(true)}>
         {t("pool.together")}
       </button>
     );
@@ -112,7 +114,7 @@ function Together({
     <Step>
       <h3 className="mb-3 text-title font-extrabold">{t("pool.together")}</h3>
       <StartPoolForm recipient={recipient} wish={item} start={start} />
-      <button type="button" className={quietButton} onClick={() => setAsked(false)}>
+      <button type="button" className={quietButton} onClick={() => ask(false)}>
         {t("common.back")}
       </button>
     </Step>

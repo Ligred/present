@@ -6,6 +6,10 @@ import { linkButton } from "../ui/buttons.js";
 import { PledgeForm } from "./pledge-form.js";
 import { PoolProgress } from "./pool-progress.js";
 
+/** The first amount is typed right under the wish. */
+export const canPledge = ({ status, myPledgeMinor }: PoolSummary) =>
+  status === "open" && myPledgeMinor === null;
+
 /** Under a wish that people buy together: the pool for who is in it, or only that it exists. */
 export function TogetherPanel({
   pool,
@@ -23,7 +27,7 @@ export function TogetherPanel({
   return (
     <>
       <PoolProgress pool={mine} />
-      {mine.status === "open" && mine.myPledgeMinor === null ? (
+      {canPledge(mine) ? (
         <PledgeForm pool={mine} pledgeMinor={null} save={save} />
       ) : (
         <p className="mb-3 font-bold text-ok-text">{t(wordsFor(mine))}</p>

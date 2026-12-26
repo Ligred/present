@@ -11,7 +11,7 @@ import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
 import { typedPrice } from "../wishlists/money.js";
 import { AmountField, useAmount } from "./amount-field.js";
-import { hintFor, PoolPeople, usePoolCandidates } from "./pool-people.js";
+import { hintFor, PoolPeople, shownAmong, usePoolCandidates } from "./pool-people.js";
 
 type Wish = Pick<Item, "id" | "price" | "quantity">;
 
@@ -43,16 +43,15 @@ function StartFreePool({ recipient }: { recipient: PersonCard }) {
 function useChoice(recipientId: string, itemId: string | undefined) {
   const groups = usePoolRecipient(recipientId)?.groups ?? [];
   const { within, error, retry } = usePoolCandidates({ recipientId, itemId });
+  const hasSomeone = ({ id }: { id: string }) => within(id)?.length;
   const [group, setGroup] = useState<string>();
-  // the first group that has someone to ask
-  const usual = groups.find((each) => within(each.id)?.length)?.id;
-  const groupId = (group ?? (within(null) ? usual : groups[0]?.id)) || null;
+  // the first group that has someone to ask. Settled once it is known, so reading people again
+  // does not change it under their hands
+  if (group === undefined && within(null)) setGroup(groups.find(hasSomeone)?.id ?? "");
+  const groupId = (group ?? groups[0]?.id) || null;
   const candidates = within(groupId);
   const [ticked, onChange] = useState<string[]>([]);
-  // only who is on the screen is asked: another group shows other people
-  const chosen = (candidates ?? [])
-    .map((person) => person.userId)
-    .filter((id) => ticked.includes(id));
+  const chosen = shownAmong(ticked, candidates);
   return { groups, groupId, setGroup, choice: { candidates, error, retry, chosen, onChange } };
 }
 

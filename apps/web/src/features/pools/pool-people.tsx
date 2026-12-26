@@ -43,6 +43,10 @@ export function usePoolCandidates({ recipientId, itemId }: PoolSubject) {
   };
 }
 
+/** Only who is on the screen is asked: another group shows other people. */
+export const shownAmong = (ticked: string[], candidates: PersonCandidate[] = []) =>
+  candidates.map((person) => person.userId).filter((id) => ticked.includes(id));
+
 /** Why someone may be missing from the choice. */
 export function hintFor(isWish: boolean, groupId: string | null) {
   if (isWish) return groupId ? "pool.onlyGroupReaders" : "pool.onlyReaders";

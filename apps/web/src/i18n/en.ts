@@ -332,6 +332,7 @@ export const en: Translation = {
     countedOwn: "Your pledge is counted.",
     receivedHint: "Your money is already handed over, so the amount cannot be changed now.",
     details: "Pool details",
+    gone: "This pool is no longer open to you.",
     others: "People are buying this together. It cannot be taken separately.",
     badge: "Being bought together",
     organizing: "you organize it",
@@ -364,7 +365,7 @@ export const en: Translation = {
     removeQuestion:
       "Remove from the pool? {{name}} will not see it any more, and their pledge will not count.",
     removeWithMoney:
-      "Remove from the pool? {{name}} will not see it any more, and their pledge will not count. You have their money, so give it back.",
+      "Remove from the pool? {{name}} will not see it any more, and their pledge will not count. This money is marked as received, so it has to go back.",
     actions: "Pool actions",
     changeTarget: "Change the amount",
     inviteMore: "Invite more people",
@@ -374,7 +375,7 @@ export const en: Translation = {
       "Cancel the pool? People in it will see that it is cancelled. This cannot be undone.",
     cancelWish:
       "Cancel the pool? People in it will see that it is cancelled, and the wish becomes free again. This cannot be undone.",
-    giveBack: "Give the money you received back to people.",
+    giveBack: "Money marked as received has to go back.",
     leave: "Leave the pool",
     out: "Leave",
     leaveQuestion:
@@ -382,7 +383,7 @@ export const en: Translation = {
     leaveOrganizer:
       "Leave the pool? Whoever has been in it longest becomes the organizer. If there is nobody to take over, the pool is cancelled.",
     leaveWithMoney:
-      "Leave the pool? You have money from people in it. Write down whose it is and give it to the new organizer: after leaving you will not see the pool. If there is nobody to take over, the pool is cancelled and the money has to go back.",
+      "Leave the pool? Some money in it is marked as received. Write down whose it is and give it to the new organizer: whoever has been in the pool longest. After leaving you will not see it. If there is nobody to take over, it is cancelled and the money has to go back.",
   },
   gifting: {
     tabs: { mine: "Mine", together: "Together" },
