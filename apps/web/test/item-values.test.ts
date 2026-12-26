@@ -3,6 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   emptyItem,
   fillIn,
+  isSame,
+  nothingSaid,
   nothingFilled,
   shopName,
   toForm,
@@ -91,5 +93,22 @@ describe("filling in from a link (US7)", () => {
       title: "Чашка",
       currency: "EUR",
     });
+  });
+
+  it("takes back what it said when the next link cannot be read", () => {
+    const first = fillIn(emptyItem, nothingFilled, page);
+    const edited = { ...first.form, title: "Моя чашка", url: "https://other.example.test/" };
+    expect(fillIn(edited, first.said, nothingSaid).form).toMatchObject({
+      title: "Моя чашка",
+      imageUrl: "",
+      price: "",
+    });
+  });
+
+  it("can tell that a page brought nothing new", () => {
+    const { form, said } = fillIn(emptyItem, nothingFilled, page);
+    expect(isSame(form, emptyItem)).toBe(false);
+    expect(isSame(fillIn(form, said, page).form, form)).toBe(true);
+    expect(isSame(fillIn(form, nothingFilled, nothingSaid).form, form)).toBe(true);
   });
 });

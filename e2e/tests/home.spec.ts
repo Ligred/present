@@ -87,7 +87,15 @@ test("home in no group says how to start", async ({ page }) => {
   await expectNoViolations(page);
   await picture(page, "home-empty");
   await button(page, "Створити групу").click();
-  await expect(dialog(page).getByLabel("Назва")).toBeVisible();
+  await page.getByLabel("Назва").fill("Сім’я");
+  await page.getByLabel("Значок").fill("🏠");
+  await dialog(page).getByRole("button", { name: "Створити групу" }).click();
+  await expect(heading(page, "🏠 Сім’я")).toBeVisible();
+
+  // still alone, so the next step is here too
+  await page.goto("/");
+  await button(page, "Запросити").click();
+  await expect(button(page, "Створити посилання")).toBeVisible();
 });
 
 test("a guest’s home has their group and no way to make another", async ({ page, browser }) => {

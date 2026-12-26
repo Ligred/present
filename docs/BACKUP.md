@@ -20,9 +20,9 @@ After [SETUP.md](SETUP.md) and the first deploy to production, because there mus
    - `BACKUP_PUBLIC_KEY`: the text of `backup-public.pem`.
    - `BACKUP_STORAGE_URL`: `https://<other project>.supabase.co/storage/v1/object/backups`.
 4. Add the **secret** `BACKUP_STORAGE_KEY`, the secret key of the other project, to the `production` environment. `MIGRATION_DATABASE_URL` is there already, from SETUP.md. The environment must not ask for a reviewer, or every night's backup waits for one.
-5. Run **Backup** and **Health** once by hand in the Actions tab. Then prove that the stored file opens with your real key: download it from the bucket and run the command below. It lists the tables and changes nothing.
+5. Run **Backup** and **Health** once by hand in the Actions tab. Then prove that the stored file opens with your real key: download it from the bucket and run the command below. It lists the tables and changes nothing. The number in the name is today's day of the week in UTC, where 1 is Monday.
    ```sh
-   openssl cms -decrypt -binary -inform DER -in day-1.dump.cms -inkey backup-private.pem | docker run --rm -i postgres:17 pg_restore --list
+   openssl cms -decrypt -binary -inform DER -in day-N.dump.cms -inkey backup-private.pem | docker run --rm -i postgres:17 pg_restore --list
    ```
 
 ## Prove that it restores

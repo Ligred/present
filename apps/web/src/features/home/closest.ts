@@ -1,8 +1,8 @@
 import type { Person } from "@present/contracts";
 import { nextBirthday } from "../groups/birthday.js";
 
-/** From how many days ahead a birthday leads the home screen: time enough to find a gift. */
-const soonDays = 60;
+/** How many days ahead something is soon: time enough to find a gift. */
+export const soonDays = 60;
 
 const daysTo = ({ birthday }: Person, now: Date) =>
   birthday ? nextBirthday(birthday, now).days : Infinity;

@@ -12,6 +12,7 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useChange } from "./change.js";
 import { api } from "./client.js";
+import { untilAwake } from "./query-client.js";
 
 export const useMyLists = () =>
   useQuery({
@@ -43,6 +44,7 @@ export const useShared = (token: string, session: boolean | undefined) =>
     queryFn: async () => sharedWishlistSchema.parse(await api("POST", "shared", { token })),
     enabled: token !== "" && session !== undefined,
     retry: false,
+    refetchInterval: untilAwake,
   });
 
 export const useShareToken = (listId: string) =>

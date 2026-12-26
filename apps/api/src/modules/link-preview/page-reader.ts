@@ -97,6 +97,8 @@ export class PageReader {
       })
       .on("response", resolve)
       .on("error", reject)
+      // a server that answers with another protocol ends in neither of the two
+      .on("close", () => reject(new Error("closed without an answer")))
       .end();
     return promise;
   }

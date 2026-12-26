@@ -1,8 +1,19 @@
 import { useState } from "react";
 import { Icon } from "../shell/icons.js";
 
-/** A picture from someone else's site, or the same placeholder when there is none or it fails. */
-export function Photo({ url, className }: { url: string | null; className: string }) {
+/**
+ * A picture from someone else's site. When there is none or it fails, the name of the thing if
+ * the screen shows it nowhere else, or the same placeholder.
+ */
+export function Photo({
+  url,
+  className,
+  name,
+}: {
+  url: string | null;
+  className: string;
+  name?: string | undefined;
+}) {
   const [broken, setBroken] = useState<string>();
 
   return (
@@ -19,8 +30,21 @@ export function Photo({ url, className }: { url: string | null; className: strin
           onError={() => setBroken(url)}
         />
       ) : (
-        <Icon name="gifting" />
+        <NoPhoto name={name} />
       )}
     </span>
   );
 }
+
+/** Who cannot see gets the name from the text around it. */
+const NoPhoto = ({ name }: { name: string | undefined }) =>
+  name ? (
+    <span
+      aria-hidden="true"
+      className="line-clamp-4 px-2 text-center text-caption font-bold break-words text-ink"
+    >
+      {name}
+    </span>
+  ) : (
+    <Icon name="gifting" />
+  );

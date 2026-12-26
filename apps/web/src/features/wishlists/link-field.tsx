@@ -1,11 +1,19 @@
-import { useRef } from "react";
+import type { LinkPreview } from "@present/contracts";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/client.js";
 import { useMe } from "../../api/me.js";
 import { usePreviewLink } from "../../api/wishlists.js";
 import { Field } from "../auth/field.js";
 import { softButton } from "../ui/buttons.js";
-import { fillIn, nothingFilled, webAddress, type ItemForm } from "./item-values.js";
+import {
+  fillIn,
+  isSame,
+  nothingFilled,
+  nothingSaid,
+  webAddress,
+  type ItemForm,
+} from "./item-values.js";
 
 /**
  * The link to a product, which can fill in the rest: at once when it is pasted, or when asked.
@@ -80,25 +88,38 @@ function useFilling(
   // the answer comes later, to the form as it is by then
   const latest = useRef(form);
   latest.current = form;
-  const before = useRef(nothingFilled);
+  const before = useRef({ said: nothingFilled, address: "" });
+  const [isNew, setIsNew] = useState(false);
 
+  const take = (address: string, answer: LinkPreview) => {
+    const { form: filled, said } = fillIn(latest.current, before.current.said, answer);
+    before.current = { said, address };
+    setIsNew(!isSame(filled, latest.current));
+    onChange(() => filled);
+    onFilled(filled);
+  };
   const read = (typed: string, address: string) =>
     page.mutate(address, {
       onSuccess: (answer) => {
         // another link was typed meanwhile, and this is not what it leads to
         if (latest.current.url !== typed) return page.reset();
-        const { form: filled, said } = fillIn(latest.current, before.current, answer);
-        before.current = said;
-        onChange(() => filled);
-        onFilled(filled);
+        take(address, answer);
+      },
+      onError: () => {
+        // what the page before this one said is not about the new link
+        const isOther = before.current.address !== address;
+        if (latest.current.url === typed && isOther) take(address, nothingSaid);
       },
     });
-  return { read, reading: page.isPending, status: statusOf(page) };
+  return { read, reading: page.isPending, status: statusOf(page, isNew) };
 }
 
-function statusOf({ isPending, isSuccess, error }: ReturnType<typeof usePreviewLink>) {
+function statusOf(
+  { isPending, isSuccess, error }: ReturnType<typeof usePreviewLink>,
+  isNew: boolean,
+) {
   if (isPending) return "item.fromLink.reading" as const;
-  if (isSuccess) return "item.fromLink.done" as const;
+  if (isSuccess) return isNew ? ("item.fromLink.done" as const) : ("item.fromLink.same" as const);
   if (error instanceof ApiError && error.status === 429) return "errors.tooMany" as const;
   return error ? ("item.fromLink.failed" as const) : undefined;
 }

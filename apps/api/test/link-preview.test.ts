@@ -287,6 +287,15 @@ describe("what a page says about a product (US7.1)", () => {
     };
     expect(facts(page + data(product))).toEqual(expected);
     expect(facts(page + data({ "@graph": [{ "@type": "WebSite" }, product] }))).toEqual(expected);
+    // a price of something else on the page would be a wrong one
+    const lamp = { "@type": "Product", name: "Лампа" };
+    expect(facts(data({ "@graph": [lamp, product] }))).toEqual({
+      title: "Лампа",
+      imageUrl: null,
+      price: null,
+    });
+    const quoted = { ...lamp, name: "Навушники &quot;Sony&quot; &amp; кейс <M> &nope;" };
+    expect(facts(data(quoted))).toMatchObject({ title: 'Навушники "Sony" & кейс <M> &nope;' });
     expect(facts(page + data([product]))).toEqual(expected);
   });
 

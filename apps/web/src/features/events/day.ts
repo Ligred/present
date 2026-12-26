@@ -9,6 +9,9 @@ export function localDay(now = new Date()): string {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
+export const daysUntil = (day: string): number =>
+  Math.round((asDate(day).getTime() - asDate(localDay()).getTime()) / 86_400_000);
+
 const format = (options: Intl.DateTimeFormatOptions) => (day: string, language: string) =>
   new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" }).format(asDate(day));
 

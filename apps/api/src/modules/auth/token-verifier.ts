@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { createRemoteJWKSet, errors, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { z } from "zod";
 import { asleep } from "../../http.js";
@@ -46,6 +46,8 @@ const isAboutKeys = ({ code }: errors.JOSEError) =>
 
 @Injectable()
 export class TokenVerifier {
+  private readonly logger = new Logger(TokenVerifier.name);
+
   constructor(@Inject(TOKEN_KEYS) private readonly keys: JWTVerifyGetKey) {}
 
   /** Returns null for any token that must not be trusted. */
@@ -70,7 +72,10 @@ export class TokenVerifier {
       };
     } catch (error) {
       if (!(error instanceof errors.JOSEError)) throw error;
-      if (isAboutKeys(error)) throw asleep();
+      if (isAboutKeys(error)) {
+        this.logger.error(`the sign-in server gave no keys: ${error.code}`);
+        throw asleep();
+      }
       return null;
     }
   }

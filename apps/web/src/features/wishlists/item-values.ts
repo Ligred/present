@@ -64,6 +64,9 @@ export function webAddress(text: string): string | null {
 type Filled = Pick<ItemForm, "title" | "imageUrl" | "price" | "currency">;
 export const nothingFilled: Filled = { title: "", imageUrl: "", price: "", currency: "" };
 
+/** A page that could not be read. */
+export const nothingSaid: LinkPreview = { title: null, imageUrl: null, price: null };
+
 const toFilled = ({ title, imageUrl, price }: LinkPreview): Filled => ({
   title: title ?? "",
   imageUrl: imageUrl ?? "",
@@ -88,6 +91,10 @@ export function fillIn(form: ItemForm, before: Filled, page: LinkPreview) {
   };
   return { form: filled, said };
 }
+
+/** Whether a page changed anything that a person can see. */
+export const isSame = (one: ItemForm, other: ItemForm): boolean =>
+  one.title === other.title && one.imageUrl === other.imageUrl && one.price === other.price;
 
 /** The item to send, or the fields that cannot be sent as they are. */
 export function toItem(form: ItemForm): { item: CreateItem } | { faults: FaultyField[] } {

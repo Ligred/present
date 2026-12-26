@@ -3,13 +3,16 @@ import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { isRefusal } from "../../api/client.js";
 import { useEvents } from "../../api/events.js";
 import { useGifts } from "../../api/gifts.js";
 import { useGroups, usePeople } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { usePools } from "../../api/pools.js";
 import { GuestNotice } from "../account/guest-notice.js";
+import { daysUntil } from "../events/day.js";
 import { NextEvents, nextEvents } from "../events/events-screen.js";
+import { InviteSheet } from "../groups/invite-sheet.js";
 import { NewGroup } from "../groups/new-group.js";
 import { PersonLine } from "../groups/person-line.js";
 import { Screen } from "../shell/screen.js";
@@ -20,7 +23,7 @@ import { Loading } from "../ui/loading.js";
 import { Section } from "../ui/section.js";
 import { EmptyList } from "../wishlists/empty-list.js";
 import { NewItem } from "../wishlists/new-item.js";
-import { closest } from "./closest.js";
+import { closest, soonDays } from "./closest.js";
 import { Giving } from "./giving.js";
 import { NextBirthday } from "./next-birthday.js";
 
@@ -40,13 +43,14 @@ export function HomeScreen() {
   const all = Object.values(reads);
   // all at once, so nothing moves under a finger while the rest arrives
   if (all.some((read) => read.isPending)) return <Loading />;
-  const failed = all.filter((read) => read.error);
+  // a guest whose group is gone may read nothing but themselves, which is no failure
+  const failed = all.filter((read) => read.error && !isRefusal(read.error));
 
   return (
     <Home
       me={reads.me.data}
-      groups={reads.groups.data}
-      people={reads.people.data ?? []}
+      groups={isRefusal(reads.groups.error) ? [] : reads.groups.data}
+      people={isRefusal(reads.people.error) ? [] : reads.people.data}
       ahead={nextEvents(reads.events.data ?? [])}
       giving={<Giving gifts={reads.gifts.data ?? []} pools={reads.pools.data ?? []} />}
       failure={
@@ -70,24 +74,24 @@ function Home({
   me: Me | undefined;
   /** Unknown when they could not be read, which is not the same as none. */
   groups: GroupSummary[] | undefined;
-  people: Person[];
+  people: Person[] | undefined;
   ahead: EventSummary[];
   giving: ReactNode;
   failure: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { next, others } = closest(people);
+  const { next, others } = closest(people ?? []);
   const isAlone = groups?.length === 0;
 
   return (
     <Screen
-      title={titleFor(t, !!next || ahead.length > 0, me)}
+      title={titleFor(t, !!next || ahead.some(isSoon), me)}
       action={me && <ProfileLink me={me} />}
     >
       <GuestNotice />
       {failure}
       {next && <NextBirthday person={next} />}
-      {isAlone && <Start />}
+      <Start me={me} groups={groups} people={people} />
       {giving}
       {/* nobody to plan anything with, so there is no need to say that nothing is planned */}
       {(!isAlone || ahead.length > 0) && <NextEvents events={ahead} />}
@@ -96,6 +100,9 @@ function Home({
     </Screen>
   );
 }
+
+const isSoon = ({ state, date }: EventSummary) =>
+  state !== "cancelled" && daysUntil(date) <= soonDays;
 
 function titleFor(t: TFunction, isBusy: boolean, me: Me | undefined) {
   if (isBusy) return t("home.soon");
@@ -112,13 +119,30 @@ function ProfileLink({ me }: { me: Me }) {
   );
 }
 
-/** For someone who is in no group yet: nobody sees their wishes, and they see nobody's. */
-function Start() {
+/** For someone who has nobody here yet: nobody sees their wishes, and they see nobody's. */
+function Start({
+  me,
+  groups,
+  people,
+}: {
+  me: Me | undefined;
+  groups: GroupSummary[] | undefined;
+  people: Person[] | undefined;
+}) {
   const { t } = useTranslation();
+  if (!me || !groups || people?.length !== 0) return null;
+  const [group] = groups;
+  if (me.isGuest) {
+    return group ? null : <EmptyList title={t("home.noGroup")} body={t("home.noGroupHint")} />;
+  }
 
   return (
-    <EmptyList title={t("home.start")} body={t("home.startHint")}>
-      <NewGroup trigger={t("group.create")} className={linkButton} />
+    <EmptyList title={t("home.start")} body={t(group ? "home.inviteHint" : "home.startHint")}>
+      {group ? (
+        <InviteSheet groupId={group.id} />
+      ) : (
+        <NewGroup trigger={t("group.create")} className={linkButton} />
+      )}
       <NewItem trigger={t("item.addTo")} className={softButton} />
     </EmptyList>
   );

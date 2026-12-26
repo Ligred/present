@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { homeTitle } from "./home-title.js";
-import { button, expectNoViolations, heading, picture, signUp } from "./people.js";
+import { button, dialog, expectNoViolations, heading, picture, signUp, visitor } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 test.describe.configure({ timeout: 90_000 });
@@ -63,6 +63,36 @@ test("what was being typed is still there afterwards", async ({ page }) => {
   await wake();
   await expect(waking(page)).toHaveCount(0);
   await expect(page.getByLabel("Ім’я")).toHaveValue("Оля Коваль");
+});
+
+test("an invite opens by itself once the server is awake", async ({ page, browser }) => {
+  await page.goto("/");
+  await signUp(page, "Оля");
+  await button(page, "Створити групу").click();
+  await page.getByLabel("Назва").fill("Сім’я");
+  await page.getByLabel("Значок").fill("🏠");
+  await dialog(page).getByRole("button", { name: "Створити групу" }).click();
+  await expect(heading(page, "🏠 Сім’я")).toBeVisible();
+
+  // a group's settings are kept as they were being changed
+  await button(page, "Налаштування групи").click();
+  await page.getByLabel("Назва").fill("Родина");
+  const wakeOwner = await sleep(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect(waking(page)).toBeVisible();
+  await wakeOwner();
+  await expect(waking(page)).toHaveCount(0);
+  await expect(page.getByLabel("Назва")).toHaveValue("Родина");
+  await button(page, "Закрити").click();
+
+  await button(page, "Запросити").click();
+  await button(page, "Створити посилання").click();
+  const guest = await visitor(browser);
+  const wake = await sleep(guest);
+  await guest.goto(await page.getByLabel("Посилання").inputValue());
+  await expect(guest.getByRole("alert")).toContainText("Сервер прокидається.");
+  await wake();
+  await expect(guest.getByText(/Сім’я/)).toBeVisible();
 });
 
 test("signing in says so too, and works once it is awake", async ({ page }) => {

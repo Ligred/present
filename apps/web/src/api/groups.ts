@@ -7,10 +7,12 @@ import {
   personSchema,
   type AcceptInvite,
   type CreateGroup,
+  type GroupSummary,
 } from "@present/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useChange } from "./change.js";
 import { api } from "./client.js";
+import { untilAwake } from "./query-client.js";
 
 export const useGroups = () =>
   useQuery({
@@ -43,13 +45,15 @@ export const useInvitePreview = (token: string) =>
     queryFn: async () => invitePreviewSchema.parse(await api("POST", "invites/preview", { token })),
     enabled: token !== "",
     retry: false,
+    refetchInterval: untilAwake,
     // the server limits these calls per address, so one visit asks once
     staleTime: Infinity,
   });
 
-export const useCreateGroup = () =>
-  useChange(async (values: CreateGroup) =>
-    groupSummarySchema.parse(await api("POST", "groups", values)),
+export const useCreateGroup = (leave: (group: GroupSummary) => void) =>
+  useChange(
+    async (values: CreateGroup) => groupSummarySchema.parse(await api("POST", "groups", values)),
+    (_values, group) => leave(group),
   );
 
 export const useAcceptInvite = () =>

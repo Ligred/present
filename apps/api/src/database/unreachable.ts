@@ -12,21 +12,31 @@ const codes = new Set([
   "ENOTFOUND",
   "EPIPE",
   "ETIMEDOUT",
+  // the same from `fetch`, which asks the sign-in server
+  "UND_ERR_BODY_TIMEOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_SOCKET",
   // the server is starting or stopping
   "57P01",
   "57P02",
   "57P03",
 ]);
 
-/** Whether a query failed because there is no database to ask, not because of the query. */
-export function isUnreachable(error: unknown): boolean {
+/**
+ * Why a request failed when there was no server to ask, and not because of what was asked. Only
+ * a code: the message can carry the connection string.
+ */
+export function whyUnreachable(error: unknown): string | undefined {
   for (let each = error; each instanceof Error; each = each.cause) {
     const { code } = each as { code?: unknown };
     if (typeof code !== "string") continue;
     // class 08 is about connections
-    if (codes.has(code) || /^08...$/.test(code)) return true;
-    // what the pooler of a paused project answers
-    if (code === "XX000" && /tenant/i.test(each.message)) return true;
+    if (codes.has(code) || /^08...$/.test(code)) return code;
+    // what the pooler answers for a paused project, and for one that does not exist
+    if (code === "XX000" && /tenant/i.test(each.message)) return "no such project, or paused";
   }
-  return false;
+  return undefined;
 }
+
+export const isUnreachable = (error: unknown): boolean => whyUnreachable(error) !== undefined;

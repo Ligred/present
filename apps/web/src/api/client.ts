@@ -14,6 +14,10 @@ export class ApiError extends Error {
 export const isAsleep = (error: unknown): boolean =>
   error instanceof ApiError && [502, 503, 504].includes(error.status);
 
+/** The server understood and said no; asking again gets the same answer. */
+export const isRefusal = (error: unknown): boolean =>
+  error instanceof ApiError && error.status < 500;
+
 async function headers(body: unknown): Promise<HeadersInit> {
   const session = await readSession();
   if (session === "asleep") throw new ApiError(503, "DATABASE_UNAVAILABLE");

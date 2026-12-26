@@ -171,6 +171,7 @@ export const en: Translation = {
       action: "Fill in from the link",
       reading: "Reading the shop’s page…",
       done: "Filled in from the link. Check it before you save.",
+      same: "Everything was filled in already, so nothing changed.",
       failed: "The page could not be read. Fill it in by hand.",
       account: "Filling in from a link needs an account.",
     },
@@ -285,6 +286,10 @@ export const en: Translation = {
     allPeople: "All people",
     start: "Start with your people",
     startHint: "Make a group and invite your family, then add your first wish.",
+    inviteHint:
+      "So far it is only you here. Invite your people to the group and add your first wish.",
+    noGroup: "You are in no group now",
+    noGroupHint: "Ask your people for a new invite to see their wishes.",
   },
   lists: {
     title: "Lists",

@@ -132,16 +132,23 @@ async function everyScreen(page) {
   ];
 }
 
-const settled = async (page) => {
+/** A screen as it is meant to be: an error would have no faults either, and is quick to show. */
+async function settled(page, path) {
   await page.locator("h1").first().waitFor();
   await page.waitForLoadState("networkidle");
-};
+  const wrong = page.getByRole("alert").or(page.getByRole("heading", { name: "Прокидаємось" }));
+  const missing = page.getByRole("heading", { name: "Нічого немає" });
+  const isWrong = (await wrong.count()) + (path === "/nowhere" ? 0 : await missing.count()) > 0;
+  if (isWrong) throw new Error(`${path} did not show what it is for`);
+  // what Home is measured with
+  if (path === "/") await page.getByRole("region", { name: "Ти даруєш" }).waitFor();
+}
 
 /** The faults axe finds on one screen, in words. */
 async function faultsOf(page, path, theme) {
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
   await page.goto(`${site}${path}`);
-  await settled(page);
+  await settled(page, path);
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations.map(
     ({ id, nodes }) => `${path} (${theme}): ${id} on ${String(nodes[0].target)}`,

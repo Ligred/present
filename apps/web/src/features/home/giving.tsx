@@ -12,18 +12,22 @@ import { Photo } from "../wishlists/photo.js";
 const shown = 6;
 const card = "block w-full min-w-0 text-left";
 
+const isBought = (gift: Gift) => gift.claim.status === "bought";
+
 /** What the person is giving, alone and with others: what still has to be bought comes first. */
 export function Giving({ gifts, pools }: { gifts: Gift[]; pools: PoolSummary[] }) {
   const { t } = useTranslation();
   const [gone, setGone] = useState(false);
   const own = gifts.filter((gift) => !isGiven(gift));
   const open = pools.filter((pool) => pool.status === "open");
+  // one that is bought here stays in its place until the next visit, with its sheet open
+  const [before] = useState(() => new Set(own.filter(isBought).map((gift) => gift.itemId)));
   if (own.length + open.length === 0 && !gone) return null;
 
   const cards = [
-    ...own.filter((gift) => gift.claim.status === "reserved"),
+    ...own.filter((gift) => !before.has(gift.itemId)),
     ...open,
-    ...own.filter((gift) => gift.claim.status === "bought"),
+    ...own.filter((gift) => before.has(gift.itemId)),
   ].slice(0, shown);
 
   return (
@@ -52,6 +56,8 @@ export function Giving({ gifts, pools }: { gifts: Gift[]; pools: PoolSummary[] }
 function GiftCard({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => void }) {
   const { t } = useTranslation();
   const { status } = gift.claim;
+  // nobody should go and buy what is not wished for any more
+  const words = gift.state === "removed" ? t("gifting.removed") : t(`home.gift.${status}`);
 
   return (
     <Sheet
@@ -62,8 +68,8 @@ function GiftCard({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => voi
           url={gift.state === "listed" ? gift.imageUrl : null}
           title={gift.title}
           person={nameOf(gift)}
-          words={t(`home.gift.${status}`)}
-          done={status === "bought"}
+          words={words}
+          done={isBought(gift)}
         />
       }
     >
@@ -106,7 +112,11 @@ function CardFace({
 }) {
   return (
     <>
-      <Photo url={url} className="mb-2 h-28 w-full rounded-photo" />
+      <Photo
+        url={url}
+        name={person ? title : undefined}
+        className="mb-2 h-28 w-full rounded-photo"
+      />
       <span className="sr-only">{person ? `${title}, ${person},` : `${title},`}</span>
       <span aria-hidden="true" className="line-clamp-2 text-small font-extrabold break-words">
         {person ?? title}

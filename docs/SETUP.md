@@ -7,13 +7,13 @@ Keep a private note (a password manager) with the values as you collect them. "B
 ## 1. Vercel: get the addresses
 
 1. Sign in at vercel.com with GitHub and import this repository as a project. Leave the build settings as they are: T003 brings them. If a first deploy starts, it fails, and that is fine. `vercel.json` turns the automatic ones off.
-2. Under **Settings → Domains**, note the production address, `https://<name>.vercel.app`. Add a second one for previews, for example `<name>-preview.vercel.app`. The preview workflow of T003 always moves this one to the newest preview, so that Supabase, Google and Cloudflare need to know just two addresses.
-3. Under **Settings → Deployment Protection**, create a secret for **Protection Bypass for Automation**: `VERCEL_AUTOMATION_BYPASS_SECRET`.
+2. Under **Settings → Domains**, note the production address, `https://<name>.vercel.app`. Add a second one for previews, for example `<name>-preview.vercel.app`, and in its **Edit** window choose **Connect to an environment → Preview** with a branch that is not `main`; otherwise every production deploy takes this address too. The preview workflow of T003 always moves it to the newest preview, so that Supabase, Google and Cloudflare need to know just two addresses.
+3. Under **Settings → Deployment Protection**, create a secret for **Protection Bypass for Automation**: `VERCEL_AUTOMATION_BYPASS_SECRET`. On the same page, add the preview address to **Deployment Protection Exceptions**. Without that Vercel asks everyone but you to sign in to Vercel, so nobody could try the app as a guest or on another phone. The preview has its own database, with no real people in it. If the page does not take the address yet, do this after the first preview.
 4. Create a token in the account's settings: `VERCEL_TOKEN`. Note the project's id (`VERCEL_PROJECT_ID`, in its settings) and the team's or account's (`VERCEL_ORG_ID`).
 
 ## 2. Supabase: two projects
 
-The free plan allows two active projects per owner. If both places are taken, pause or delete an old one first. Name them `present` and `present-preview`, choose an EU region and keep both database passwords.
+The free plan allows two active projects per owner. If both places are taken, pause or delete an old one first. Name them `present` and `present-preview`, choose an EU region and keep both database passwords. Make them of letters and digits only: a `#`, `/` or `@` would break the addresses of step 3.
 
 In **each** project:
 

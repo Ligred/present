@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useList, useListsOf } from "../../api/wishlists.js";
 import { nextBirthday } from "../groups/birthday.js";
 import { Avatar } from "../ui/avatar.js";
+import { firstToOpen } from "../wishlists/first-list.js";
 import { Photo } from "../wishlists/photo.js";
 
 const picturesShown = 3;
@@ -55,11 +56,11 @@ function useDayWords() {
   return (date: number) => format.format(date);
 }
 
-/** What waits on the list that the link opens: the first one that the caller can read. */
+/** What waits on the list that the link opens. */
 function useWishes({ userId }: Person) {
   const { t } = useTranslation();
   const lists = useListsOf(userId);
-  const first = lists.data?.[0];
+  const first = firstToOpen(lists.data ?? []);
   const list = useList(first?.id);
   if (lists.data && !first) return { covers: [], words: t("home.noLists") };
   if (list.data?.role !== "reader") return { covers: first?.covers ?? [], words: undefined };
