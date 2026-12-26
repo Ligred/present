@@ -53,5 +53,5 @@ restore_into "$target_url" "$work/plain"
 
 summary "$target_url" >"$work/restored"
 diff "$work/before" "$work/restored"
-echo "restored $(stat -c %s "$work/dump") encrypted bytes:"
+echo "restored $(wc -c <"$work/dump") encrypted bytes:"
 cat "$work/restored"

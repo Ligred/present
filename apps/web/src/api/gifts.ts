@@ -12,19 +12,20 @@ export const useGifts = () =>
 /**
  * The caller's claim on a wish and how to change it; saving null lets it go. A change is
  * shown at once, so a switch does not jump back while the answer is on its way. `onGone` tells
- * the screen when the wish is no longer there, because its sheet is about to disappear.
+ * the screen whether the wish is out of reach now, because its sheet is about to disappear.
  */
 export function useClaim<Held extends Claim | null>(
   itemId: string,
   held: Held,
-  onGone: () => void,
+  onGone: (gone: boolean) => void,
 ) {
   const change = useChange(async (claim: PutClaim | null) => {
     const path = `items/${itemId}/claim`;
+    onGone(false);
     try {
       await (claim ? api("PUT", path, claim) : api("DELETE", path));
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) onGone();
+      if (error instanceof ApiError && error.status === 404) onGone(true);
       throw error;
     }
   });

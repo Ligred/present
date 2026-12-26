@@ -8,6 +8,7 @@ import { ClaimPanel, useGiverWords } from "../gifting/claim-panel.js";
 import { WishGone } from "../gifting/wish-gone.js";
 import { BirthdayLine } from "../groups/person-line.js";
 import { Screen } from "../shell/screen.js";
+import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
 import { useReaderAudienceWords } from "./audience-words.js";
 import { EmptyList } from "./empty-list.js";
 import { ReaderItems, type TileMark } from "./item-grid.js";
@@ -18,6 +19,7 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
   const people = usePeople();
   const words = useReaderAudienceWords();
   const [gone, setGone] = useState(false);
+  const wishes = useFocusAfterRemoval<HTMLDivElement>(list.items.length);
   const connection = people.data?.find((person) => person.userId === list.owner.userId);
 
   return (
@@ -35,10 +37,10 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
         {words(list.audience, list.owner.displayName)}{" "}
         {t("list.secret", { name: list.owner.displayName })}
       </p>
-      <div className="mt-4">
+      <div ref={wishes} tabIndex={-1} className="mt-4 outline-none">
         <WishGone shown={gone} />
         {list.items.length ? (
-          <Wishes items={list.items} owner={list.owner.displayName} onGone={() => setGone(true)} />
+          <Wishes items={list.items} owner={list.owner.displayName} onGone={setGone} />
         ) : (
           <EmptyList title={t("list.noWishes")} body={t("list.noWishesHint")} />
         )}
@@ -55,7 +57,7 @@ function Wishes({
 }: {
   items: ReaderItem[];
   owner: string;
-  onGone: () => void;
+  onGone: (gone: boolean) => void;
 }) {
   const { t } = useTranslation();
   const mark = useMark();

@@ -165,7 +165,7 @@ test("several pieces are shared, and the giver learns what became of them", asyn
   // the friend had it open when it went
   await button(second, /Чашка/).click();
   await button(second, "Подарую це").click();
-  await expect(second.getByText("Цього бажання більше немає в списку.")).toBeVisible();
+  await expect(second.getByText("Це бажання тобі вже недоступне.")).toBeVisible();
   await first.reload();
   await button(first, /Чашка.*більше не в списку/).click();
   await expectNoViolations(first);

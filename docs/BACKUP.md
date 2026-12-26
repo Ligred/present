@@ -27,7 +27,7 @@ The scripts need Docker and OpenSSL 3. The `openssl` that comes with macOS is Li
 
 ## Prove that it restores
 
-`vp run restore-drill` dumps a database, encrypts, decrypts and restores it into an empty server and compares every table. CI does this with what the browser tests leave behind. For a hosted database, which is only read: `SOURCE_DATABASE_URL=... vp run restore-drill`.
+`vp run restore-drill` dumps a database, encrypts, decrypts and restores it into an empty server and compares every table. CI does this with what the browser tests leave behind. It reaches the databases through the host's network, so run it on Linux; on a Mac, Docker Desktop needs host networking switched on. For a hosted database, which is only read: `SOURCE_DATABASE_URL=... vp run restore-drill`.
 
 ## Restore
 

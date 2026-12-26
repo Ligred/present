@@ -20,5 +20,5 @@ for name in "${names[@]}"; do
 header = "authorization: Bearer $BACKUP_STORAGE_KEY"
 header = "apikey: $BACKUP_STORAGE_KEY"
 CONFIG
-  echo "stored $name ($(stat -c %s "$work/dump") bytes)"
+  echo "stored $name ($(wc -c <"$work/dump") bytes)"
 done

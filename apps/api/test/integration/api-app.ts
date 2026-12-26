@@ -2,7 +2,14 @@ import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK } from "jose";
+import {
+  createLocalJWKSet,
+  exportJWK,
+  generateKeyPair,
+  SignJWT,
+  type JWK,
+  type JWTPayload,
+} from "jose";
 import { AppModule } from "../../src/app.module.js";
 import { AuthAdmin } from "../../src/modules/account/auth-admin.js";
 import { TOKEN_KEYS } from "../../src/modules/auth/token-verifier.js";
@@ -91,8 +98,14 @@ export async function startApi() {
 
   /** Someone with a token and, after this first request, a profile. */
   async function person(name: string, { guest = false } = {}): Promise<Person> {
-    const id = randomUUID();
-    const token = await new SignJWT({ is_anonymous: guest, user_metadata: { name } })
+    return signIn(randomUUID(), { is_anonymous: guest, user_metadata: { name } });
+  }
+
+  /** The same guest after they added an email: their next token says so. */
+  const upgraded = ({ id }: Person) => signIn(id, { is_anonymous: false, user_metadata: {} });
+
+  async function signIn(id: string, claims: JWTPayload): Promise<Person> {
+    const token = await new SignJWT(claims)
       .setProtectedHeader({ alg: "ES256", kid: "k1" })
       .setSubject(id)
       .setIssuer(issuer)
@@ -110,6 +123,7 @@ export async function startApi() {
     instances,
     auth,
     person,
+    upgraded,
     async stop() {
       for (const server of servers) await server.app.close();
       await testDatabase.drop();

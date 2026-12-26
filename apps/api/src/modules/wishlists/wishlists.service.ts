@@ -128,6 +128,8 @@ export class WishlistsService {
   async remove(me: Viewer, listId: string): Promise<void> {
     await this.database.db.transaction(async (tx) => {
       await lockOwnList(tx, me, listId);
+      await this.links.holdGrants(tx, listId);
+      await this.endings.afterListChange(tx, listId);
       await tx.update(wishlists).set({ removedAt: new Date() }).where(eq(wishlists.id, listId));
       await this.links.end(tx, listId);
     });

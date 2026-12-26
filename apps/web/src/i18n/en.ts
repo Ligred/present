@@ -271,7 +271,7 @@ export const en: Translation = {
       bought: "Bought. {{name}} does not see it.",
     },
     bought: "The gift is bought.",
-    gone: "This wish is no longer on the list.",
+    gone: "This wish is no longer available to you.",
     markBought: "Mark as bought",
     notBought: "Undo “bought”",
     cancel: "I will not give it",

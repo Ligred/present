@@ -436,6 +436,46 @@ describe("losing access (FR-005)", () => {
     expect(await gifts(andrii)).toMatchObject([{ state: "removed", title: "Велика чашка" }]);
   });
 
+  it("shows the title from before a move to a closed list, not the one saved with it", async () => {
+    const { owner, andrii, itemId } = await family();
+    await claimed(andrii, itemId, bought);
+    const secret = await list(owner, onlyMe);
+    await api.call("PATCH", `items/${itemId}`, owner, { title: "Таємне", wishlistId: secret });
+    expect(await gifts(andrii)).toMatchObject([{ state: "closed", title: "Чашка" }]);
+  });
+
+  it.each(["merged", "upgraded"])(
+    "follows a closed gift again once its guest is %s into an account that can read the list",
+    async (how) => {
+      const { owner, andrii, groupId, itemId } = await family({}, byLink);
+      const guest = await api.person("Гість", { guest: true });
+      await join(groupId, guest);
+      const { listId, token } = await (async () => {
+        const [row] = await api.sql`select wishlist_id from items where id = ${itemId}`;
+        const id = row?.wishlist_id as string;
+        const link = await api.call("GET", `wishlists/${id}/share-link`, owner);
+        return { listId: id, token: link.body.token as string };
+      })();
+      for (const who of [guest, andrii]) await api.call("POST", "shared", who, { token });
+      await claimed(guest, itemId, bought);
+      // another group keeps the guest signed in after leaving this one
+      await group(await api.person("Інша"), guest);
+      await api.call("DELETE", `groups/${groupId}/members/${guest.id}`, guest);
+      expect(await gifts(guest)).toMatchObject([{ state: "closed" }]);
+
+      let who = guest;
+      if (how === "merged") {
+        await api.call("POST", "me/merge-guest", andrii, { guestToken: guest.token });
+        who = andrii;
+      } else {
+        who = await api.upgraded(guest);
+      }
+      expect(await gifts(who)).toMatchObject([{ state: "listed" }]);
+      await api.call("DELETE", `wishlists/${listId}`, owner);
+      expect(await gifts(who)).toMatchObject([{ state: "removed" }]);
+    },
+  );
+
   it("still names the owner of a removed gift to someone who reads the list by link", async () => {
     const { owner, listId, itemId } = await family({}, byLink);
     const stranger = await api.person("Хтось");

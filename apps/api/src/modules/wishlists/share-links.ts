@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type { ShareToken } from "@present/contracts";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import { conflict, forbidden, unauthenticated } from "../../http.js";
 import { canShareByLink } from "../access/list-rules.js";
@@ -89,6 +89,16 @@ export class ShareLinks {
       if (granted.length) await this.claims.afterPeopleChange(tx, [me.id]);
       return { ...list, remembered: true };
     });
+  }
+
+  /** Whoever opened the link; an account that is ending may be changing the same rows. */
+  async holdGrants(tx: Transaction, listId: string): Promise<void> {
+    await tx
+      .select({ userId: linkGrants.userId })
+      .from(linkGrants)
+      .where(eq(linkGrants.wishlistId, listId))
+      .orderBy(asc(linkGrants.userId))
+      .for("update");
   }
 
   private async replace(

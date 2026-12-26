@@ -13,7 +13,7 @@ export function ClaimPanel({
 }: {
   item: ReaderItem;
   owner: string;
-  onGone: () => void;
+  onGone: (gone: boolean) => void;
 }) {
   const words = useGiverWords();
   const { left } = item;

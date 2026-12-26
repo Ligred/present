@@ -1,6 +1,6 @@
 import type { Gift } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useClaim, useGifts } from "../../api/gifts.js";
 import { Screen } from "../shell/screen.js";
@@ -9,6 +9,7 @@ import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { Sheet } from "../ui/sheet.js";
+import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
 import { EmptyList } from "../wishlists/empty-list.js";
 import { ItemFacts } from "../wishlists/item-details.js";
 import { Photo } from "../wishlists/photo.js";
@@ -20,7 +21,7 @@ export function GiftsScreen() {
   const { t } = useTranslation();
   const gifts = useGifts();
   const [gone, setGone] = useState(false);
-  const list = useFocusAfterRemoval(gifts.data?.length);
+  const list = useFocusAfterRemoval<HTMLUListElement>(gifts.data?.length);
 
   return (
     <Screen title={t("gifting.title")}>
@@ -37,7 +38,7 @@ export function GiftsScreen() {
       <ul ref={list} tabIndex={-1} className="outline-none">
         {gifts.data?.map((gift) => (
           <li key={gift.itemId}>
-            <GiftRow gift={gift} onGone={() => setGone(true)} />
+            <GiftRow gift={gift} onGone={setGone} />
           </li>
         ))}
       </ul>
@@ -45,21 +46,9 @@ export function GiftsScreen() {
   );
 }
 
-/** When the row that had the keyboard is gone, the list gets it, not the top of the page. */
-function useFocusAfterRemoval(count: number | undefined) {
-  const list = useRef<HTMLUListElement>(null);
-  const before = useRef(count);
-  useEffect(() => {
-    const fewer = count !== undefined && before.current !== undefined && count < before.current;
-    if (fewer && document.activeElement === document.body) list.current?.focus();
-    before.current = count;
-  }, [count]);
-  return list;
-}
-
 const nameOf = (gift: Gift) => (gift.state === "closed" ? undefined : gift.owner?.displayName);
 
-function GiftRow({ gift, onGone }: { gift: Gift; onGone: () => void }) {
+function GiftRow({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => void }) {
   const { t } = useTranslation();
   const listed = gift.state === "listed";
 
@@ -115,7 +104,7 @@ function GiftWords({ gift }: { gift: Gift }) {
   );
 }
 
-function GiftDetails({ gift, onGone }: { gift: Gift; onGone: () => void }) {
+function GiftDetails({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => void }) {
   const { t } = useTranslation();
   const { error, ...actions } = useClaim(gift.itemId, gift.claim, onGone);
 

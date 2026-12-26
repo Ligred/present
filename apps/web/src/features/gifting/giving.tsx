@@ -52,7 +52,7 @@ export function MyClaim({
   max,
   owner,
   busy,
-  save,
+  save: send,
 }: {
   claim: Claim;
   wanted: number;
@@ -65,6 +65,10 @@ export function MyClaim({
   const { t } = useTranslation();
   const [quantity, setQuantity] = useState(String(claim.quantity));
   const [asked, setAsked] = useState(false);
+  const save: Save = (next) => {
+    setAsked(false);
+    send(next);
+  };
   const saved = asked && !busy && Number(quantity) === claim.quantity;
 
   return (
@@ -78,8 +82,8 @@ export function MyClaim({
           className="mb-3"
           onSubmit={(event) => {
             event.preventDefault();
-            setAsked(true);
             save({ ...toPut(claim), quantity: Number(quantity) });
+            setAsked(true);
           }}
         >
           <Pieces value={quantity} max={max} onChange={setQuantity} />

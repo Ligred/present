@@ -76,14 +76,21 @@ export class ItemsService {
     return this.database.db.transaction(async (tx) => {
       const from = await this.lockListOf(tx, me, itemId, target);
       const moves = target !== undefined && target !== from;
-      const place = moves && { wishlistId: target, position: await this.placeIn(tx, target) };
-      const columns = { ...toColumns(values), ...place };
-      const own = and(eq(items.id, itemId), inList(from));
+      if (moves) {
+        const place = { wishlistId: target, position: await this.placeIn(tx, target) };
+        await tx
+          .update(items)
+          .set(place)
+          .where(and(eq(items.id, itemId), inList(from)));
+        // before the new title, which is not for whoever cannot follow the item there
+        await this.claims.afterListChange(tx, target);
+      }
+      const columns = toColumns(values);
+      const own = and(eq(items.id, itemId), inList(target ?? from));
       const [row] = Object.keys(columns).length
         ? await tx.update(items).set(columns).where(own).returning()
         : await tx.select().from(items).where(own);
       if (!row) throw notFound();
-      if (moves) await this.claims.afterListChange(tx, target);
       return toItem(row);
     });
   }
@@ -92,6 +99,7 @@ export class ItemsService {
   async remove(me: Viewer, itemId: string): Promise<void> {
     await this.database.db.transaction(async (tx) => {
       const listId = await this.lockListOf(tx, me, itemId);
+      await this.claims.afterListChange(tx, listId);
       const removed = await tx
         .update(items)
         .set({ removedAt: new Date() })

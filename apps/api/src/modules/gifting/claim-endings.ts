@@ -13,12 +13,16 @@ const among = (column: SQL, ids: string[]): SQL =>
 /**
  * What happens to claims when access changes or an account ends (FR-005, FR-012).
  *
- * Every method is the last step of its transaction. They take turns, so when two changes at
- * once each close one of someone's two ways to a list, the second sees what the first did.
+ * They take turns, so when two changes at once each close one of someone's two ways to a list,
+ * the second sees what the first did. So every method is the last to wait for anything: after
+ * it a transaction touches only rows it holds already.
  */
 @Injectable()
 export class ClaimEndings {
-  /** After a list got another audience, or an item from another list. */
+  /**
+   * After a list got another audience, or an item from another list; and just before it or an
+   * item of it is removed, because later nobody can tell who could still read it then.
+   */
   async afterListChange(tx: Transaction, listId: string): Promise<void> {
     await this.settle(tx, sql`${wishlists.id} = ${listId}`);
   }
@@ -56,6 +60,8 @@ export class ClaimEndings {
     await tx
       .delete(claims)
       .where(and(eq(claims.userId, accountId), inArray(claims.itemId, theirs)));
+    // the account may read what the guest could not, and the other way round
+    await this.afterPeopleChange(tx, [accountId]);
   }
 
   /**
