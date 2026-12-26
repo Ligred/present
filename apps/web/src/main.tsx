@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createQueryClient } from "./api/query-client.js";
 import { supabase } from "./auth/supabase.js";
+import { forgetUpgrade } from "./features/account/use-upgrade.js";
 import { initI18n } from "./i18n/index.js";
 import { router } from "./router.js";
 import "./styles.css";
@@ -20,6 +21,7 @@ const queryClient = createQueryClient();
 supabase.auth.onAuthStateChange((event) => {
   if (event !== "SIGNED_OUT") return;
   // nothing of the previous person stays in memory (FR-042)
+  forgetUpgrade();
   queryClient.clear();
   void router.invalidate();
 });

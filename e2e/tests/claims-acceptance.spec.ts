@@ -47,7 +47,7 @@ test("a closed list takes the reserved gift away and leaves the title of the bou
   await dialog(page)
     .getByRole("radio", { name: /Вибрані люди й групи/ })
     .check();
-  await dialog(page).getByRole("checkbox", { name: "🏠 Сім’я" }).check();
+  await dialog(page).getByRole("checkbox", { name: "🏡 Сім’я" }).check();
   await button(page, "Зберегти").click();
   await expect(button(page, "Бачать: група «Сім’я»")).toBeVisible();
   await friend.goto("/people");

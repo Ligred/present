@@ -39,7 +39,8 @@ export function KeepAccess() {
           {t(submitLabels[upgrade.step])}
         </button>
       </form>
-      {import.meta.env.VITE_GOOGLE_SIGN_IN === "true" && <Google />}
+      <OtherWays upgrade={upgrade} />
+      {upgrade.step !== "code" && import.meta.env.VITE_GOOGLE_SIGN_IN === "true" && <Google />}
     </section>
   );
 }
@@ -48,16 +49,35 @@ function Fields({ upgrade }: { upgrade: Upgrade }) {
   const { t } = useTranslation();
   const { step, values, change } = upgrade;
 
+  const newPassword = (
+    <Field
+      label={t("account.newPassword")}
+      type="password"
+      required
+      minLength={8}
+      autoComplete="new-password"
+      value={values.password}
+      onChange={(event) => change("password", event.target.value)}
+    />
+  );
   if (step === "code") {
     return (
-      <Field
-        label={t("auth.code")}
-        required
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        value={values.code}
-        onChange={(event) => change("code", event.target.value)}
-      />
+      <>
+        {!upgrade.verified && (
+          <>
+            <p className="break-words text-muted">{t("auth.codeSent", { email: values.email })}</p>
+            <Field
+              label={t("auth.code")}
+              required
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={values.code}
+              onChange={(event) => change("code", event.target.value)}
+            />
+          </>
+        )}
+        {upgrade.askPassword && newPassword}
+      </>
     );
   }
   if (step === "exists") return <Exists upgrade={upgrade} />;
@@ -71,16 +91,35 @@ function Fields({ upgrade }: { upgrade: Upgrade }) {
         value={values.email}
         onChange={(event) => change("email", event.target.value)}
       />
-      <Field
-        label={t("account.newPassword")}
-        type="password"
-        required
-        minLength={8}
-        autoComplete="new-password"
-        value={values.password}
-        onChange={(event) => change("password", event.target.value)}
-      />
+      {newPassword}
     </>
+  );
+}
+
+/** For a letter that does not come, or an address that is not the right one. */
+function OtherWays({ upgrade }: { upgrade: Upgrade }) {
+  const { t } = useTranslation();
+  if (upgrade.step === "email" || upgrade.verified) return null;
+
+  return (
+    <div className="mt-3">
+      {upgrade.step === "code" && (
+        <button
+          type="button"
+          className={quietButton}
+          disabled={upgrade.busy}
+          onClick={() => void upgrade.resend()}
+        >
+          {t("auth.resend")}
+        </button>
+      )}
+      <button type="button" className={quietButton} onClick={upgrade.changeEmail}>
+        {t("account.otherEmail")}
+      </button>
+      <p role="status" className="text-ok-text">
+        {upgrade.resent && t("auth.resent")}
+      </p>
+    </div>
   );
 }
 

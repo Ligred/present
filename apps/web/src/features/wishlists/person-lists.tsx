@@ -1,6 +1,6 @@
 import { getRouteApi, Navigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { isAsleep } from "../../api/client.js";
+import { isRefusal } from "../../api/client.js";
 import { usePeople } from "../../api/groups.js";
 import { useListsOf } from "../../api/wishlists.js";
 import { StartPool, usePoolRecipient } from "../pools/start-pool.js";
@@ -26,8 +26,8 @@ export function PersonLists() {
   if (first) return <Navigate to="/lists/$listId" params={{ listId: first.id }} replace />;
 
   const error = lists.error ?? people.error;
-  // while the server sleeps, what was read stays, and a half-written form with it
-  if (error && !(isAsleep(error) && lists.data && people.data)) {
+  // without an answer what was read stays, and a half-written form with it
+  if (error && (isRefusal(error) || !lists.data || !people.data)) {
     const retry = () => {
       void lists.refetch();
       void people.refetch();

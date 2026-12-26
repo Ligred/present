@@ -1,19 +1,32 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
+import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons.js";
 
-/** Where a screen that is not a tab was opened from, with the view of it that shows this one. */
+/** The screen above one that is not a tab, with the view of it that shows this one. */
 export type Back =
   | { to: "/" | "/lists" | "/people" }
   | { to: "/gifting"; search: { tab: "together" | "past" } }
   | { to: "/events"; search: { tab?: "past" } };
 
+/** With a key or another button the link opens somewhere else, and nothing goes back here. */
+const isPlain = (event: MouseEvent) =>
+  event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+
+/** To where the person came from; to the screen above for who opened this address directly. */
 export function BackLink({ back }: { back: Back }) {
   const { t } = useTranslation();
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
 
   return (
     <Link
       {...back}
+      onClick={(event) => {
+        if (!canGoBack || !isPlain(event)) return;
+        event.preventDefault();
+        router.history.back();
+      }}
       aria-label={t("common.back")}
       className="mb-3 flex size-11 items-center justify-center rounded-pill bg-soft"
     >

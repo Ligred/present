@@ -32,7 +32,7 @@ export function ProfileScreen() {
   const update = useUpdateMe();
 
   return (
-    <Screen title={t("profile.title")}>
+    <Screen title={t("profile.title")} back={{ to: "/" }}>
       <div className="max-w-md">
         {me?.isGuest && <KeepAccess />}
         {me && <Account key={me.id} me={me} />}

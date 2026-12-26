@@ -149,7 +149,7 @@ async function santaOfFour(page: Page, browser: Browser) {
   await button(third, "Продовжити як гість").click();
   await third.getByLabel("Ім’я").fill("Дід");
   await button(third, "Приєднатися").click();
-  await expect(heading(third, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(third, "🏡 Сім’я")).toBeVisible();
 
   await newEvent(page, "Новий рік", { santa: true });
   await expect(page.getByRole("checkbox")).toHaveCount(3);

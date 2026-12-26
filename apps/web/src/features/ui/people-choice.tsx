@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Failure } from "./failure.js";
 import { Tick, toggled } from "./tick.js";
 
-type Candidate = Pick<Person, "userId" | "displayName" | "isGuest">;
+type Candidate = Pick<Person, "userId" | "displayName" | "avatarUrl" | "isGuest">;
 
 /** Only who is on the screen is asked: another group shows other people. */
 export const shownAmong = (ticked: string[], candidates: Candidate[] = []) =>
@@ -44,6 +44,7 @@ export function PeopleChoice({
               <Tick
                 key={person.userId}
                 label={person.displayName}
+                face={person}
                 hint={person.isGuest ? t("group.guest") : undefined}
                 checked={chosen.includes(person.userId)}
                 onChange={() => onChange(toggled(chosen, person.userId))}

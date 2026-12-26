@@ -3,13 +3,16 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateInvite, useInvites } from "../../api/groups.js";
 import { useAction } from "../../api/change.js";
-import { Field, primaryButton } from "../auth/field.js";
+import { Field, primaryButton, quietButton } from "../auth/field.js";
 import { row } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
+import { Tick } from "../ui/tick.js";
 
-export function InviteSheet({ groupId }: { groupId: string }) {
+type MayRevoke = (createdBy: string) => boolean;
+
+export function InviteSheet({ groupId, mayRevoke }: { groupId: string; mayRevoke: MayRevoke }) {
   const { t } = useTranslation();
 
   return (
@@ -17,7 +20,7 @@ export function InviteSheet({ groupId }: { groupId: string }) {
       {() => (
         <>
           <NewLink groupId={groupId} />
-          <ActiveInvites groupId={groupId} />
+          <ActiveInvites groupId={groupId} mayRevoke={mayRevoke} />
         </>
       )}
     </Sheet>
@@ -30,6 +33,7 @@ const linkFor = (token: string) => `${window.location.origin}/invite#${token}`;
 function NewLink({ groupId }: { groupId: string }) {
   const { t } = useTranslation();
   const create = useCreateInvite(groupId);
+  const [forOne, setForOne] = useState(false);
 
   return (
     <>
@@ -37,14 +41,24 @@ function NewLink({ groupId }: { groupId: string }) {
       {create.data ? (
         <Link url={linkFor(create.data.token)} />
       ) : (
-        <button
-          type="button"
-          className={primaryButton}
-          disabled={create.isPending}
-          onClick={() => create.mutate(undefined)}
-        >
-          {t("invite.create")}
-        </button>
+        <>
+          <div className="mb-3 rounded-card bg-soft px-4">
+            <Tick
+              label={t("invite.forOne")}
+              hint={t("invite.forOneHint")}
+              checked={forOne}
+              onChange={() => setForOne(!forOne)}
+            />
+          </div>
+          <button
+            type="button"
+            className={primaryButton}
+            disabled={create.isPending}
+            onClick={() => create.mutate({ maxUses: forOne ? 1 : null })}
+          >
+            {t("invite.create")}
+          </button>
+        </>
       )}
       <Failure error={create.error} />
     </>
@@ -65,6 +79,17 @@ function Link({ url }: { url: string }) {
       >
         {t("invite.copy")}
       </button>
+      {/* the phone's own list of chats, where the browser has one */}
+      {"share" in navigator && (
+        <button
+          type="button"
+          className={quietButton}
+          // closing that list without a choice is no failure
+          onClick={() => void navigator.share({ url }).catch(() => undefined)}
+        >
+          {t("invite.share")}
+        </button>
+      )}
       <p role="status" className="text-ok-text">
         {copied && t("invite.copied")}
       </p>
@@ -72,7 +97,7 @@ function Link({ url }: { url: string }) {
   );
 }
 
-function ActiveInvites({ groupId }: { groupId: string }) {
+function ActiveInvites({ groupId, mayRevoke }: { groupId: string; mayRevoke: MayRevoke }) {
   const { t } = useTranslation();
   const invites = useInvites(groupId);
   if (!invites.data?.length) return null;
@@ -82,14 +107,14 @@ function ActiveInvites({ groupId }: { groupId: string }) {
       <h3 className="font-extrabold">{t("invite.active")}</h3>
       <ul>
         {invites.data.map((invite) => (
-          <ActiveInvite key={invite.id} invite={invite} />
+          <ActiveInvite key={invite.id} invite={invite} mayRevoke={mayRevoke(invite.createdBy)} />
         ))}
       </ul>
     </section>
   );
 }
 
-function ActiveInvite({ invite }: { invite: Invite }) {
+function ActiveInvite({ invite, mayRevoke }: { invite: Invite; mayRevoke: boolean }) {
   const { t, i18n } = useTranslation();
   const revoke = useAction();
   const until = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long" });
@@ -98,16 +123,19 @@ function ActiveInvite({ invite }: { invite: Invite }) {
     <li className={row}>
       <span className="flex-1 text-small">
         {t("invite.until", { date: until.format(new Date(invite.expiresAt)), uses: invite.uses })}
+        {invite.maxUses === 1 && <span className="block text-muted">{t("invite.forOne")}</span>}
       </span>
-      <span>
-        <Confirm
-          trigger={t("invite.revoke")}
-          question={t("invite.revokeQuestion")}
-          action={t("invite.revoke")}
-          onConfirm={() => revoke.mutate({ method: "DELETE", path: `invites/${invite.id}` })}
-        />
-        <Failure error={revoke.error} />
-      </span>
+      {mayRevoke && (
+        <span>
+          <Confirm
+            trigger={t("invite.revoke")}
+            question={t("invite.revokeQuestion")}
+            action={t("invite.revoke")}
+            onConfirm={() => revoke.mutate({ method: "DELETE", path: `invites/${invite.id}` })}
+          />
+          <Failure error={revoke.error} />
+        </span>
+      )}
     </li>
   );
 }
