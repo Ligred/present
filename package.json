@@ -12,7 +12,8 @@
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "db:start": "supabase start",
     "db:reset": "supabase db reset && vp run api#db:migrate",
-    "db:stop": "supabase stop"
+    "db:stop": "supabase stop",
+    "restore-drill": "scripts/restore-drill.sh"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",

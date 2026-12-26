@@ -32,7 +32,7 @@ erDiagram
 | wishlist_groups | wishlist_id, group_id | |
 | link_grants | wishlist_id, user_id | signed-in users who opened the link; deleted on rotate or when visibility leaves `link` |
 | items | id, wishlist_id, title, url, image_url, price_minor, currency, note, priority 1–3, quantity ≥ 1, position, removed_at | price and currency both set or both null |
-| claims | id, item_id, user_id, quantity, show_name, status `reserved\|bought` | unique (item, user); quantity checked in a transaction holding a lock on the item row |
+| claims | id, item_id, user_id, quantity, show_name, status `reserved\|bought` | unique (item, user); quantity checked in a transaction holding a lock on the item row; a reserved claim is deleted in the transaction that takes away its holder's access |
 | gift_pools | id, recipient_id, organizer_id, item_id null, event_id null, group_id null, title, target_minor, currency, status `open\|bought\|cancelled` | recipient never a member; recipient equals the item's list owner; one non-cancelled pool per item; item row locked for claims and pools |
 | pool_members | pool_id, user_id, pledge_minor null, received_at, left_at | |
 | events | id, type `occasion\|secret_santa`, title, date, group_id null, honoree_id null, organizer_id, budget_minor, currency, drawn_at, needs_redraw, cancelled_at | |
