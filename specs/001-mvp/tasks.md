@@ -11,8 +11,8 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 - [ ] T000 [O] Create the accounts
   - Why: agents cannot create accounts or hold credentials.
-  - Steps: check two free Supabase project slots are available; two projects (production, preview) in an EU region; disable the Data API; in both projects enable the Email provider with email confirmation and a minimum password length of 8, anonymous sign-ins and manual identity linking; a Cloudflare Turnstile site, its secret set as the CAPTCHA in Supabase; a dedicated Gmail account with 2-step verification and an app password, set as custom SMTP; email templates for confirm signup, reset password and change email that send the 6-digit code; a Google OAuth client (consent screen published), added as the Google provider in both; import the repository in Vercel, turn off automatic preview and production deploys, create a protection bypass secret for tests; create a Vercel token and note the org and project ids; create a database backup key pair (keep the private key offline) and private storage for dumps; add the values named in `.env.example` to Vercel and GitHub; turn on secret scanning with push protection. After T002 has run once, protect `main` with its checks as required.
-  - Done when: `.env.example` names all have values in both places. Never paste a value into a chat or the repository.
+  - Steps: [docs/SETUP.md](../../docs/SETUP.md), in its order (checked against the code and the providers' documentation on 2026-12-26). The backup's own part comes after the first deploy: [docs/BACKUP.md](../../docs/BACKUP.md).
+  - Done when: every value is where the tables of SETUP.md put it, in Vercel for production and preview and in GitHub. Never paste a value into a chat or the repository.
 
 ## Phase 1: walking skeleton (PR 1)
 
@@ -23,7 +23,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
   - AC: one placeholder integration and e2e test each, so the jobs run from the start; red for a deliberately broken branch and green for main; no secrets used by pull requests; actions pinned.
   - CHECK: `actionlint .github/workflows/*.yml && echo CI LINT OK` EXPECT: `CI LINT OK`
 - [ ] T003 [J] Deploy `web` and `api` as Vercel Services; `/api/health`, create the deploy workflow. Depends T000, T002
-  - AC: preview URL serves the web app and `/api/health` on one origin; constructor injection works in the deployed function (else apply the fallback in research.md and record it).
+  - AC: preview URL serves the web app and `/api/health` on one origin; the preview workflow moves one fixed address to each new preview, because Supabase, Google and Turnstile know addresses by name (docs/SETUP.md); constructor injection works in the deployed function (else apply the fallback in research.md and record it).
   - CHECK: `node scripts/smoke.mjs "$PREVIEW_URL" && echo SMOKE OK` EXPECT: `SMOKE OK`
 - [x] T004 [J] Drizzle, migrations for every table in data-model.md, pooled connection, `/api/health/db`
   - AC: migrate from empty succeeds; constraints in data-model.md exist; RLS on every table.
@@ -119,3 +119,14 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 - [ ] T061 [M] Paste-a-link in the item form (US7) · CHECK: `vp run e2e -- link-preview && echo E2E OK` EXPECT: `E2E OK`
 - [ ] T062 [M] "Waking up" state when the database is paused, sign-in included · CHECK: `vp run e2e -- paused && echo E2E OK` EXPECT: `E2E OK`
 - [ ] T063 [J] Release check: Lighthouse and axe signed in against the local stack, the owner signs in by hand on preview, a written script for SC-001, real-device install on iOS and Android (SC-001, SC-005) · CHECK: `node scripts/lighthouse.mjs && echo LH OK` EXPECT: `LH OK`
+  - 2026-12-26: the machine's part is done and runs in CI on every push (PR #11); the figures and the script for SC-001 are in [docs/RELEASE_CHECK.md](../../docs/RELEASE_CHECK.md). Still open, after T000 and T003: signing in by hand on the preview, SC-001 with people, and installing on a real iPhone and Android. Tick T063 when these pass.
+- [ ] T065 [M] What the design has and the app does not, and a first release would miss (the whole canvas was compared with the code on 2026-12-26: no screen is missing)
+  - Losing the connection takes the page away with everything typed into a form; the design keeps the page and only says so. `Waking` already does it for a sleeping database.
+  - Back leads to one fixed place, not to where the person came from; a group and the profile have no way back at all but the tab bar.
+  - A group's icon has to be typed as an emoji, and any text is taken; the design offers five ready ones.
+  - A group's screen says "nothing here" for any error, and shows nothing while it loads.
+  - Invites: no choice "for one person only" (the API has it); members see "Revoke" on the links of others and get an error; no system share sheet.
+  - A guest who saves their access can get stuck at the code: the address is not shown, a new code cannot be asked for, and a reload loses the step.
+  - Faces are only on Home, and the profile has no field for a photo link; people who did not come with Google stay a letter.
+  - CHECK: `vp check && vp run -r test && vp run e2e && echo DESIGN GAPS OK` EXPECT: `DESIGN GAPS OK`
+- Later than the first release, from the same comparison: motion, toasts and confetti; collages of photos and the masonry of a list; the close button and the fixed foot of a sheet; the desktop layouts (a wide wish window, menus, two columns in a group and the profile); a calendar, a stepper, currency chips and six boxes for the code; "Wish list" in a member's menu and the number of members; words that explain the roles; who invites, on the invite; the date of a gift; a pool of an event started from a wish; who has not answered, before a draw; a question before signing out; the steps of installing on an iPhone; a guest's menu of three tabs. The English and dark frames of the canvas were not compared one by one.
