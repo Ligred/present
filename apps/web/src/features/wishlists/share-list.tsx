@@ -56,7 +56,7 @@ function ShareLink({ listId }: { listId: string }) {
   const reset = useAction();
   // the link that was copied: after a reset the new one has not been
   const [copied, setCopied] = useState<string>();
-  if (token.error) return <Failure error={token.error} />;
+  if (token.error) return <Failure error={token.error} onRetry={() => void token.refetch()} />;
   if (!token.data) return <Loading />;
   const url = linkFor(token.data);
 

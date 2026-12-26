@@ -25,7 +25,7 @@ export function ListsScreen() {
       {lists.data?.length === 0 && (
         <EmptyList title={t("lists.empty")} body={t("lists.emptyHint")} />
       )}
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {lists.data?.map((list) => (
           <li key={list.id}>
             <ListCard list={list} />

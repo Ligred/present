@@ -1,8 +1,9 @@
-import type { Item, OwnWishlist } from "@present/contracts";
+import type { CreateItem, Item, OwnWishlist } from "@present/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAction } from "../../api/change.js";
+import { useAction, useChange } from "../../api/change.js";
+import { api } from "../../api/client.js";
 import { useMyLists } from "../../api/wishlists.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { Confirm } from "../ui/confirm.js";
@@ -49,7 +50,19 @@ function EditItem({ list, item, close }: { list: OwnWishlist; item: Item; close:
   const { t } = useTranslation();
   const router = useRouter();
   const lists = useMyLists();
-  const save = useAction();
+  const save = useChange(
+    async ({ values, target }: { values: CreateItem; target: string }) => {
+      const body = { ...values, ...(target !== list.id && { wishlistId: target }) };
+      await api("PATCH", `items/${item.id}`, body);
+    },
+    ({ target }) => {
+      close();
+      // a wish that moved is shown where it went
+      if (target !== list.id) {
+        void router.navigate({ to: "/lists/$listId", params: { listId: target } });
+      }
+    },
+  );
 
   return (
     <>
@@ -59,24 +72,7 @@ function EditItem({ list, item, close }: { list: OwnWishlist; item: Item; close:
         listId={list.id}
         submit={t("item.save")}
         busy={save.isPending}
-        onSubmit={(values, target) =>
-          save.mutate(
-            {
-              method: "PATCH",
-              path: `items/${item.id}`,
-              body: { ...values, ...(target !== list.id && { wishlistId: target }) },
-            },
-            {
-              onSuccess: () => {
-                close();
-                // a wish that moved is shown where it went
-                if (target && target !== list.id) {
-                  void router.navigate({ to: "/lists/$listId", params: { listId: target } });
-                }
-              },
-            },
-          )
-        }
+        onSubmit={(values, target = list.id) => save.mutate({ values, target })}
       />
       <Failure error={save.error} />
     </>

@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
+import { and, asc, eq, inArray, notInArray, or } from "drizzle-orm";
 import type { Transaction } from "../../database/database.js";
 import { items, linkGrants, wishlistPeople, wishlists } from "./wishlists.schema.js";
 import { activeListsOf, listsPerUser, tooManyLists } from "./wishlists.service.js";
@@ -49,6 +49,7 @@ export class ListEndings {
 
   /** The last step for a deleted person: nobody opens their links, and they read nothing. */
   async forget(tx: Transaction, userId: string): Promise<void> {
+    await this.lockGrants(tx, userId, userId);
     await tx.delete(linkGrants).where(inArray(linkGrants.wishlistId, listsOf(tx, userId)));
     for (const table of audiences) await tx.delete(table).where(eq(table.userId, userId));
   }
@@ -62,6 +63,7 @@ export class ListEndings {
     if ((await tx.$count(wishlists, activeListsOf(accountId))) > listsPerUser) {
       throw tooManyLists();
     }
+    await this.lockGrants(tx, guestId, accountId);
     for (const table of audiences) {
       const already = tx
         .select({ id: table.wishlistId })
@@ -78,5 +80,20 @@ export class ListEndings {
         .delete(table)
         .where(and(eq(table.userId, accountId), inArray(table.wishlistId, listsOf(tx, accountId))));
     }
+  }
+
+  /**
+   * What a reader opened and who opened the owner's lists, held in one order: two accounts
+   * that opened each other's links may end at once.
+   */
+  private async lockGrants(tx: Transaction, readerId: string, ownerId: string): Promise<void> {
+    await tx
+      .select({ wishlistId: linkGrants.wishlistId })
+      .from(linkGrants)
+      .where(
+        or(eq(linkGrants.userId, readerId), inArray(linkGrants.wishlistId, listsOf(tx, ownerId))),
+      )
+      .orderBy(asc(linkGrants.wishlistId), asc(linkGrants.userId))
+      .for("update");
   }
 }

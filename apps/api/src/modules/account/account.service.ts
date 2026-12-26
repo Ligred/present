@@ -56,6 +56,7 @@ export class AccountService {
     await this.database.db.transaction(async (tx) => {
       for (const id of [guest.id, me.id].toSorted()) await this.groups.lockPerson(tx, id);
       await this.lists.lock(tx, [guest.id, me.id]);
+      await this.groups.lockGroupsOf(tx, guest.id);
       await this.users.lockProfiles(tx, [guest.id, me.id]);
       // a token may still say "guest" after that guest was upgraded or merged
       if (!(await this.users.lockGuest(tx, guest.id))) throw badRequest();

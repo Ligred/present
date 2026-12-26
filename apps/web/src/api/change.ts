@@ -7,12 +7,12 @@ import { api } from "./client.js";
  */
 export function useChange<Input, Output>(
   change: (input: Input) => Promise<Output>,
-  leave?: () => void,
+  leave?: (input: Input) => void,
 ) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: change,
-    onSuccess: leave,
+    onSuccess: (_, input) => leave?.(input),
     // the invite preview shows nothing a change touches, and its calls are rate limited
     onSettled: () =>
       client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "invite" }),

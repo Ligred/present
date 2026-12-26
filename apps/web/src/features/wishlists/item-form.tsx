@@ -5,7 +5,7 @@ import {
   type CreateItem,
   type OwnWishlistSummary,
 } from "@present/contracts";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, fieldClass, primaryButton, someText, TextArea } from "../auth/field.js";
 import { Choice } from "../ui/choice.js";
@@ -139,6 +139,7 @@ function ListSelect({
 }) {
   const { t } = useTranslation();
   const words = useAudienceWords();
+  const readers = useId();
   const chosen = lists.find((list) => list.id === value);
   if (!chosen) return null;
 
@@ -150,6 +151,7 @@ function ListSelect({
           <select
             className={fieldClass}
             value={value}
+            aria-describedby={readers}
             onChange={(event) => onChange(event.target.value)}
           >
             {lists.map((list) => (
@@ -160,9 +162,14 @@ function ListSelect({
           </select>
         </label>
       ) : (
-        <p className="font-bold break-words">{chosen.title}</p>
+        <p>
+          <span className="mb-1 block text-small font-bold">{t("item.list")}</span>
+          <span className="break-words">{chosen.title}</span>
+        </p>
       )}
-      <p className="mt-1 text-small break-words text-muted">{words(chosen.audience)}</p>
+      <p id={readers} role="status" className="mt-1 text-small break-words text-muted">
+        {words(chosen.audience)}
+      </p>
     </div>
   );
 }

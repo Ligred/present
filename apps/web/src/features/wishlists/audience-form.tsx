@@ -79,13 +79,17 @@ export function AudienceForm({
         (groups.data && people.data ? (
           <NamePicker groups={groups.data} people={people.data} names={shown} onChange={setNames} />
         ) : (
-          <Failure error={groups.error ?? people.error} />
+          <Failure
+            error={groups.error ?? people.error}
+            onRetry={() => {
+              void groups.refetch();
+              void people.refetch();
+            }}
+          />
         ))}
-      {initial.visibility === "link" && visibility !== "link" && (
-        <p role="status" className="mb-4 font-bold">
-          {t("audience.linkEnds")}
-        </p>
-      )}
+      <p role="status" className="mb-4 font-bold empty:hidden">
+        {initial.visibility === "link" && visibility !== "link" && t("audience.linkEnds")}
+      </p>
       <button type="submit" className={primaryButton} disabled={busy || nobody}>
         {submit}
       </button>

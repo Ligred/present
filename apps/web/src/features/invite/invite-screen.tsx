@@ -1,6 +1,7 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { ApiError } from "../../api/client.js";
 import { useInvitePreview } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { useSession } from "../../auth/use-session.js";
@@ -21,7 +22,15 @@ export function InviteScreen() {
   // a code step survives a reload, so the sign-in it belongs to is shown again
   const [signingIn, setSigningIn] = useState(() => loadPending().step !== "welcome");
 
-  if (!token || preview.isError) return <DeadInvite error={preview.error} />;
+  const dead = preview.error instanceof ApiError && preview.error.status === 404;
+  if (!token || dead) return <DeadInvite />;
+  if (preview.error) {
+    return (
+      <Card>
+        <Failure error={preview.error} onRetry={() => void preview.refetch()} />
+      </Card>
+    );
+  }
   if (!preview.data) return null;
   if (signingIn) {
     const leave = () => setSigningIn(false);
@@ -63,7 +72,7 @@ function Invitation({
 /** Someone with a session; a guest who never finished joining still has to give a name. */
 function Member({ token }: { token: string }) {
   const me = useMe();
-  if (!me.data) return <Failure error={me.error} />;
+  if (!me.data) return <Failure error={me.error} onRetry={() => void me.refetch()} />;
   return me.data.isGuest && !me.data.displayName ? (
     <GuestEntry token={token} />
   ) : (
@@ -100,13 +109,15 @@ function Join({ token }: { token: string }) {
   );
 }
 
-function DeadInvite({ error }: { error: Error | null }) {
+function DeadInvite() {
   const { t } = useTranslation();
   const router = useRouter();
 
   return (
     <Card>
-      {error ? <Failure error={error} /> : <p className="font-bold">{t("join.invalid")}</p>}
+      <p role="alert" className="font-bold">
+        {t("join.invalid")}
+      </p>
       <p className="mb-6 text-muted">{t("join.askAgain")}</p>
       <button
         type="button"

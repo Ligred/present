@@ -32,15 +32,15 @@ function Form({ listId, close }: { listId: string | undefined; close: () => void
   const router = useRouter();
   const lists = useMyLists();
   const add = useAddItem();
-  const alone = useGroups().data?.length === 0;
-  if (!lists.data) return <Failure error={lists.error} />;
+  const groups = useGroups().data;
+  if (!lists.data) return <Failure error={lists.error} onRetry={() => void lists.refetch()} />;
   const first = { title: t("list.first"), audience: { visibility: "connections" as const } };
 
   return (
     <>
-      {lists.data.length === 0 && (
+      {lists.data.length === 0 && groups && (
         <p className="mb-4 text-muted">
-          {t(alone ? "list.firstHintAlone" : "list.firstHint", { name: first.title })}
+          {t(groups.length ? "list.firstHint" : "list.firstHintAlone", { name: first.title })}
         </p>
       )}
       <ItemForm

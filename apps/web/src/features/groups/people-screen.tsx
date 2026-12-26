@@ -23,7 +23,7 @@ export function PeopleScreen() {
         ) : undefined
       }
     >
-      <Failure error={groups.error} />
+      <Failure error={groups.error} onRetry={() => void groups.refetch()} />
       {groups.data?.length === 0 && <p className="text-muted">{t("people.empty")}</p>}
       <Groups groups={groups.data ?? []} />
       <Connections />
@@ -58,6 +58,7 @@ function Groups({ groups }: { groups: GroupSummary[] }) {
 function Connections() {
   const { t } = useTranslation();
   const people = usePeople();
+  if (people.error) return <Failure error={people.error} onRetry={() => void people.refetch()} />;
   if (!people.data?.length) return null;
 
   return (

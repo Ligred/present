@@ -121,18 +121,23 @@ export class GroupsService {
     return held?.groups ?? 0;
   }
 
-  /**
-   * Takes a person who is being deleted out of every group. An owned group passes to the
-   * longest-standing admin, else registered member, else is deleted; never to a guest.
-   */
-  async release(tx: Transaction, userId: string): Promise<void> {
-    // all their groups before their role is read, so a transfer to them cannot slip between
+  /** Every group of a person whose account is ending; changes to who is in them wait. */
+  async lockGroupsOf(tx: Transaction, userId: string): Promise<void> {
     await tx
       .select({ id: groups.id })
       .from(groups)
       .where(memberOf(userId, groups.id))
       .orderBy(asc(groups.id))
       .for("no key update");
+  }
+
+  /**
+   * Takes a person who is being deleted out of every group. An owned group passes to the
+   * longest-standing admin, else registered member, else is deleted; never to a guest.
+   */
+  async release(tx: Transaction, userId: string): Promise<void> {
+    // before their role is read, so a transfer to them cannot slip between
+    await this.lockGroupsOf(tx, userId);
     const owned = await tx
       .select({ groupId: groupMembers.groupId })
       .from(groupMembers)

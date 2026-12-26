@@ -105,7 +105,7 @@ test.describe("in Ukrainian", () => {
     await menu.focus();
     await page.keyboard.press("Enter");
     await button(page, "Назва й опис").press("Enter");
-    await expect(page.getByLabel("Опис")).toBeVisible();
+    await expect(page.getByLabel("Опис", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toHaveCount(0);
     await expect(menu).toBeFocused();

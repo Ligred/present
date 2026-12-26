@@ -972,6 +972,20 @@ describe("an account that ends while it is used", () => {
     expect(roles.map((row) => row.user_id)).toEqual([owner.id]);
   });
 
+  it("does not collide with a reader who ends theirs, when each opened the other's link", async () => {
+    const [one, two] = [await api.person("One"), await api.person("Two")];
+    const [ofOne, ofTwo] = [await list(one, byLink), await list(two, byLink)];
+    await open(await linkOf(one, ofOne), two);
+    await open(await linkOf(two, ofTwo), one);
+
+    const { ended } = await whileHeld(
+      (tx) => tx`select 1 from link_grants where wishlist_id in (${ofOne}, ${ofTwo}) for update`,
+      [calling(1, "DELETE", "me", one), calling(2, "DELETE", "me", two)],
+    );
+
+    expect(ended).toEqual([204, 204]);
+  });
+
   it("does not collide with another member of the same groups who ends theirs", async () => {
     const [owner, member] = [await api.person("Owner"), await api.person("Member")];
     const both = [await group(owner, member), await group(owner, member)].toSorted();
@@ -1109,6 +1123,19 @@ describe("a guest merged while lists change (US8.6)", () => {
     expect(await api.sql`select 1 from wishlist_people where user_id = ${account.id}`).toHaveLength(
       0,
     );
+  });
+
+  it("does not answer that the guest was removed from a group they moved on in", async () => {
+    const { owner, guest, merge } = await withGuest();
+    const family = await group(owner, guest);
+    const id = await list(owner, chosen([guest]));
+
+    const { ended } = await whileHeld(
+      (tx) => tx`select 1 from wishlist_people where wishlist_id = ${id} for update`,
+      [merge(1), calling(2, "DELETE", `groups/${family}/members/${guest.id}`, owner)],
+    );
+
+    expect(ended).toEqual([204, 404]);
   });
 
   it("does not block a friend's list that names the guest again", async () => {
