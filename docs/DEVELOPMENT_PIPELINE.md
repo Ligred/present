@@ -13,12 +13,14 @@ flowchart TD
   GP --> D[3. Develop the batch, task by task]
   D --> MC[Machine checks green]
   MC --> GC{Gate C: code review of the batch diff}
-  GC -->|changes| D
-  GC --> GT{Gate T: one tester, acceptance and adversarial}
-  GT -->|failure| D
-  GT --> GU{Gate U: product check of the batch}
-  GU -->|changes| D
-  GU --> V[5. Re-run gates, tick, commit]
+  MC --> GT{Gate T: one tester, acceptance and adversarial}
+  MC --> GU{Gate U: product check of the batch}
+  GC --> F[Findings of all three, fixed together]
+  GT --> F
+  GU --> F
+  F --> RC{One re-check of the fixes}
+  RC -->|changes| F
+  RC --> V[5. Re-run gates, tick, commit]
   V --> M[6. Close: docs, PR, merge when green]
 ```
 
@@ -38,6 +40,7 @@ If a required model is unavailable, stop and ask the owner; record an approved e
 A batch is the tasks of one phase that go into one pull request.
 
 - Code review, the tester and the product check each run **once per batch**, on the whole diff. A task that others build on (marked "reviewed first" in `tasks.md`) gets its code review before the next task starts.
+- The three work **at the same time on the same green commit**, each in a checkout of their own. Their findings are collected and fixed together, then checked once. Only a blocking finding that would make the others' work useless is fixed first.
 - One tester does both jobs: proves every acceptance criterion, then tries to break the result. **Depth follows risk**: access, privacy, concurrency and anything that counts or divides get the full adversarial pass; plain screens get acceptance plus empty, long, error and offline states.
 - The product check compares the batch with the user stories and the design: does the journey work, is anything missing, confusing or unsafe for the surprise.
 - Machine checks (format, lint, types, unit, integration, e2e) are green before an agent reads the diff. Agents do not report what a tool already reports.
