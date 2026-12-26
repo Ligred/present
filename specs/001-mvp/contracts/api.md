@@ -29,6 +29,6 @@ Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client trans
 | POST /pools/:id/members; PUT /pools/:id/members/:userId/received | organizer; `409` `NO_PLEDGE` |
 | GET, POST /events; GET, PATCH, DELETE /events/:id | for who is in the event or whom it is for, `404` for anyone else; POST never as a guest, `400` `EVENT_DATE_PAST`; PATCH (organizer) title, date, budget; DELETE cancels it; `409` `EVENT_OVER` for any change to a past or cancelled one; its person gets `budget` and `pools` null |
 | POST /events/:id/participants; DELETE /events/:id/participants/:userId; PUT /events/:id/rsvp | organizer; invitees are the organizer's connections, `409` `EVENT_FULL` over 100; the answer is the caller's own, `403` for the person it is for |
-| PUT /events/:id/exclusions; POST /events/:id/draw | organizer; draw returns no pairings; `again: true` replaces pairs that still hold, else `409` `ALREADY_DRAWN`; `409` `DRAW_TOO_FEW`, `DRAW_IMPOSSIBLE`, `DRAW_PREDICTABLE`, `NOT_SANTA` |
+| PUT /events/:id/exclusions; POST /events/:id/draw | organizer; at most 900 exclusions, each one way; draw returns no pairings; `again: true` replaces pairs that still hold, else `409` `ALREADY_DRAWN`; `409` `DRAW_TOO_FEW`, `DRAW_IMPOSSIBLE`, `DRAW_PREDICTABLE`, `NOT_SANTA` |
 | GET /events/:id/my-giftee | own assignment only, with the giftee's lists that the caller can read anyway; null while there is none |
 | POST /link-preview | `{url}` to `{title?, imageUrl?, priceMinor?, currency?}` |

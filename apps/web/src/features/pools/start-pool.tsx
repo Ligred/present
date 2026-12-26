@@ -36,9 +36,10 @@ export function usePoolRecipient(userId: string) {
 /** For something that is on no list (US5.1). */
 export function StartPool({ recipient, event }: { recipient: PersonCard; event?: PoolEvent }) {
   const { t } = useTranslation();
+  const name = t(event ? "pool.start" : "pool.startFree");
 
   return (
-    <Sheet trigger={t("pool.startFree")} className={softButton} title={t("pool.startFree")}>
+    <Sheet trigger={name} className={softButton} title={name}>
       {() => <StartFreePool recipient={recipient} event={event} />}
     </Sheet>
   );

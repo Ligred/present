@@ -3,6 +3,7 @@ import {
   dayInWords,
   dayNumber,
   fullDay,
+  isBehind,
   isDay,
   localDay,
   shortMonth,
@@ -25,6 +26,13 @@ describe("the day of an event", () => {
   it("takes today from the clock of the device", () => {
     expect(localDay(new Date(2027, 0, 5, 23, 59))).toBe("2027-01-05");
     expect(localDay(new Date(2027, 0, 5, 0, 0))).toBe("2027-01-05");
+  });
+
+  it("puts a cancelled event with the past ones once its day has gone", () => {
+    expect(isBehind({ state: "past", date: "2020-01-01" })).toBe(true);
+    expect(isBehind({ state: "cancelled", date: "2020-01-01" })).toBe(true);
+    expect(isBehind({ state: "cancelled", date: localDay() })).toBe(false);
+    expect(isBehind({ state: "open", date: "2020-01-01" })).toBe(false);
   });
 
   it("knows a day that is only half typed", () => {

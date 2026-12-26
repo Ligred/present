@@ -1,7 +1,9 @@
+import type { EventSummary } from "@present/contracts";
+
 /** A day such as 2026-12-31. It has no time, so it is read and written as UTC everywhere. */
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
-/** Today where the person is, for the earliest day that a form offers. */
+/** Today where the person is. */
 export function localDay(now = new Date()): string {
   const two = (value: number) => String(value).padStart(2, "0");
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
@@ -25,3 +27,7 @@ export const shortMonth = format({ month: "short" });
 /** Whether a finished date field can be read: a year that is still being typed cannot. */
 export const isDay = (text: string): boolean =>
   /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(asDate(text).getTime());
+
+/** Whether an event belongs with the past ones: a cancelled one too, once its day has gone. */
+export const isBehind = ({ state, date }: Pick<EventSummary, "state" | "date">): boolean =>
+  state === "past" || (state === "cancelled" && date < localDay());

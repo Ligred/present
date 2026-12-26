@@ -23,6 +23,7 @@ export function MyAnswer({ event, answer }: { event: EventDetails; answer: Answe
           trigger={t("event.leaveDraw")}
           question={t("event.leaveDrawQuestion")}
           action={t("event.leaveDrawAction")}
+          back={t("common.cancel")}
           onConfirm={() => say("no")}
         />
         <Failure error={action.error} />

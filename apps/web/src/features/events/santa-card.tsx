@@ -23,11 +23,15 @@ export function SantaCard({ event, santa }: { event: EventDetails; santa: Santa 
     minute: "2-digit",
   }).format(new Date(santa.drawnAt));
 
+  const takesPart = event.answer === "yes";
+  // the organizer reads it at the draw itself
+  const toldToWait = takesPart && !event.organizing;
+
   return (
     <>
-      {event.answer === "yes" && <MyGiftee eventId={event.id} />}
+      {takesPart && <MyGiftee eventId={event.id} />}
       <p className="mb-4 text-small text-muted">{t("santa.drawnAt", { when })}</p>
-      {santa.needsRedraw && event.state === "open" && !event.organizing && (
+      {santa.needsRedraw && event.state === "open" && toldToWait && (
         <p className="mb-4 rounded-button bg-soft p-4">{t("santa.wait")}</p>
       )}
     </>

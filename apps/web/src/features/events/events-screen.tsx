@@ -9,6 +9,7 @@ import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { Segments } from "../ui/segments.js";
 import { EmptyList } from "../wishlists/empty-list.js";
+import { isBehind } from "./day.js";
 import { EventRow } from "./event-row.js";
 
 const route = getRouteApi("/app/events");
@@ -16,7 +17,7 @@ const shownOnHome = 3;
 
 /** What is ahead starts with the nearest, what is over with the latest. */
 const inView = (events: EventSummary[], past: boolean) => {
-  const some = events.filter((event) => (event.state === "past") === past);
+  const some = events.filter((event) => isBehind(event) === past);
   return past ? some.toReversed() : some;
 };
 

@@ -7,9 +7,11 @@ import { wishlistSummarySchema } from "./wishlists.js";
 
 /** The organizer included, as many as a group can have. */
 export const eventPeopleLimit = 100;
+/** Both ways of every pair in ten families of ten; more would not fit into a request. */
+const exclusionLimit = 900;
 
-/** A day without a time: whose day it is depends on where people are. */
-const daySchema = z.iso.date();
+/** A day without a time: whose day it is depends on where people are. The year 0 never was. */
+const daySchema = z.iso.date().refine((day) => !day.startsWith("0000"));
 
 const texts = {
   title: nameSchema(titleMaxLength),
@@ -52,7 +54,7 @@ const exclusionSchema = z.strictObject({ giverId: z.uuid(), receiverId: z.uuid()
 export const putExclusionsSchema = z.strictObject({
   exclusions: z
     .array(z.strictObject({ giverId: idSchema, receiverId: idSchema }))
-    .max(eventPeopleLimit * (eventPeopleLimit - 1))
+    .max(exclusionLimit)
     .refine((pairs) => pairs.every(({ giverId, receiverId }) => giverId !== receiverId)),
 });
 

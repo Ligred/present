@@ -1,6 +1,6 @@
 import type { Me } from "@present/contracts";
 import { displayNameMaxLength } from "@present/contracts";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUpdateMe } from "../../api/me.js";
 import { Field, fieldClass, primaryButton, quietButton } from "../auth/field.js";
@@ -18,13 +18,16 @@ export function Account({ me }: { me: Me }) {
     day: asText(me.birthday?.day),
     month: asText(me.birthday?.month),
   }));
+  const [fault, setFault] = useState<Fault>();
 
   return (
     <form
       className="mb-6 space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        update.mutate({ displayName: name, birthday: parseBirthday(birthday) });
+        const wrong = faultIn(birthday);
+        setFault(wrong);
+        if (!wrong) update.mutate({ displayName: name, birthday: parseBirthday(birthday) });
       }}
     >
       <Field
@@ -33,7 +36,14 @@ export function Account({ me }: { me: Me }) {
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
-      <BirthdayFields value={birthday} onChange={setBirthday} />
+      <BirthdayFields
+        value={birthday}
+        fault={fault}
+        onChange={(next) => {
+          setFault(undefined);
+          setBirthday(next);
+        }}
+      />
       <button type="submit" className={primaryButton} disabled={update.isPending}>
         {t("profile.save")}
       </button>
@@ -42,6 +52,7 @@ export function Account({ me }: { me: Me }) {
           type="button"
           className={quietButton}
           onClick={() => {
+            setFault(undefined);
             setBirthday({ day: "", month: "" });
             update.mutate({ birthday: null });
           }}
@@ -49,7 +60,7 @@ export function Account({ me }: { me: Me }) {
           {t("profile.clearBirthday")}
         </button>
       )}
-      <SaveStatus saved={update.isSuccess} failed={update.isError} />
+      <SaveStatus saved={update.isSuccess && !fault} failed={update.isError} />
     </form>
   );
 }
@@ -62,18 +73,31 @@ interface Birthday {
 const parseBirthday = ({ day, month }: Birthday) =>
   day && month ? { day: Number(day), month: Number(month) } : null;
 
+type Fault = "birthdayHalf" | "birthdayNever" | undefined;
+
+/** Half a date, or one that no year has, would be lost without a word. */
+function faultIn({ day, month }: Birthday): Fault {
+  if (!day !== !month) return "birthdayHalf";
+  // the year is one with a 29 February; a day too many falls into the next month
+  const real = new Date(2000, Number(month) - 1, Number(day)).getMonth() === Number(month) - 1;
+  return day && !real ? "birthdayNever" : undefined;
+}
+
 function BirthdayFields({
   value,
+  fault,
   onChange,
 }: {
   value: Birthday;
+  fault: Fault;
   onChange: (value: Birthday) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const hintId = useId();
   const monthName = new Intl.DateTimeFormat(i18n.language, { month: "long", timeZone: "UTC" });
 
   return (
-    <fieldset>
+    <fieldset aria-describedby={hintId}>
       <legend className="mb-1 text-small font-bold">{t("profile.birthday")}</legend>
       <div className="grid grid-cols-2 gap-3">
         <select
@@ -103,6 +127,14 @@ function BirthdayFields({
           ))}
         </select>
       </div>
+      <p id={hintId} className="mt-1 text-small text-muted">
+        {t("profile.birthdayHint")}
+      </p>
+      {fault && (
+        <p role="alert" className="mt-1 text-small font-bold text-hot">
+          {t(`profile.${fault}`)}
+        </p>
+      )}
     </fieldset>
   );
 }

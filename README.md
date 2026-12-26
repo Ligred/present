@@ -11,7 +11,7 @@ Stack: React, NestJS, Supabase (Postgres, Auth), Tailwind, ui-sdk, Vite+, Vitest
 
 ## Run it on your computer
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) running, [Node.js 24](https://nodejs.org/) and pnpm (`npm install -g pnpm`). In a terminal:
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) running, [Node.js 24 or newer](https://nodejs.org/) and pnpm (`npm install -g pnpm`, with `sudo` in front if it says `EACCES`). In a terminal:
 
 ```sh
 git clone https://github.com/Ligred/present.git
@@ -29,7 +29,7 @@ In a second terminal, in the same folder, fill it with people, lists, gifts and 
 pnpm demo-data
 ```
 
-Open <http://localhost:5173> and choose "Увійти поштою". The password is `local-test-password`:
+Open <http://localhost:5173> and choose "Увійти поштою" ("Continue with email" in English). The password is `local-test-password`:
 
 | Email | Who |
 | --- | --- |

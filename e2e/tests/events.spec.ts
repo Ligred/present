@@ -99,14 +99,14 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
   await expect(participant(page, "Ірина")).toContainText("іде");
   const before = await page.getByRole("main").ariaSnapshot();
 
-  await button(second, "Зібрати разом на інше").click();
+  await button(second, "Почати збір").click();
   await second.getByLabel("Що даруємо").fill("Квиток");
   await second.getByLabel("Скільки треба").fill("3000");
   await expect(dialog(second).getByLabel("Група")).toHaveCount(0);
   await dialog(second).getByRole("checkbox", { name: "Андрій" }).check();
   await expectNoViolations(second);
   await picture(second, "event-pool-start");
-  await button(second, "Почати збір").click();
+  await dialog(second).getByRole("button", { name: "Почати збір" }).click();
   await expect(heading(second, "Квиток")).toBeVisible();
   await second.getByRole("link", { name: "Подія: День народження" }).click();
   await expect(second.getByRole("link", { name: /Квиток/ })).toBeVisible();
@@ -127,6 +127,7 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
   await expect(heading(first, "Ювілей")).toBeVisible();
   await button(first, "Дії з подією").click();
   await button(first, "Скасувати подію").click();
+  await expect(question(first)).toContainText("Спільні збори, якщо вони є, триватимуть.");
   await confirmWith(first, "Скасувати подію");
   await expect(first.getByText("Подію скасовано.")).toBeVisible();
   await expect(button(first, "Дії з подією")).toHaveCount(0);
@@ -173,7 +174,7 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
 }) => {
   const { first, second, third } = await santaOfFour(page, browser);
   await expect(button(page, "Провести жеребкування")).toBeDisabled();
-  await expect(page.getByText("Потрібно щонайменше троє, хто погодився.")).toBeVisible();
+  await expect(page.getByText("Мають погодитися щонайменше троє.")).toBeVisible();
   await expectNoViolations(page);
   await picture(page, "santa-too-few");
 
@@ -203,6 +204,7 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   }
   await button(page, "Провести жеребкування").click();
   await expect(question(page)).toContainText("Беруть участь: 4.");
+  await expect(question(page)).toContainText("винятки звужують вибір");
   await expectNoViolations(page);
   await picture(page, "santa-draw-question");
   await confirmWith(page, "Провести жеребкування");
@@ -222,6 +224,16 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   await expect(page.getByText(/Готово\. Кожен бачить лише свого отримувача/)).toBeVisible();
   await expectNoViolations(page);
   await picture(page, "santa-drawn-organizer");
+  // to take an exclusion back would undo the draw, so it is asked first
+  await button(page, "Прибрати пару: Оля і Андрій").click();
+  await expect(question(page)).toContainText("жеребкування треба буде провести заново");
+  await expectNoViolations(page);
+  await confirmWith(page, "Скасувати");
+  await expect(question(page)).toHaveCount(0);
+  await first.goto("/events");
+  await expect(
+    first.getByRole("link", { name: /Новий рік.*жеребкування проведено/ }),
+  ).toBeVisible();
 
   const given = [];
   for (const who of [page, first, second, third]) given.push(...(await reveal(who)));
@@ -262,7 +274,7 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   // Olya does not give to Andrii, so with three left the pairs would be known
   await expect(question(page)).toContainText("Коли вас лише троє");
   await confirmWith(page, "Перекинути заново");
-  await expect(page.getByText(/єдиний варіант|неможливо/)).toBeVisible();
+  await expect(page.getByText(/скласти пари неможливо/)).toBeVisible();
   await page
     .getByRole("listitem")
     .filter({ hasText: /Оля і Андрій|Андрій і Оля/ })
@@ -299,6 +311,9 @@ test("a guest answers but cannot plan, and someone taken out sees the event no m
   await expect(participant(page, "Андрій")).toHaveCount(0);
   await friend.reload();
   await expect(heading(friend, "Нічого немає")).toBeVisible();
+  await expect(
+    friend.getByText("Такої події немає, або ти вже не береш у ній участі."),
+  ).toBeVisible();
   await button(page, "Покликати ще").click();
   await dialog(page).getByRole("checkbox", { name: "Андрій" }).check();
   await button(page, "Покликати").click();

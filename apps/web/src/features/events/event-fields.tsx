@@ -37,6 +37,7 @@ export function useEventFields(initial?: Pick<EventDetails, "title" | "date" | "
     currency,
     setCurrency,
     submit,
+    earliest: initial && initial.date < localDay() ? initial.date : localDay(),
     faults: {
       date: isLate,
       budget: asked && budget === undefined,
@@ -68,7 +69,7 @@ export function EventFields({
         <Field
           label={t("event.when")}
           type="date"
-          min={localDay()}
+          min={fields.earliest}
           value={date}
           error={faults.date ? t("event.late") : undefined}
           onChange={(event) => fields.setDate(event.target.value)}

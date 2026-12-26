@@ -27,6 +27,14 @@ test("name, birthday, theme and language are kept, and others see the new name",
 
   await page.goto("/profile");
   await page.getByLabel("Ім’я").fill("Ольга");
+  // half a date, or one that no year has, is not lost without a word
+  await page.getByLabel("День", { exact: true }).selectOption("31");
+  await button(page, "Зберегти").click();
+  await expect(page.getByRole("alert")).toHaveText("Обери і день, і місяць.");
+  await page.getByLabel("Місяць").selectOption({ label: "лютий" });
+  await button(page, "Зберегти").click();
+  await expect(page.getByRole("alert")).toHaveText("Такої дати немає.");
+  await expectNoViolations(page);
   await page.getByLabel("День", { exact: true }).selectOption("3");
   await page.getByLabel("Місяць").selectOption({ label: "січень" });
   await button(page, "Зберегти").click();

@@ -11,7 +11,7 @@ import { Screen } from "../shell/screen.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { MyAnswer } from "./my-answer.js";
-import { dayInWords } from "./day.js";
+import { dayInWords, isBehind } from "./day.js";
 import { EventMenu } from "./event-menu.js";
 import { useEventWords } from "./event-words.js";
 import { Participants } from "./participants.js";
@@ -21,10 +21,13 @@ import { SantaDesk } from "./santa-desk.js";
 const route = getRouteApi("/app/events/$eventId");
 
 export function EventScreen() {
+  const { t } = useTranslation();
   const { eventId } = route.useParams();
   const event = useEvent(eventId);
   const me = useMe();
-  if (event.error instanceof ApiError && event.error.status === 404) return <NotFound />;
+  if (event.error instanceof ApiError && event.error.status === 404) {
+    return <NotFound body={t("event.gone")} />;
+  }
   if (event.error && !event.data) {
     return <Failure error={event.error} onRetry={() => void event.refetch()} />;
   }
@@ -38,7 +41,7 @@ function OneEvent({ event, myId }: { event: EventDetails; myId: string }) {
   return (
     <Screen
       title={event.title}
-      back={{ to: "/events", search: event.state === "past" ? { tab: "past" } : {} }}
+      back={{ to: "/events", search: isBehind(event) ? { tab: "past" } : {} }}
       action={event.organizing && open ? <EventMenu event={event} /> : undefined}
     >
       <div className="lg:grid lg:grid-cols-2 lg:gap-10">
@@ -122,6 +125,7 @@ function EventPools({
       <h2 id="event-pools" className="mb-2 text-title font-extrabold">
         {t("event.pools")}
       </h2>
+      <p className="mb-2 text-small text-muted">{t("event.poolsHint")}</p>
       <ul className="mb-3">
         {pools.map((pool) => (
           <li key={pool.id}>

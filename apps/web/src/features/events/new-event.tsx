@@ -160,6 +160,7 @@ function Honoree({
         ))}
         <option value={me.id}>{t("event.forMe")}</option>
       </Select>
+      {!value && <p className="mt-2 text-small text-muted">{t("event.forNobodyHint")}</p>}
       {chosen && (
         <p className="mt-2 rounded-button bg-soft p-4 break-words">
           {t("event.honoreeSees", { name: chosen.displayName })}

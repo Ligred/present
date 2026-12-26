@@ -1,9 +1,11 @@
 // Fills the local app with something to look at: the three seeded people, their lists, gifts, a
 // pool and events. Everything goes through the running API, so it can only make what a person can.
 const api = `http://localhost:${process.env.PORT ?? 3000}/api`;
-const { SUPABASE_URL: authUrl, SUPABASE_SECRET_KEY: key } = process.env;
-if (!authUrl || !key) throw new Error("no .env: run `pnpm local-env` first");
-if (!["127.0.0.1", "localhost"].includes(new URL(authUrl).hostname)) {
+const { SUPABASE_URL: authUrl, SUPABASE_SECRET_KEY: key, DATABASE_URL: database } = process.env;
+if (!authUrl || !key || !database) throw new Error("no .env: run `pnpm local-env` first");
+// the API writes to the one while people sign in at the other, so neither may be hosted
+const isLocal = (url) => ["127.0.0.1", "localhost"].includes(new URL(url).hostname);
+if (![authUrl, database].every(isLocal)) {
   throw new Error("demo data is only for the local stack");
 }
 

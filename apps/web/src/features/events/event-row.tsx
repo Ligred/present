@@ -5,6 +5,12 @@ import { row } from "../ui/buttons.js";
 import { dayNumber, shortMonth } from "./day.js";
 import { useEventWords } from "./event-words.js";
 
+/** Said to everyone in a draw, because nothing else tells them that there are pairs, or new ones. */
+function drawOf({ state, santa }: EventSummary) {
+  if (state !== "open" || !santa?.drawnAt) return undefined;
+  return santa.needsRedraw ? "broken" : "done";
+}
+
 /** What the caller could do next, or how it ended; nothing for an event that just is. */
 function markOf({ state, answer, organizing, santa }: EventSummary) {
   if (state !== "open") return state === "cancelled" ? state : undefined;
@@ -21,7 +27,12 @@ export function EventRow({ event }: { event: EventSummary }) {
   const { t, i18n } = useTranslation();
   const words = useEventWords();
   const mark = markOf(event);
-  const facts = [...words(event), t("event.people", { total: event.peopleCount })];
+  const draw = drawOf(event);
+  const facts = [
+    ...words(event),
+    t("event.people", { total: event.peopleCount }),
+    draw && t(`event.drawn.${draw}`),
+  ].filter(Boolean);
 
   return (
     <Link to="/events/$eventId" params={{ eventId: event.id }} className={row}>

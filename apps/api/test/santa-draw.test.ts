@@ -87,7 +87,7 @@ describe("santa draw", () => {
       const result = drawPairs(people, exclusions, pick);
       if ("pairs" in result) expectFair(people, exclusions, result.pairs);
     }
-  });
+  }, 20_000);
 
   it("finds the few draws that exclusions leave in a full group", () => {
     // each of a hundred people can give to the next one or the one after

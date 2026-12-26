@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
 import { primaryButton } from "../auth/field.js";
 import { row, softButton } from "../ui/buttons.js";
+import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 import { Select } from "../ui/select.js";
 import { Sheet } from "../ui/sheet.js";
@@ -34,15 +35,18 @@ const toExclusions = (pairs: Pair[]): Exclusion[] =>
     { giverId: other, receiverId: one },
   ]);
 
-/** Who shall not give to whom, for example a couple (US6.2). Only the organizer sees this. */
+/**
+ * Who shall not give to whom, for example a couple (US6.2). Only the organizer sees this. While
+ * the draw `holds`, they are told that a change undoes it.
+ */
 export function Exclusions({
   event,
   exclusions,
-  drawn,
+  holds,
 }: {
   event: EventDetails;
   exclusions: Exclusion[];
-  drawn: boolean;
+  holds: boolean;
 }) {
   const { t } = useTranslation();
   const people = event.participants;
@@ -71,17 +75,12 @@ export function Exclusions({
           return (
             <li key={`${pair[0].userId} ${pair[1].userId}`} className={row}>
               <span className="min-w-0 flex-1 break-words">{t("santa.pair", names)}</span>
-              <button
-                type="button"
-                className={softButton}
-                aria-label={t("santa.removePair", names)}
-                aria-busy={action.isPending}
-                onClick={() => {
-                  if (!action.isPending) save(pairs.filter((each) => each !== pair));
-                }}
-              >
-                {t("santa.allow")}
-              </button>
+              <RemovePair
+                label={t("santa.removePair", names)}
+                holds={holds}
+                busy={action.isPending}
+                onRemove={() => save(pairs.filter((each) => each !== pair))}
+              />
             </li>
           );
         })}
@@ -92,7 +91,7 @@ export function Exclusions({
           {(close) => (
             <NewPair
               people={people}
-              drawn={drawn}
+              holds={holds}
               busy={action.isPending}
               error={action.error}
               onAdd={(pair) => save([...pairs, pair], close)}
@@ -104,15 +103,57 @@ export function Exclusions({
   );
 }
 
+/** Asks first only when it would undo a draw: putting the pair back does not bring that back. */
+function RemovePair({
+  label,
+  holds,
+  busy,
+  onRemove,
+}: {
+  label: string;
+  holds: boolean;
+  busy: boolean;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation();
+  const remove = () => {
+    if (!busy) onRemove();
+  };
+  if (holds) {
+    return (
+      <Confirm
+        trigger={t("santa.allow")}
+        triggerLabel={label}
+        className={softButton}
+        question={`${t("santa.removePairQuestion")} ${t("santa.changesDraw")}`}
+        action={t("santa.allow")}
+        back={t("common.cancel")}
+        onConfirm={remove}
+      />
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={softButton}
+      aria-label={label}
+      aria-busy={busy}
+      onClick={remove}
+    >
+      {t("santa.allow")}
+    </button>
+  );
+}
+
 function NewPair({
   people,
-  drawn,
+  holds,
   busy,
   error,
   onAdd,
 }: {
   people: Participant[];
-  drawn: boolean;
+  holds: boolean;
   busy: boolean;
   error: Error | null;
   onAdd: (pair: Pair) => void;
@@ -145,7 +186,7 @@ function NewPair({
       <p className="text-small text-muted">
         {t(one === other ? "santa.twoPeople" : "santa.bothWays")}
       </p>
-      {drawn && <p className="rounded-button bg-soft p-4">{t("santa.changesDraw")}</p>}
+      {holds && <p className="rounded-button bg-soft p-4">{t("santa.changesDraw")}</p>}
       <button type="submit" className={primaryButton} disabled={busy || one === other}>
         {t("santa.add")}
       </button>

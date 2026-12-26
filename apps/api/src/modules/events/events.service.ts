@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import {
   eventPeopleLimit,
   type CreateEvent,
@@ -9,7 +9,6 @@ import {
   type UpdateEvent,
 } from "@present/contracts";
 import { and, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
-import { BadRequestException } from "@nestjs/common";
 import { Database, type Transaction } from "../../database/database.js";
 import { badRequest, conflict, forbidden, notFound } from "../../http.js";
 import { canStartEvent, changesWhoTakesPart } from "../access/event-rules.js";

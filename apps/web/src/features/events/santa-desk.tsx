@@ -8,6 +8,13 @@ import { Exclusions } from "./exclusions.js";
 
 type Santa = NonNullable<EventDetails["santa"]>;
 const fewest = 3;
+/** Up to here a few exclusions can leave so little choice that one pair gives others away. */
+const few = 5;
+
+function hintAt(coming: number, exclusions: number) {
+  if (coming === fewest) return "santa.guessable";
+  return coming <= few && exclusions > 0 ? "santa.fewChoices" : undefined;
+}
 
 /** Where the organizer draws. They learn that it worked, and nothing of the pairs (US6.3). */
 export function SantaDesk({ event, santa }: { event: EventDetails; santa: Santa }) {
@@ -16,6 +23,8 @@ export function SantaDesk({ event, santa }: { event: EventDetails; santa: Santa 
     event.participants.filter((person) => person.answer === answer).length;
   const [coming, silent] = [said("yes"), said("invited")];
   const drawn = santa.drawnAt !== null;
+  const exclusions = santa.exclusions ?? [];
+  const hint = hintAt(coming, exclusions.length);
 
   return (
     <section aria-labelledby="santa-desk" className="mb-6">
@@ -34,8 +43,8 @@ export function SantaDesk({ event, santa }: { event: EventDetails; santa: Santa 
           </p>
         )}
       </div>
-      <Draw eventId={event.id} drawn={drawn} coming={coming} silent={silent} />
-      <Exclusions event={event} exclusions={santa.exclusions ?? []} drawn={drawn} />
+      <Draw eventId={event.id} drawn={drawn} coming={coming} silent={silent} hint={hint} />
+      <Exclusions event={event} exclusions={exclusions} holds={drawn && !santa.needsRedraw} />
     </section>
   );
 }
@@ -45,21 +54,22 @@ function Draw({
   drawn,
   coming,
   silent,
+  hint,
 }: {
   eventId: string;
   drawn: boolean;
   coming: number;
   silent: number;
+  hint: ReturnType<typeof hintAt>;
 }) {
   const { t } = useTranslation();
   const action = useAction();
   const name = t(drawn ? "santa.redraw" : "santa.draw");
   const question = [
-    drawn && t("santa.redrawQuestion"),
+    t(drawn ? "santa.redrawQuestion" : "santa.drawQuestion"),
     t("santa.inDraw", { total: coming }),
     silent > 0 && t("santa.silent", { total: silent }),
-    // with three, anyone who knows one pair knows them all
-    coming === fewest && t("santa.guessable"),
+    hint && t(hint),
   ].filter(Boolean);
 
   return (
@@ -77,6 +87,7 @@ function Draw({
           className={primaryButton}
           question={question.join(" ")}
           action={name}
+          back={t("common.cancel")}
           onConfirm={() =>
             action.mutate({
               method: "POST",

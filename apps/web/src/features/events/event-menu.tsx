@@ -135,12 +135,17 @@ export function InviteMore({ event, close }: { event: EventDetails; close: () =>
 function CancelEvent({ event, close }: { event: EventDetails; close: () => void }) {
   const { t } = useTranslation();
   const action = useAction(close);
+  const question = [
+    t(event.santa?.drawnAt ? "event.cancelDrawn" : "event.cancelQuestion"),
+    // nobody else can have pools in an event, and whom it is for is not told that there are any
+    ...(event.honoree ? [t("event.poolsGoOn")] : []),
+  ];
 
   return (
     <>
       <Confirm
         trigger={t("event.cancel")}
-        question={t(event.santa?.drawnAt ? "event.cancelDrawn" : "event.cancelQuestion")}
+        question={question.join(" ")}
         action={t("event.cancel")}
         onConfirm={() => action.mutate({ method: "DELETE", path: `events/${event.id}` })}
       />
