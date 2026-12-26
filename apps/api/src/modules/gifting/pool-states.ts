@@ -3,7 +3,8 @@ import type { Pool, PoolSummary } from "@present/contracts";
 import { and, asc, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Database, type Transaction } from "../../database/database.js";
-import { canReadPool, type Viewer } from "../access/predicates.js";
+import { canReadEvent, canReadPool, type Viewer } from "../access/predicates.js";
+import { events } from "../events/events.schema.js";
 import { groups } from "../groups/groups.schema.js";
 import { profiles } from "../users/users.schema.js";
 import { items, wishlists } from "../wishlists/wishlists.schema.js";
@@ -88,13 +89,23 @@ export class PoolStates {
     return this.database.snapshot((tx) => this.summaries(tx, me, undefined));
   }
 
+  /** The caller's pools in one event. Only for someone the event is not for. */
+  inEvent(tx: Transaction, me: Viewer, eventId: string): Promise<PoolSummary[]> {
+    return this.summaries(tx, me, eq(giftPools.eventId, eventId));
+  }
+
   /** One pool with everyone in it; someone who is not gets nothing, whoever they are. */
   get(me: Viewer, poolId: string): Promise<Pool | undefined> {
     return this.database.snapshot(async (tx) => {
       const [place] = await rowsWhere(tx, and(eq(giftPools.id, poolId), canReadPool(me)));
       if (!place) return undefined;
       const members = await membersOf(tx, [poolId]);
-      return toPool(place, members, me.id);
+      const [event] = await tx
+        .select({ id: events.id, title: events.title })
+        .from(events)
+        .innerJoin(giftPools, eq(giftPools.eventId, events.id))
+        .where(and(eq(giftPools.id, poolId), canReadEvent(me)));
+      return { ...toPool(place, members, me.id), event: event ?? null };
     });
   }
 
@@ -148,7 +159,7 @@ export class PoolStates {
   }
 }
 
-function toPool(place: Place, members: Member[], readerId: string): Pool {
+function toPool(place: Place, members: Member[], readerId: string): Omit<Pool, "event"> {
   const { pool, item, group } = place;
   const organizer = members.find((member) => member.userId === pool.organizerId);
   return {

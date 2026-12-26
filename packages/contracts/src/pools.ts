@@ -11,6 +11,8 @@ const start = {
   target: targetSchema,
   /** Everyone in the pool is then in this group; a guest can only be in such a pool (FR-015). */
   groupId: idSchema.nullable(),
+  /** An event of the recipient that the caller is in, with the same group (US6.1). */
+  eventId: idSchema.nullable().default(null),
   people,
 };
 
@@ -81,6 +83,8 @@ export const poolSchema = z.strictObject({
     ])
     .nullable(),
   group: groupCardSchema.nullable(),
+  /** The event it belongs to, for whoever can see that event. */
+  event: z.strictObject({ id: z.uuid(), title: z.string() }).nullable(),
   /** Null once they left and nobody could take over (FR-008). */
   organizer: personCardSchema.nullable(),
   members: z.array(poolMemberSchema),
@@ -92,7 +96,7 @@ export const poolInviteeSchema = z.strictObject({
   isGuest: z.boolean(),
 });
 
-export type CreatePool = z.infer<typeof createPoolSchema>;
+export type CreatePool = z.input<typeof createPoolSchema>;
 export type UpdatePool = z.infer<typeof updatePoolSchema>;
 export type PoolStatus = z.infer<typeof statusSchema>;
 export type PoolSummary = z.infer<typeof poolSummarySchema>;

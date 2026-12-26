@@ -14,7 +14,7 @@ type Pick = (below: number) => number;
 /** For each giver, by index, the index of the receiver. */
 type Matching = number[];
 
-export const fewestPeople = 3;
+const fewestPeople = 3;
 /** Without exclusions about one shuffle in three fits, so this many only fail on hard ones. */
 const shuffles = 500;
 

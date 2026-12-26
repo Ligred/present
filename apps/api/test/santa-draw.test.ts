@@ -42,10 +42,11 @@ const receiverIn = (draw: Pair[], giver: string) =>
 function expectFair(people: string[], exclusions: Pair[], pairs: Pair[]) {
   expect(pairs.map((each) => each.giverId).toSorted()).toEqual(people.toSorted());
   expect(pairs.map((each) => each.receiverId).toSorted()).toEqual(people.toSorted());
-  for (const { giverId, receiverId } of pairs) {
-    expect(giverId).not.toBe(receiverId);
-    expect(exclusions).not.toContainEqual(pair(giverId, receiverId));
-  }
+  const refused = new Set(exclusions.map((each) => `${each.giverId} ${each.receiverId}`));
+  const wrong = pairs.filter(
+    (each) => each.giverId === each.receiverId || refused.has(`${each.giverId} ${each.receiverId}`),
+  );
+  expect(wrong).toEqual([]);
 }
 
 function randomGroup(pick: (below: number) => number, most: number) {

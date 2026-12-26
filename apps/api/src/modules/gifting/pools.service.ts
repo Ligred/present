@@ -6,11 +6,13 @@ import { badRequest, conflict, forbidden, notFound } from "../../http.js";
 import { canBecome, canStartPool } from "../access/pool-rules.js";
 import {
   canReadPool,
+  fitsItsEvent,
   isGone,
   mayJoinPool,
   mayStartPool,
   type Viewer,
 } from "../access/predicates.js";
+import { events } from "../events/events.schema.js";
 import { GroupsService } from "../groups/groups.service.js";
 import { profiles } from "../users/users.schema.js";
 import { ItemHolds } from "../wishlists/item-holds.js";
@@ -59,7 +61,7 @@ export class PoolsService {
 
   async create(me: Viewer, values: CreatePool): Promise<Pool> {
     if (!canStartPool(me)) throw forbidden();
-    const { target, groupId, people } = values;
+    const { target, groupId, eventId = null, people } = values;
     const poolId = await this.database.db.transaction(async (tx) => {
       await this.groups.lockLivePerson(tx, me.id);
       const gift = await this.giftFor(tx, me, values);
@@ -67,8 +69,9 @@ export class PoolsService {
       const { recipientId } = gift;
       if (new Set([me.id, recipientId, ...people]).size < people.length + 2) throw badRequest();
       if (groupId && !(await this.groups.holdGroups(tx, [groupId])).size) throw badRequest();
-      await this.requireLive(tx, [recipientId, ...people]);
+      await this.groups.requirePeople(tx, [recipientId, ...people]);
       await takeTurn(tx);
+      if (eventId && !(await tx.$count(events, eq(events.id, eventId)))) throw badRequest();
       if (gift.itemId && (await this.states.isPooled(tx, gift.itemId))) {
         throw conflict("ITEM_IN_POOL", "It is being bought together already");
       }
@@ -77,6 +80,7 @@ export class PoolsService {
         .values({
           ...gift,
           groupId,
+          eventId,
           organizerId: me.id,
           targetMinor: target.minor,
           currency: target.currency,
@@ -86,7 +90,12 @@ export class PoolsService {
       await tx
         .insert(poolMembers)
         .values([me.id, ...people].map((userId) => ({ poolId: pool.id, userId })));
-      await this.requireAllowed(tx, pool.id, [me.id], mayStartPool(profiles));
+      await this.requireAllowed(
+        tx,
+        pool.id,
+        [me.id],
+        sql`${mayStartPool(profiles)} and ${fitsItsEvent(me)}`,
+      );
       await this.requireAllowed(tx, pool.id, people, mayJoinPool(profiles));
       return pool.id;
     });
@@ -134,7 +143,7 @@ export class PoolsService {
           mayJoinPool(profiles),
         );
       },
-      (tx) => this.requireLive(tx, people),
+      (tx) => this.groups.requirePeople(tx, people),
     );
     return this.get(me, poolId);
   }
@@ -229,11 +238,6 @@ export class PoolsService {
   private async isForNobody(tx: Transaction, poolId: string): Promise<boolean> {
     const lost = and(eq(giftPools.id, poolId), isGone(giftPools.recipientId));
     return (await tx.$count(giftPools, lost)) > 0;
-  }
-
-  private async requireLive(tx: Transaction, people: string[]): Promise<void> {
-    const live = await this.groups.holdPeople(tx, people);
-    if (!people.every((id) => live.has(id))) throw badRequest();
   }
 
   /** Asked of the rows just written, so there is one rule for getting in and for staying. */

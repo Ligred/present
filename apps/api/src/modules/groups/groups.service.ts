@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { CreateGroup, Group, GroupSummary, Person, UpdateGroup } from "@present/contracts";
 import { and, asc, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
-import { conflict, forbidden, notFound, unauthenticated } from "../../http.js";
+import { badRequest, conflict, forbidden, notFound, unauthenticated } from "../../http.js";
 import {
   canChangeRole,
   canCreateGroup,
@@ -231,6 +231,12 @@ export class GroupsService {
       .orderBy(asc(profiles.id))
       .for("share");
     return new Set(live.map((person) => person.id));
+  }
+
+  /** The same for people someone named; if one of them is gone, or never was, it is a 400. */
+  async requirePeople(tx: Transaction, personIds: string[]): Promise<void> {
+    const live = await this.holdPeople(tx, personIds);
+    if (!personIds.every((id) => live.has(id))) throw badRequest();
   }
 
   /**
