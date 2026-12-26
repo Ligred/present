@@ -200,6 +200,8 @@ const routes: Record<string, Call[]> = {
   "POST /api/invites/preview": [({ inviteToken }) => ["invites/preview", { token: inviteToken }]],
   "POST /api/invites/accept": [({ inviteToken }) => ["invites/accept", { token: inviteToken }]],
   "DELETE /api/invites/:id": [({ inviteId }) => [`invites/${inviteId}`]],
+  // refused before anything is sent, so the test stays on this machine
+  "POST /api/link-preview": [() => ["link-preview", { url: "http://127.0.0.1/" }]],
   "GET /api/wishlists": [() => ["wishlists"]],
   "POST /api/wishlists": [() => ["wishlists", { title: "Новий", audience: everyone }]],
   "GET /api/wishlists/:id": [
@@ -354,9 +356,9 @@ const routes: Record<string, Call[]> = {
   "DELETE /api/me": [() => ["me"]],
 };
 
-/** Calls the owner is refused: giving to themselves, a removed item, no link, a deleted account. */
+/** Calls the owner is refused: an address of this machine, giving to themselves, a removed item, no link, a deleted account. */
 const meantToFail =
-  /maintenance|items\/:id\/claim #|pool-invitees|POST .+pools #[12]$|pools\/:id|PATCH .+items\/:id #3$|DELETE .+items\/:id #1$|(PATCH|PUT) .+events\/:id(\/rsvp)? #1$|exclusions #0$|GET .+share-link #1|\/me #0, then/;
+  /maintenance|link-preview|items\/:id\/claim #|pool-invitees|POST .+pools #[12]$|pools\/:id|PATCH .+items\/:id #3$|DELETE .+items\/:id #1$|(PATCH|PUT) .+events\/:id(\/rsvp)? #1$|exclusions #0$|GET .+share-link #1|\/me #0, then/;
 
 /** Runs every call as the owner. Reads are repeated after each change, so a trace it leaves shows. */
 async function walk(world: World) {

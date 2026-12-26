@@ -1,4 +1,4 @@
-import { HttpException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import type {
   AcceptInvite,
   CreatedInvite,
@@ -11,7 +11,7 @@ import type {
 import { and, asc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { createHash, randomBytes } from "node:crypto";
 import { Database, type Transaction } from "../../database/database.js";
-import { badRequest, conflict, forbidden, notFound } from "../../http.js";
+import { badRequest, conflict, forbidden, notFound, tooMany } from "../../http.js";
 import { canInvite, canRevokeInvite } from "../access/group-rules.js";
 import { memberOf } from "../access/predicates.js";
 import { RateLimiter } from "../access/rate-limiter.js";
@@ -181,8 +181,6 @@ export class InvitesService {
   }
 
   private async limit(key: string, calls: number): Promise<void> {
-    if (!(await this.limiter.hit(key, calls, window))) {
-      throw new HttpException({ code: "RATE_LIMITED", message: "Too many attempts" }, 429);
-    }
+    if (!(await this.limiter.hit(key, calls, window))) throw tooMany();
   }
 }

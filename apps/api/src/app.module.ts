@@ -6,6 +6,7 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { EventsModule } from "./modules/events/events.module.js";
 import { GiftingModule } from "./modules/gifting/gifting.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
+import { LinkPreviewModule } from "./modules/link-preview/link-preview.module.js";
 import { UsersModule } from "./modules/users/users.module.js";
 import { WishlistsModule } from "./modules/wishlists/wishlists.module.js";
 import { noStore, NoStoreExceptionFilter } from "./no-store.js";
@@ -19,6 +20,7 @@ import { noStore, NoStoreExceptionFilter } from "./no-store.js";
     WishlistsModule,
     GiftingModule,
     EventsModule,
+    LinkPreviewModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: NoStoreExceptionFilter }],

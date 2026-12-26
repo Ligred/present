@@ -1,9 +1,4 @@
-import { maxPriceMinor, type Price } from "@present/contracts";
-
-/** How many digits a currency has after the point: 2 for UAH, 0 for JPY. */
-const fractionDigits = (currency: string) =>
-  new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
-    .maximumFractionDigits ?? 2;
+import { fractionDigits, priceOf, type Price } from "@present/contracts";
 
 /**
  * A typed price in minor units: spaces are ignored, a point or a comma starts the fraction.
@@ -11,12 +6,7 @@ const fractionDigits = (currency: string) =>
  */
 export function parsePrice(text: string, currency: string): Price | null | undefined {
   const clean = text.replace(/\s/g, "").replace(",", ".");
-  if (!clean) return null;
-  const digits = fractionDigits(currency);
-  const [, whole = "", fraction = ""] = /^(\d{1,10})(?:\.(\d+))?$/.exec(clean) ?? [];
-  if (!whole || fraction.length > digits) return undefined;
-  const minor = Number(whole + fraction.padEnd(digits, "0"));
-  return minor > maxPriceMinor ? undefined : { minor, currency };
+  return clean ? priceOf(clean, currency) : null;
 }
 
 /** The same price as someone would type it, for a form that edits it. */

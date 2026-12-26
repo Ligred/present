@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -16,6 +17,8 @@ export const badRequest = () =>
   new BadRequestException({ code: "INVALID_REQUEST", message: "Invalid request" });
 export const forbidden = (code = "FORBIDDEN", message = "Not allowed") =>
   new ForbiddenException({ code, message });
+export const tooMany = () =>
+  new HttpException({ code: "RATE_LIMITED", message: "Too many attempts" }, 429);
 export const conflict = (code: string, message: string) => new ConflictException({ code, message });
 
 /** A body checked against its contract, or 400. */
