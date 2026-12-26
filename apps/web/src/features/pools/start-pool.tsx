@@ -41,18 +41,29 @@ function StartFreePool({ recipient }: { recipient: PersonCard }) {
 
 /** In which group, and whom of it. */
 function useChoice(recipientId: string, itemId: string | undefined) {
-  const groups = usePoolRecipient(recipientId)?.groups ?? [];
   const { within, error, retry } = usePoolCandidates({ recipientId, itemId });
-  const hasSomeone = ({ id }: { id: string }) => within(id)?.length;
-  const [group, setGroup] = useState<string>();
-  // the first group that has someone to ask. Settled once it is known, so reading people again
-  // does not change it under their hands
-  if (group === undefined && within(null)) setGroup(groups.find(hasSomeone)?.id ?? "");
-  const groupId = (group ?? groups[0]?.id) || null;
+  const { groups, groupId, setGroup } = useGroup(recipientId, within);
   const candidates = within(groupId);
   const [ticked, onChange] = useState<string[]>([]);
   const chosen = shownAmong(ticked, candidates);
   return { groups, groupId, setGroup, choice: { candidates, error, retry, chosen, onChange } };
+}
+
+type Within = ReturnType<typeof usePoolCandidates>["within"];
+
+/** Undefined until it is known, and empty when no group has someone to ask. */
+function firstToAsk(groups: { id: string }[], within: Within) {
+  if (!within(null)) return undefined;
+  return groups.find((group) => within(group.id)?.length)?.id ?? "";
+}
+
+/** Settled once it is known, so reading people again does not change it under their hands. */
+function useGroup(recipientId: string, within: Within) {
+  const groups = usePoolRecipient(recipientId)?.groups ?? [];
+  const [group, setGroup] = useState<string>();
+  const first = firstToAsk(groups, within);
+  if (group === undefined && first !== undefined) setGroup(first);
+  return { groups, groupId: (group ?? groups[0]?.id) || null, setGroup };
 }
 
 /** What it is for, how much is needed and who is asked; then the pool opens. */
