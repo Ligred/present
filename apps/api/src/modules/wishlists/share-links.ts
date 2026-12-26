@@ -2,9 +2,10 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import type { ShareToken } from "@present/contracts";
 import { and, eq } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
-import { conflict, forbidden } from "../../http.js";
+import { conflict, forbidden, unauthenticated } from "../../http.js";
 import { canShareByLink } from "../access/list-rules.js";
 import { mayHoldLink, sharedByLink, type Viewer } from "../access/predicates.js";
+import { GroupsService } from "../groups/groups.service.js";
 import { lockOwnList } from "./owned-lists.js";
 import { ShareTokens } from "./share-tokens.js";
 import { linkGrants, wishlists } from "./wishlists.schema.js";
@@ -19,6 +20,7 @@ export class ShareLinks {
   constructor(
     private readonly database: Database,
     private readonly tokens: ShareTokens,
+    private readonly groups: GroupsService,
   ) {}
 
   /** The same link each time, so the owner can copy it again. */
@@ -73,6 +75,8 @@ export class ShareLinks {
         .from(wishlists)
         .where(and(opened, mayHoldLink(me)));
       if (!held) return { ...list, remembered: false };
+      // their account may have ended since the request was let in
+      if (!(await this.groups.holdPeople(tx, [me.id])).has(me.id)) throw unauthenticated();
       await tx
         .insert(linkGrants)
         .values({ wishlistId: list.id, userId: me.id })

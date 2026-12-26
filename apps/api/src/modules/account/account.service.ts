@@ -35,10 +35,12 @@ export class AccountService {
     this.auth.ensureConfigured();
     const erased = await this.database.db.transaction(async (tx) => {
       await this.groups.lockPerson(tx, userId);
+      await this.lists.lock(tx, [userId]);
       if (!(await stillDue(tx))) return false;
       await this.lists.release(tx, userId);
       await this.groups.release(tx, userId);
       await this.users.tombstone(tx, userId);
+      await this.lists.forget(tx, userId);
       return true;
     });
     if (erased) await this.forget(userId);
@@ -52,18 +54,15 @@ export class AccountService {
     if (!canMergeGuest(me, guest)) throw forbidden();
     this.auth.ensureConfigured();
     await this.database.db.transaction(async (tx) => {
-      await this.requireLiveGuest(tx, guest.id);
+      for (const id of [guest.id, me.id].toSorted()) await this.groups.lockPerson(tx, id);
+      await this.lists.lock(tx, [guest.id, me.id]);
+      // a token may still say "guest" after that guest was upgraded or merged
+      if (!(await this.users.lockGuest(tx, guest.id))) throw badRequest();
       await this.groups.hand(tx, guest.id, me.id);
       await this.lists.hand(tx, guest.id, me.id);
       await this.users.tombstone(tx, guest.id);
     });
     await this.forget(guest.id);
-  }
-
-  /** A token may still say "guest" after that guest was upgraded or merged. */
-  private async requireLiveGuest(tx: Transaction, id: string): Promise<void> {
-    await this.groups.lockPerson(tx, id);
-    if (!(await this.users.lockGuest(tx, id))) throw badRequest();
   }
 
   /** The data is already gone, so a failure here is left for cleanup to repeat. */

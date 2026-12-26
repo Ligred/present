@@ -4,7 +4,7 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import { conflict, notFound } from "../../http.js";
 import type { Viewer } from "../access/predicates.js";
-import { lockOwnList } from "./owned-lists.js";
+import { lockOwnList, lockOwnLists } from "./owned-lists.js";
 import { items } from "./wishlists.schema.js";
 
 const itemsPerList = 200;
@@ -119,15 +119,14 @@ export class ItemsService {
     });
   }
 
-  /** Locks the item's list, and the one it moves to, in one order so two moves cannot deadlock. */
+  /** Locks the item's list, and the one it moves to. */
   private async lockListOf(tx: Transaction, me: Viewer, itemId: string, target?: string) {
     const [item] = await tx
       .select({ listId: items.wishlistId })
       .from(items)
       .where(and(eq(items.id, itemId), listed()));
     if (!item) throw notFound();
-    const lists = new Set([item.listId, target ?? item.listId]);
-    for (const id of [...lists].toSorted()) await lockOwnList(tx, me, id);
+    await lockOwnLists(tx, me, [item.listId, target ?? item.listId]);
     return item.listId;
   }
 

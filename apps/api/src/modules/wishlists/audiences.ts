@@ -28,9 +28,21 @@ export class Audiences {
 
   /** Replaces the names; a list that is not "selected" keeps none from before. */
   async replace(tx: Transaction, listId: string, audience: Audience): Promise<void> {
-    // before the old names go, or a group being deleted meanwhile would wait for them in a circle
     const named = audience.visibility === "selected" ? audience : { people: [], groups: [] };
-    if (!(await this.groups.hold(tx, named.groups, named.people))) throw badRequest();
+    // groups, then people, then the rows that name them: the order the end of an account
+    // takes them in. The groups named before count too, since deleting one removes its row.
+    const before = await tx
+      .select({ groupId: wishlistGroups.groupId })
+      .from(wishlistGroups)
+      .where(eq(wishlistGroups.wishlistId, listId));
+    const touched = [...named.groups, ...before.map((row) => row.groupId)];
+    const groupsThere = await this.groups.holdGroups(tx, touched);
+    const peopleThere = await this.groups.holdPeople(tx, named.people);
+    const known =
+      named.groups.every((id) => groupsThere.has(id)) &&
+      named.people.every((id) => peopleThere.has(id));
+    if (!known) throw badRequest();
+
     await tx.delete(wishlistPeople).where(eq(wishlistPeople.wishlistId, listId));
     await tx.delete(wishlistGroups).where(eq(wishlistGroups.wishlistId, listId));
     const people = named.people.map((userId) => ({ wishlistId: listId, userId }));

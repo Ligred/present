@@ -5,6 +5,7 @@ import { useGroups, usePeople } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { primaryButton } from "../auth/field.js";
 import { Choice } from "../ui/choice.js";
+import { Failure } from "../ui/failure.js";
 
 type Visibility = Audience["visibility"];
 interface Names {
@@ -36,8 +37,8 @@ export function AudienceForm({
 }) {
   const { t } = useTranslation();
   const me = useMe();
-  const groups = useGroups().data ?? [];
-  const people = usePeople().data ?? [];
+  const groups = useGroups();
+  const people = usePeople();
   const [visibility, setVisibility] = useState<Visibility>(initial.visibility);
   const [names, setNames] = useState(() => namesOf(initial));
   // the API refuses a link to a guest, so it is not offered
@@ -46,10 +47,14 @@ export function AudienceForm({
     : ["private", "selected", "connections", "link"];
   // someone named before may have left since; only who is on the screen is sent
   const shown: Names = {
-    people: people.map((person) => person.userId).filter((id) => names.people.includes(id)),
-    groups: groups.map((group) => group.id).filter((id) => names.groups.includes(id)),
+    people: (people.data ?? [])
+      .map((person) => person.userId)
+      .filter((id) => names.people.includes(id)),
+    groups: (groups.data ?? []).map((group) => group.id).filter((id) => names.groups.includes(id)),
   };
-  const nobody = visibility === "selected" && !shown.people.length && !shown.groups.length;
+  const known = groups.data && people.data;
+  const nobody =
+    visibility === "selected" && (!known || shown.people.length + shown.groups.length === 0);
 
   return (
     <form
@@ -70,9 +75,12 @@ export function AudienceForm({
         value={visibility}
         onChange={setVisibility}
       />
-      {visibility === "selected" && (
-        <NamePicker groups={groups} people={people} names={shown} onChange={setNames} />
-      )}
+      {visibility === "selected" &&
+        (groups.data && people.data ? (
+          <NamePicker groups={groups.data} people={people.data} names={shown} onChange={setNames} />
+        ) : (
+          <Failure error={groups.error ?? people.error} />
+        ))}
       <button type="submit" className={primaryButton} disabled={busy || nobody}>
         {submit}
       </button>

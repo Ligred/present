@@ -44,6 +44,9 @@ export const noteSchema = (max: number) =>
     .nullable()
     .transform((value) => (value && isVisible(value) ? value : null));
 
+/** An id in one spelling, because ids are also compared as text. */
+export const idSchema = z.uuid().toLowerCase();
+
 /** An address a browser may open: `http` or `https` only (FR-025). */
 export const webUrlSchema = z
   .string()

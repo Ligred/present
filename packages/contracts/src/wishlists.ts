@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { nameSchema, noteSchema, webUrlSchema } from "./text.js";
+import { idSchema, nameSchema, noteSchema, webUrlSchema } from "./text.js";
 
 export const titleMaxLength = 120;
 export const noteMaxLength = 1000;
@@ -17,7 +17,7 @@ const priceSchema = z.strictObject({
 
 const ids = (max: number) =>
   z
-    .array(z.uuid())
+    .array(idSchema)
     .max(max)
     .transform((values) => [...new Set(values)]);
 
@@ -61,12 +61,12 @@ export const createItemSchema = itemInput.partial().required({ title: true });
 
 /** `wishlistId` moves the item to another list of the same owner. */
 export const updateItemSchema = itemInput
-  .extend({ wishlistId: z.uuid() })
+  .extend({ wishlistId: idSchema })
   .partial()
   .refine(notEmpty);
 
 /** Every item of the list, in the wanted order. */
-export const itemOrderSchema = z.strictObject({ itemIds: z.array(z.uuid()).max(200) });
+export const itemOrderSchema = z.strictObject({ itemIds: z.array(idSchema).max(200) });
 
 export const shareTokenSchema = z.strictObject({ token: z.string().min(1).max(200) });
 

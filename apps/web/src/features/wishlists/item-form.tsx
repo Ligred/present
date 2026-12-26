@@ -60,7 +60,8 @@ export function ItemForm({
         if ("item" in result) onSubmit(result.item, target ?? lists[0]?.id);
       }}
     >
-      {preview && <Photo url={preview} className="h-40 rounded-photo" />}
+      {/* always there, so the form does not move under a finger when a photo appears */}
+      <Photo url={preview} className="h-40 rounded-photo" />
       {lists.length > 1 && (
         <ListSelect lists={lists} value={target ?? lists[0]?.id} onChange={setTarget} />
       )}

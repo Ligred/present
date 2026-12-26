@@ -915,14 +915,16 @@ describe("an account that ends while it is used", () => {
     await group(owner, first, leaver);
     const id = await list(owner, chosen([first]));
 
-    const { ended, passed } = await whileHeld(
+    // the save holds the people it names, so the deletion waits for it and then clears the row
+    const { ended } = await whileHeld(
       (tx) => tx`select 1 from wishlist_people where wishlist_id = ${id} for update`,
-      [calling(1, "PATCH", `wishlists/${id}`, owner, { audience: chosen([leaver]) })],
-      calling(2, "DELETE", "me", leaver),
+      [
+        calling(1, "PATCH", `wishlists/${id}`, owner, { audience: chosen([leaver]) }),
+        calling(2, "DELETE", "me", leaver),
+      ],
     );
 
-    expect(passed).toBe(204);
-    expect(ended[0]).toBeLessThan(500);
+    expect(ended).toEqual([200, 204]);
     expect(await api.sql`select 1 from wishlist_people where user_id = ${leaver.id}`).toHaveLength(
       0,
     );

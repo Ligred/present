@@ -44,11 +44,11 @@ export const toForm = (item: Item): ItemForm => ({
   priority: wantedAs(item.priority) ?? emptyItem.priority,
 });
 
-/** People copy addresses without the scheme; a shop has one either way. */
+/** People copy addresses without the scheme; `host:8080` has a port, not a scheme. */
 function address(text: string): string | null {
   const value = text.trim();
   if (!value) return null;
-  return /^[a-z][a-z\d+.-]*:/i.test(value) ? value : `https://${value}`;
+  return /^[a-z][a-z\d+.-]*:(?!\d)/i.test(value) ? value : `https://${value}`;
 }
 
 const isWebAddress = (value: string | null) =>

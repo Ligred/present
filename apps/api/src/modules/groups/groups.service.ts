@@ -177,24 +177,26 @@ export class GroupsService {
     if ((await this.groupsHeld(tx, accountId)) > groupsPerUser) throw tooManyGroups();
   }
 
-  /**
-   * Keeps groups and people from being deleted until the transaction ends, so rows can point
-   * at them. False when one is already gone.
-   */
-  async hold(tx: Transaction, groupIds: string[], personIds: string[]): Promise<boolean> {
+  /** Keeps groups from being deleted until the transaction ends; returns the ones still there. */
+  async holdGroups(tx: Transaction, groupIds: string[]): Promise<Set<string>> {
     const held = await tx
       .select({ id: groups.id })
       .from(groups)
       .where(inArray(groups.id, groupIds))
       .orderBy(asc(groups.id))
       .for("key share");
+    return new Set(held.map((group) => group.id));
+  }
+
+  /** The same for people: a deletion or a merge waits, or has already made them a tombstone. */
+  async holdPeople(tx: Transaction, personIds: string[]): Promise<Set<string>> {
     const live = await tx
       .select({ id: profiles.id })
       .from(profiles)
       .where(and(inArray(profiles.id, personIds), isNull(profiles.deletedAt)))
       .orderBy(asc(profiles.id))
-      .for("key share");
-    return held.length === groupIds.length && live.length === personIds.length;
+      .for("share");
+    return new Set(live.map((person) => person.id));
   }
 
   /** Which of these people belong to any group. */
