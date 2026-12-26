@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
 import { ApiError } from "../../api/client.js";
 import { useMe } from "../../api/me.js";
-import { usePool } from "../../api/pools.js";
+import { usePledge, usePool } from "../../api/pools.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { NotFound } from "../shell/not-found.js";
 import { Screen } from "../shell/screen.js";
@@ -54,7 +54,7 @@ function OnePool({ pool, myId }: { pool: Pool; myId: string }) {
         </div>
         <div>
           <PoolMembers pool={pool} myId={myId} organizing={organizing} />
-          {open && !organizing && <LeavePool poolId={pool.id} myId={myId} organizing={false} />}
+          {open && !organizing && <LeavePool pool={pool} myId={myId} />}
         </div>
       </div>
     </Screen>
@@ -146,7 +146,7 @@ function MyPledge({ pool, myId, organizing }: { pool: Pool; myId: string; organi
         className={`mb-2 w-full ${undecided && !organizing ? primaryButton : softButton}`}
         title={t("pool.mine")}
       >
-        {(close) => <PledgeForm pool={pool} pledgeMinor={pledgeMinor} onSaved={close} />}
+        {(close) => <ChangePledge pool={pool} pledgeMinor={pledgeMinor} close={close} />}
       </Sheet>
       {!undecided && !organizing && (
         <p className="mb-4 text-small text-ok-text">{t("pool.counted")}</p>
@@ -155,11 +155,25 @@ function MyPledge({ pool, myId, organizing }: { pool: Pool; myId: string; organi
   );
 }
 
+function ChangePledge({
+  pool,
+  pledgeMinor,
+  close,
+}: {
+  pool: Pool;
+  pledgeMinor: number | null;
+  close: () => void;
+}) {
+  const save = usePledge(pool.id, close);
+  return <PledgeForm pool={pool} pledgeMinor={pledgeMinor} save={save} />;
+}
+
 /** "Bought" is seen by everyone in the pool, and can be taken back. */
 function Bought({ pool }: { pool: Pool }) {
   const { t } = useTranslation();
   const action = useAction();
-  if (pool.status === "cancelled") return null;
+  // nothing is collected again for someone whose account is gone
+  if (pool.status === "cancelled" || (pool.status === "bought" && !pool.recipient)) return null;
   const status = pool.status === "open" ? "bought" : "open";
 
   return (

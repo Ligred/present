@@ -4,7 +4,13 @@ import { and, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm"
 import { Database, type Transaction } from "../../database/database.js";
 import { badRequest, conflict, forbidden, notFound } from "../../http.js";
 import { canBecome, canStartPool } from "../access/pool-rules.js";
-import { canReadPool, mayJoinPool, mayStartPool, type Viewer } from "../access/predicates.js";
+import {
+  canReadPool,
+  isGone,
+  mayJoinPool,
+  mayStartPool,
+  type Viewer,
+} from "../access/predicates.js";
 import { GroupsService } from "../groups/groups.service.js";
 import { profiles } from "../users/users.schema.js";
 import { ItemHolds } from "../wishlists/item-holds.js";
@@ -92,6 +98,8 @@ export class PoolsService {
       requireOrganizer(me, pool);
       if (targetMinor !== undefined && pool.status !== "open") throw closed();
       if (status !== undefined && !canBecome(pool.status, status)) throw closed();
+      // whoever it was for deleted their account, so nothing is collected for them again
+      if (status === "open" && (await this.isForNobody(tx, poolId))) throw closed();
       await tx.update(giftPools).set({ targetMinor, status }).where(eq(giftPools.id, poolId));
     });
     return this.get(me, poolId);
@@ -216,6 +224,11 @@ export class PoolsService {
       await takeTurn(tx);
       await work(tx, await find(tx));
     });
+  }
+
+  private async isForNobody(tx: Transaction, poolId: string): Promise<boolean> {
+    const lost = and(eq(giftPools.id, poolId), isGone(giftPools.recipientId));
+    return (await tx.$count(giftPools, lost)) > 0;
   }
 
   private async requireLive(tx: Transaction, people: string[]): Promise<void> {

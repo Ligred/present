@@ -8,6 +8,10 @@ import { claims } from "./gifting.schema.js";
 import { forgetInPools, handPools, poolsAround, poolsOfList, settlePools } from "./pool-endings.js";
 import { among, takeTurn } from "./turn.js";
 
+/** The claims of these people, and those on their wishes. */
+const claimsAround = (userIds: string[]): SQL =>
+  sql`(${among(sql`${claims.userId}`, userIds)} or ${among(sql`${wishlists.ownerId}`, userIds)})`;
+
 /**
  * What happens to claims and pools when access changes or an account ends (FR-005, FR-008,
  * FR-012). Every method takes a turn, so it is the last thing a transaction waits for.
@@ -28,18 +32,16 @@ export class ClaimEndings {
   async afterPeopleChange(tx: Transaction, userIds: string[]): Promise<void> {
     if (!userIds.length) return;
     await takeTurn(tx);
-    await this.settle(
-      tx,
-      sql`(${among(sql`${claims.userId}`, userIds)} or ${among(sql`${wishlists.ownerId}`, userIds)})`,
-    );
+    await this.settle(tx, claimsAround(userIds));
     await settlePools(tx, poolsAround(userIds));
   }
 
-  /** Every claim and pledge of a person who is being deleted. */
-  async forget(tx: Transaction, userId: string): Promise<void> {
+  /** Every claim and pledge of a person who is being deleted; `others` lost a group with them. */
+  async forget(tx: Transaction, userId: string, others: string[] = []): Promise<void> {
     await takeTurn(tx);
     await tx.delete(claims).where(eq(claims.userId, userId));
-    await forgetInPools(tx, userId);
+    await this.settle(tx, claimsAround(others));
+    await forgetInPools(tx, userId, others);
   }
 
   /** A guest's claims and pledges pass to an account; where both have one, the account's stays (US8.6). */
@@ -50,7 +52,6 @@ export class ClaimEndings {
       .from(claims)
       .where(eq(claims.userId, accountId));
     await tx.delete(claims).where(and(eq(claims.userId, guestId), inArray(claims.itemId, already)));
-    await tx.update(claims).set({ userId: accountId }).where(eq(claims.userId, guestId));
     // nobody gives a present to themselves
     const theirs = tx
       .select({ id: items.id })
@@ -59,10 +60,18 @@ export class ClaimEndings {
       .where(eq(wishlists.ownerId, accountId));
     await tx
       .delete(claims)
-      .where(and(eq(claims.userId, accountId), inArray(claims.itemId, theirs)));
+      .where(and(inArray(claims.userId, [guestId, accountId]), inArray(claims.itemId, theirs)));
+    // the account may read what the guest could not, and the other way round. Both change at
+    // once, because a row that is written twice has its wish checked, and that may be held
+    await tx.execute(sql`update ${claims} set user_id = ${accountId}, closed_title = case
+        when ${items.removedAt} is not null or ${wishlists.removedAt} is not null
+          then ${claims.closedTitle}
+        when not ${canReadList(profiles)} then ${items.title} end
+      from ${items}, ${wishlists}, ${profiles}
+      where ${items.id} = ${claims.itemId} and ${wishlists.id} = ${items.wishlistId}
+        and ${profiles.id} = ${accountId} and ${claims.userId} = ${guestId}`);
+    await this.settle(tx, claimsAround([accountId]));
     await handPools(tx, guestId, accountId);
-    // the account may read what the guest could not, and the other way round
-    await this.afterPeopleChange(tx, [accountId]);
   }
 
   /**

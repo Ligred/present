@@ -6,6 +6,7 @@ import { row, softButton } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
+import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
 import { usePoolMoney } from "./pool-progress.js";
 
 type Member = Pool["members"][number];
@@ -21,13 +22,16 @@ export function PoolMembers({
   organizing: boolean;
 }) {
   const { t } = useTranslation();
+  const list = useFocusAfterRemoval<HTMLUListElement>(
+    pool.members.filter((member) => !member.left).length,
+  );
 
   return (
     <section aria-labelledby="pool-members" className="mt-6 lg:mt-0">
       <h2 id="pool-members" className="mb-2 text-title font-extrabold">
         {t("pool.members")}
       </h2>
-      <ul className="mb-4">
+      <ul ref={list} tabIndex={-1} className="mb-4 outline-none">
         {pool.members.map((member) => (
           <li key={member.userId} className="border-b border-line">
             <MemberRow pool={pool} member={member} isMe={member.userId === myId}>
@@ -102,8 +106,10 @@ function Received({ poolId, member }: { poolId: string; member: Member }) {
           className="size-5 shrink-0 accent-ink"
           aria-label={`${label}: ${member.displayName}`}
           checked={asked ?? member.received}
-          disabled={action.isPending}
+          // not disabled meanwhile: that would take the keyboard away from it
+          aria-busy={action.isPending}
           onChange={() => {
+            if (action.isPending) return;
             const received = !member.received;
             setAsked(received);
             action.mutate(
@@ -135,7 +141,9 @@ function RemoveMember({ poolId, member }: { poolId: string; member: Member }) {
         <>
           <Confirm
             trigger={t("pool.remove")}
-            question={t("pool.removeQuestion", { name: member.displayName })}
+            question={t(member.received ? "pool.removeWithMoney" : "pool.removeQuestion", {
+              name: member.displayName,
+            })}
             action={t("pool.remove")}
             onConfirm={() => action.mutate({ method: "DELETE", path })}
           />

@@ -137,10 +137,12 @@ export class PoolStates {
     );
     return places.map((place) => {
       const inIt = members.filter((member) => member.poolId === place.pool.id);
+      const mine = inIt.find((member) => member.userId === me.id);
       return {
         ...common(place, inIt),
         organizing: place.pool.organizerId === me.id,
-        myPledgeMinor: inIt.find((member) => member.userId === me.id)?.pledgeMinor ?? null,
+        myPledgeMinor: mine?.pledgeMinor ?? null,
+        received: !!mine?.receivedAt,
       };
     });
   }

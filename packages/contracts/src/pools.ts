@@ -52,6 +52,8 @@ export const poolSummarySchema = z.strictObject({
   ...poolFields,
   organizing: z.boolean(),
   myPledgeMinor: amount.nullable(),
+  /** The organizer has the caller's money. */
+  received: z.boolean(),
 });
 
 const poolMemberSchema = z.strictObject({

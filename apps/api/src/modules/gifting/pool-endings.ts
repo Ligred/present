@@ -1,6 +1,7 @@
+import { maxPriceMinor } from "@present/contracts";
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { Transaction } from "../../database/database.js";
-import { mayBeInPool, mayOrganizePool } from "../access/predicates.js";
+import { isGone, mayBeInPool, mayOrganizePool } from "../access/predicates.js";
 import { groups } from "../groups/groups.schema.js";
 import { profiles } from "../users/users.schema.js";
 import { items } from "../wishlists/wishlists.schema.js";
@@ -18,13 +19,24 @@ export const poolsAround = (userIds: string[]): SQL =>
   sql`(${among(sql`${giftPools.recipientId}`, userIds)} or exists (select 1 from ${poolMembers}
     where ${poolMembers.poolId} = ${giftPools.id} and ${among(sql`${poolMembers.userId}`, userIds)}))`;
 
+/** A guest whose pools pass to an account. */
+interface Handed {
+  from: string;
+  to: string;
+}
+
 /**
  * Puts these pools in order: a pool whose organizer is out passes to whoever has been in it
  * longest, whoever may no longer be in it is marked as left, and an open pool that nobody can
- * run is cancelled. A bought one stays bought: only a cancelled pool frees its wish (US5.4).
+ * run, or whose recipient is gone, is cancelled. A bought one stays bought: only a cancelled
+ * pool frees its wish (US5.4).
+ *
+ * Each pool is written once, and only if it changes. Postgres checks every reference of a row
+ * that its own transaction wrote before, and would then wait for a wish, a recipient or a group
+ * that someone in line for the turn holds. So everything a pool becomes is worked out first.
  */
-export async function settlePools(tx: Transaction, scope: SQL): Promise<void> {
-  // a group was just deleted: its pools are settled before they are unbound from it
+export async function settlePools(tx: Transaction, scope: SQL, handed?: Handed): Promise<void> {
+  // a group was just deleted: its pools are unbound from it
   const orphaned = sql`(${giftPools.groupId} is not null and not exists (
     select 1 from ${groups} where ${groups.id} = ${giftPools.groupId}))`;
   const found = await tx.select({ id: giftPools.id }).from(giftPools).where(or(scope, orphaned));
@@ -33,42 +45,61 @@ export async function settlePools(tx: Transaction, scope: SQL): Promise<void> {
     sql`${giftPools.id}`,
     found.map((pool) => pool.id),
   );
-  const active = sql`${poolMembers} join ${profiles} on ${profiles.id} = ${poolMembers.userId}
+  const recipient = handed
+    ? sql`case when recipient_id = ${handed.from} then ${handed.to}::uuid else recipient_id end`
+    : sql`recipient_id`;
+  // under the name of the table, so the rules of access judge a pool as it is about to be
+  const placed = sql`(select id, item_id, group_id, organizer_id, status,
+      ${recipient} as recipient_id from ${giftPools} where ${these}) as gift_pools`;
+  const settled = sql`(select id, item_id, group_id, recipient_id, status, (
+      select ${poolMembers.userId} from ${poolMembers}
+        join ${profiles} on ${profiles.id} = ${poolMembers.userId}
       where ${poolMembers.poolId} = ${giftPools.id} and ${poolMembers.leftAt} is null
-        and ${mayOrganizePool(profiles)}`;
-  await tx.execute(sql`update ${giftPools} set organizer_id = (
-        select ${poolMembers.userId} from ${active}
-        order by ${poolMembers.createdAt}, ${poolMembers.userId} limit 1)
-      where ${these} and not exists (
-        select 1 from ${active} and ${poolMembers.userId} = ${giftPools.organizerId})`);
-  await tx.execute(sql`update ${poolMembers} set left_at = now() from ${giftPools}, ${profiles}
-      where ${these} and ${giftPools.id} = ${poolMembers.poolId}
-        and ${profiles.id} = ${poolMembers.userId}
+        and ${mayOrganizePool(profiles)}
+      order by ${poolMembers.userId} = ${giftPools.organizerId} desc,
+        ${poolMembers.createdAt}, ${poolMembers.userId} limit 1) as organizer_id
+    from ${placed}) as gift_pools`;
+
+  await tx.execute(sql`update ${poolMembers} set left_at = now() from ${settled}, ${profiles}
+      where ${giftPools.id} = ${poolMembers.poolId} and ${profiles.id} = ${poolMembers.userId}
         and ${poolMembers.leftAt} is null and not ${mayBeInPool(profiles)}`);
-  await tx.execute(sql`update ${giftPools} set status = 'cancelled'
-      where ${these} and status = 'open' and organizer_id is null`);
+  await tx.execute(sql`update ${giftPools} as pool set recipient_id = ${giftPools.recipientId},
+        organizer_id = ${giftPools.organizerId}, status = next.status, group_id = next.group_id
+      from ${settled}, lateral (select
+        case when ${giftPools.status} = 'open' and (${giftPools.organizerId} is null
+          or ${isGone(giftPools.recipientId)}) then 'cancelled' else ${giftPools.status} end as status,
+        case when not ${orphaned} then ${giftPools.groupId} end as group_id) as next
+      where pool.id = ${giftPools.id}
+        and (pool.recipient_id, pool.organizer_id, pool.status, pool.group_id) is distinct from
+          (${giftPools.recipientId}, ${giftPools.organizerId}, next.status, next.group_id)`);
   await tx.execute(sql`delete from ${giftPools} where ${these} and not exists (
       select 1 from ${poolMembers} where ${poolMembers.poolId} = ${giftPools.id})`);
-  await tx.execute(sql`update ${giftPools} set group_id = null where ${orphaned}`);
 }
 
-/** The person is being deleted: what was for them is cancelled, their pledges go (FR-012). */
-export async function forgetInPools(tx: Transaction, userId: string): Promise<void> {
-  await tx
-    .update(giftPools)
-    .set({ status: "cancelled" })
-    .where(and(eq(giftPools.recipientId, userId), eq(giftPools.status, "open")));
+/**
+ * The person is being deleted, and `others` lost a group with them: what was for the person is
+ * cancelled, their pledges go (FR-012).
+ */
+export async function forgetInPools(
+  tx: Transaction,
+  userId: string,
+  others: string[],
+): Promise<void> {
   const left = await tx
     .delete(poolMembers)
     .where(eq(poolMembers.userId, userId))
     .returning({ id: poolMembers.poolId });
-  const ids = left.map((row) => row.id);
-  await settlePools(tx, among(sql`${giftPools.id}`, ids));
+  const were = among(
+    sql`${giftPools.id}`,
+    left.map((row) => row.id),
+  );
+  await settlePools(tx, sql`(${were} or ${poolsAround([userId, ...others])})`);
 }
 
 /**
- * A guest's place in pools, and the pools for them, pass to an account (US8.6). The caller
- * settles the account's pools afterwards.
+ * A guest's place in pools, and the pools for them, pass to an account (US8.6). Nobody stays in
+ * a pool for themselves. Someone who was in one pool twice keeps the money that the organizer
+ * has, of both; without any, the account's own pledge, unless it has none there any more.
  */
 export async function handPools(
   tx: Transaction,
@@ -76,7 +107,6 @@ export async function handPools(
   accountId: string,
 ): Promise<void> {
   const both = [guestId, accountId];
-  // one of them gave to the other: nobody is in a pool for themselves
   const forThemselves = tx
     .select({ id: giftPools.id })
     .from(giftPools)
@@ -84,22 +114,21 @@ export async function handPools(
   await tx
     .delete(poolMembers)
     .where(and(inArray(poolMembers.userId, both), inArray(poolMembers.poolId, forThemselves)));
-  await tx
-    .update(giftPools)
-    .set({ organizerId: null })
-    .where(and(inArray(giftPools.recipientId, both), inArray(giftPools.organizerId, both)));
-  await tx
-    .update(giftPools)
-    .set({ recipientId: accountId })
-    .where(eq(giftPools.recipientId, guestId));
 
-  // in one pool twice: the account's own pledge stays, unless it has none there any more
-  await tx.execute(sql`update ${poolMembers} set pledge_minor = guest.pledge_minor,
-      received_at = guest.received_at, left_at = null
+  const guests = sql`(guest.left_at is null
+    and (${poolMembers.leftAt} is not null or ${poolMembers.pledgeMinor} is null))`;
+  await tx.execute(sql`update ${poolMembers} set
+      pledge_minor = case
+        when ${poolMembers.receivedAt} is not null and guest.received_at is not null
+          then least(${poolMembers.pledgeMinor}::bigint + guest.pledge_minor, ${maxPriceMinor})
+        when ${poolMembers.receivedAt} is not null then ${poolMembers.pledgeMinor}
+        when guest.received_at is not null or ${guests} then guest.pledge_minor
+        else ${poolMembers.pledgeMinor} end,
+      received_at = coalesce(${poolMembers.receivedAt}, guest.received_at),
+      left_at = case when guest.left_at is not null then ${poolMembers.leftAt} end
     from pool_members as guest
     where guest.pool_id = ${poolMembers.poolId} and guest.user_id = ${guestId}
-      and ${poolMembers.userId} = ${accountId} and guest.left_at is null
-      and (${poolMembers.leftAt} is not null or ${poolMembers.pledgeMinor} is null)`);
+      and ${poolMembers.userId} = ${accountId}`);
   const already = tx
     .select({ id: poolMembers.poolId })
     .from(poolMembers)
@@ -108,4 +137,5 @@ export async function handPools(
     .delete(poolMembers)
     .where(and(eq(poolMembers.userId, guestId), inArray(poolMembers.poolId, already)));
   await tx.update(poolMembers).set({ userId: accountId }).where(eq(poolMembers.userId, guestId));
+  await settlePools(tx, poolsAround(both), { from: guestId, to: accountId });
 }

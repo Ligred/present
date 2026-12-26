@@ -50,7 +50,8 @@ export const en: Translation = {
     fewerLeft: "That many are no longer left. See how many are.",
     itemInPool: "People are already buying this together. Choose another gift.",
     poolClosed: "The pool is already finished or cancelled.",
-    pledgeReceived: "The organizer has your money already, so the amount cannot be changed now.",
+    pledgeReceived: "Your money is already handed over, so the amount cannot be changed now.",
+    noPledge: "This pledge is no longer there.",
   },
   group: {
     name: "Name",
@@ -60,7 +61,7 @@ export const en: Translation = {
     settings: "Group settings",
     delete: "Delete group",
     deleteQuestion:
-      "Delete the group “{{name}}”? Everyone loses access to it, and gifts taken only through it become free again. Pools of this group are cancelled.",
+      "Delete the group “{{name}}”? Everyone loses access to it, and gifts taken only through it become free again. Pools of this group disappear for everyone together with the notes of who gave what, and unfinished ones are cancelled.",
     leave: "Leave group",
     leaveQuestion:
       "Leave the group? Gifts you take only through it become free again. Of the bought ones only the title stays. Pools you can see only through the group go on without you.",
@@ -123,7 +124,7 @@ export const en: Translation = {
     linkEnds:
       "The link will stop working. If you make the list available by link again, the link will be new.",
     releases:
-      "If someone loses access to the list, what they took becomes free. What is bought stays with whoever bought it.",
+      "If someone loses access to the list, what they took becomes free. What is bought stays with whoever bought it. Pools go on without those who lose access, or are cancelled.",
     group: "the group “{{name}}”",
     more: "{{total}} more",
     now: {
@@ -176,7 +177,7 @@ export const en: Translation = {
     title: "Link to the list",
     question: "Open the list to anyone with the link?",
     warning:
-      "Then everyone who has the link can read it, even without signing in. Whoever saw the list before sees it again only after opening the link. Whoever took a gift but has not bought it yet has to take it again.",
+      "Then everyone who has the link can read it, even without signing in. Whoever saw the list before sees it again only after opening the link. Whoever took a gift but has not bought it yet has to take it again. Unfinished pools for wishes on this list are cancelled.",
     open: "Make it available",
     hint: "Whoever has the link can read. To take a gift, they need to sign in.",
     link: "Link",
@@ -184,7 +185,7 @@ export const en: Translation = {
     copied: "Copied",
     reset: "Reset link",
     resetQuestion:
-      "Reset the link? The old one stops working and the access it gave ends. Whoever took a gift but has not bought it yet has to take it again.",
+      "Reset the link? The old one stops working and the access it gave ends. Whoever took a gift but has not bought it yet has to take it again. Unfinished pools for wishes on this list are cancelled.",
   },
   shared: {
     title: "List by link",
@@ -301,13 +302,18 @@ export const en: Translation = {
     whatHint: "For example, a concert ticket",
     target: "How much is needed",
     amount: "Amount, {{sign}}",
-    amountFault: "Write the amount as a number above zero.",
+    amountFault: "Write the amount as a number above zero. For example, 1299.50.",
     group: "Group",
     noGroup: "No group (guests cannot take part)",
     invitees: "Who to invite",
     onlyReaders: "Only people who can see this gift are here.",
+    onlyGroupReaders: "Only people from the group who can see this gift are here.",
     onlyYours: "People from your groups are here.",
+    onlyGroup: "Only people from the group are here.",
     nobody: "There is nobody to invite here.",
+    nobodyInGroup: "There is nobody to invite in this group. Choose another group or no group.",
+    nobodyElse: "There is nobody else to invite.",
+    tickSomeone: "Tick at least one person.",
     secret: "{{name}} will not see this pool anywhere.",
     start: "Start the pool",
     of: "of {{target}}",
@@ -323,21 +329,24 @@ export const en: Translation = {
     give: "Add my share",
     change: "Change my pledge",
     counted: "Your pledge is counted. Give the money to the organizer directly.",
-    receivedHint: "The organizer has your money already, so the amount cannot be changed now.",
+    countedOwn: "Your pledge is counted.",
+    receivedHint: "Your money is already handed over, so the amount cannot be changed now.",
     details: "Pool details",
     others: "People are buying this together. It cannot be taken separately.",
     badge: "Being bought together",
     organizing: "you organize it",
     organizer: "Organizer: {{name}}",
     yours: "your pledge: {{amount}}",
+    notYet: "no pledge from you yet",
     none: "No gifts together yet",
     noneHint: "Open a wish on someone’s list and press “Chip in together”.",
+    noneGuest: "When someone invites you to a pool, it appears here.",
     status: { bought: "bought", cancelled: "cancelled" },
     over: {
       bought: "The gift is bought.",
       cancelled: "The pool is cancelled.",
     },
-    cancelledFree: "The pool is cancelled. The wish is free again.",
+    cancelledFree: "The pool is cancelled, and the wish was released.",
     toList: "Open the list",
     toShop: "Open in the shop",
     members: "People in it",
@@ -346,7 +355,7 @@ export const en: Translation = {
       organizer: "Organizer",
       received: "Money handed over",
       waiting: "Money not handed over yet",
-      pledged: "Promised pledge",
+      pledged: "Pledged",
       undecided: "No pledge yet",
       out: "Out of the pool",
     },
@@ -354,6 +363,8 @@ export const en: Translation = {
     remove: "Remove from the pool",
     removeQuestion:
       "Remove from the pool? {{name}} will not see it any more, and their pledge will not count.",
+    removeWithMoney:
+      "Remove from the pool? {{name}} will not see it any more, and their pledge will not count. You have their money, so give it back.",
     actions: "Pool actions",
     changeTarget: "Change the amount",
     inviteMore: "Invite more people",
@@ -363,12 +374,15 @@ export const en: Translation = {
       "Cancel the pool? People in it will see that it is cancelled. This cannot be undone.",
     cancelWish:
       "Cancel the pool? People in it will see that it is cancelled, and the wish becomes free again. This cannot be undone.",
+    giveBack: "Give the money you received back to people.",
     leave: "Leave the pool",
     out: "Leave",
     leaveQuestion:
       "Leave the pool? Your pledge will not count any more. If the organizer has your money already, agree on how to get it back.",
     leaveOrganizer:
       "Leave the pool? Whoever has been in it longest becomes the organizer. If there is nobody to take over, the pool is cancelled.",
+    leaveWithMoney:
+      "Leave the pool? You have money from people in it. Write down whose it is and give it to the new organizer: after leaving you will not see the pool. If there is nobody to take over, the pool is cancelled and the money has to go back.",
   },
   gifting: {
     tabs: { mine: "Mine", together: "Together" },
@@ -376,6 +390,7 @@ export const en: Translation = {
     empty: "Nothing taken yet",
     emptyHint: "Open someone’s list and mark what you will give.",
     toPeople: "To people",
+    openPools: "Unfinished pools: {{total}}",
     toList: "List: {{title}}",
     for: "For: {{name}}",
     pieces: "{{mine}} of {{wanted}}",

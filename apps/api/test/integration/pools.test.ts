@@ -843,6 +843,34 @@ describe("accounts and pools", () => {
     }
   });
 
+  it("keeps the money that the organizer has of someone who was in the pool twice (US5.2)", async () => {
+    const { olya, taras, andrii, groupId } = await family();
+    const guest = await api.person("Гість", { guest: true });
+    await join(groupId, guest);
+    const pool = async (has: Person[]) => {
+      const values = { recipientId: olya.id, title: "Квиток", groupId };
+      const { id } = await started(taras, { ...values, people: ids(guest, andrii) });
+      await pledged(guest, id, 700);
+      await pledged(andrii, id, 300);
+      for (const giver of has) expect((await receive(taras, id, giver)).status).toBe(204);
+      return id;
+    };
+    const guests = await pool([guest]);
+    const twoSums = await pool([guest, andrii]);
+
+    await merge(andrii, guest);
+
+    for (const [id, amount] of [
+      [guests, 700],
+      [twoSums, 1000],
+    ] as const) {
+      expect(memberOf(await read(andrii, id), andrii)).toMatchObject({
+        pledgeMinor: amount,
+        received: true,
+      });
+    }
+  });
+
   it("never leaves the new owner of a list in a pool for themselves", async () => {
     const { mother, taras, andrii, groupId } = await family();
     const guest = await api.person("Гість", { guest: true });

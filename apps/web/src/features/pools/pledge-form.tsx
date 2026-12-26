@@ -1,6 +1,6 @@
 import type { PoolSummary } from "@present/contracts";
 import { useTranslation } from "react-i18next";
-import { useAction } from "../../api/change.js";
+import type { usePledge } from "../../api/pools.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { Failure } from "../ui/failure.js";
 import { Segments } from "../ui/segments.js";
@@ -12,28 +12,37 @@ import { usePoolMoney } from "./pool-progress.js";
 const quickAmounts = (currency: string) =>
   currency === "UAH" ? ["200", "500", "1000"] : ["10", "20", "50"];
 
+/** The usual sum, or all that is missing when that is less. */
+function firstOffer(
+  { target, pledgedMinor }: Pick<PoolSummary, "target" | "pledgedMinor">,
+  usual: string,
+) {
+  const missing = { minor: target.minor - pledgedMinor, currency: target.currency };
+  const enough = parsePrice(usual, target.currency)?.minor ?? 0;
+  return missing.minor > 0 && missing.minor < enough ? typedPrice(missing) : usual;
+}
+
 /** How much the person gives: one of a few sums, or their own (US5.2). */
 export function PledgeForm({
   pool,
   pledgeMinor,
-  onSaved,
+  save,
 }: {
-  pool: Pick<PoolSummary, "id" | "target">;
+  pool: Pick<PoolSummary, "target" | "pledgedMinor">;
   /** What they have pledged already. */
   pledgeMinor: number | null;
-  onSaved?: () => void;
+  save: ReturnType<typeof usePledge>;
 }) {
   const { t } = useTranslation();
-  const save = useAction(onSaved);
   const money = usePoolMoney(pool);
   const { currency } = pool.target;
   const quick = quickAmounts(currency);
   const amount = useAmount(
-    pledgeMinor === null ? (quick[1] ?? "") : typedPrice({ minor: pledgeMinor, currency }),
+    pledgeMinor === null
+      ? firstOffer(pool, quick[1] ?? "")
+      : typedPrice({ minor: pledgeMinor, currency }),
     currency,
   );
-  const put = (amountMinor: number | null) =>
-    save.mutate({ method: "PUT", path: `pools/${pool.id}/pledge`, body: { amountMinor } });
   const words = pledgeMinor === null ? "pool.add" : "pool.saveAmount";
 
   return (
@@ -42,7 +51,7 @@ export function PledgeForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        amount.submit(put);
+        amount.submit(save.put);
       }}
     >
       <Segments
@@ -65,7 +74,7 @@ export function PledgeForm({
           type="button"
           className={quietButton}
           disabled={save.isPending}
-          onClick={() => put(null)}
+          onClick={() => save.put(null)}
         >
           {t("pool.withdraw")}
         </button>

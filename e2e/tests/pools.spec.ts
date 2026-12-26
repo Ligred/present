@@ -88,6 +88,18 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await first.reload();
   await first.getByRole("checkbox", { name: "Гроші отримано: Ірина" }).check();
   await expect(first.getByText("Гроші передано")).toBeVisible();
+  // whoever gave the money already is not asked for it again
+  await openList(second);
+  await button(second, /Разом.*Камера/).click();
+  await expect(dialog(second)).toContainText("Твої гроші вже передано");
+  // the organizer is told whose money they hold before leaving
+  await button(first, "Дії зі збором").click();
+  await button(first, "Вийти зі збору").click();
+  await expect(first.getByRole("alertdialog")).toContainText("У тебе є гроші учасників.");
+  await expectNoViolations(first);
+  await picture(first, "pool-leave-with-money");
+  await confirmWith(first, "Залишити");
+  await dialog(first).getByRole("button", { name: "Закрити" }).click();
   await button(first, "Внести свою частку").click();
   await first.getByLabel("Сума, ₴").fill("4999,50");
   await button(first, /^Додати 4/).click();
@@ -97,6 +109,7 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await button(first, "Позначити купленим").click();
   await expect(first.getByText("Подарунок куплено.")).toBeVisible();
 
+  await second.getByRole("link", { name: "Деталі збору" }).click();
   await second.reload();
   await expect(second.getByText("Подарунок куплено.")).toBeVisible();
   await expect(button(second, "Змінити мій внесок")).toHaveCount(0);
@@ -169,7 +182,9 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
   await expectNoViolations(second);
 
   // a guest takes part, and leaves
-  await together(third);
+  await third.goto("/gifting");
+  await third.getByRole("link", { name: "Незавершені спільні збори: 1" }).click();
+  await expect(third.getByRole("link", { name: /Камера.*ще без внеску/ })).toBeVisible();
   await third.getByRole("link", { name: /Камера/ }).click();
   await button(third, "Внести свою частку").click();
   await button(third, sum("^Додати 500 ₴")).click();
@@ -179,6 +194,7 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
   await button(third, "Вийти зі збору").click();
   await confirmWith(third, "Вийти");
   await expect(heading(third, "Спільних подарунків ще немає", 2)).toBeVisible();
+  await expect(third.getByText("Коли тебе покличуть у збір")).toBeVisible();
 
   await first.reload();
   await expect(first.getByText("Поза збором")).toBeVisible();
@@ -199,7 +215,7 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
   await button(first, "Дії зі збором").click();
   await button(first, "Скасувати збір").click();
   await confirmWith(first, "Скасувати збір");
-  await expect(first.getByText("Збір скасовано. Річ знову вільна.")).toBeVisible();
+  await expect(first.getByText("Збір скасовано, і річ звільнилася.")).toBeVisible();
   await expectNoViolations(first);
   await picture(first, "pool-cancelled");
   await first.getByRole("link", { name: "Відкрити список" }).click();
@@ -234,4 +250,34 @@ test("a present that is on no list is collected for too, and passes on", async (
   await second.getByRole("link", { name: /Квиток на концерт.*ти організатор/ }).click();
   await expect(button(second, "Позначити купленим")).toBeVisible();
   await expectNoViolations(second);
+});
+
+test("a part of the wish goes while a pool is being started: it is said, and what is left can be taken", async ({
+  page,
+  browser,
+}) => {
+  const { first, second } = await party(page, browser);
+  await addWish(page, "Келихи", async (form) => {
+    await form.getByLabel("Кількість").fill("2");
+  });
+  await openList(first);
+  await button(first, /Келихи/).click();
+  await button(first, "Скинутися разом").click();
+  await first.getByLabel("Скільки треба").fill("900");
+  await expect(first.getByText("Познач хоча б одну людину.")).toBeVisible();
+  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+
+  await openList(second);
+  await button(second, /Келихи/).click();
+  await button(second, "Подарую це").click();
+  await expect(dialog(second)).toContainText("Ти це даруєш.");
+
+  await button(first, "Почати збір").click();
+  await expect(dialog(first).getByRole("alert")).toHaveText(
+    "Щойно це взяв хтось інший. Обери інший подарунок.",
+  );
+  await expect(button(first, "Почати збір")).toHaveCount(0);
+  await button(first, "Подарую це").click();
+  await expect(dialog(first)).toContainText("Ти це даруєш.");
+  await expect(dialog(first).getByRole("alert")).toHaveCount(0);
 });

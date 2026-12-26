@@ -91,10 +91,13 @@ const wishStaysWith = (person: Reader): SQL =>
     sql`(${items.removedAt} is not null or ${wishlists.removedAt} is not null or ${listedFor(person)})`,
   );
 
+/** Their account is deleted, or is part of another one now. */
+export const isGone = (userId: Column): SQL =>
+  sql`exists (select 1 from ${profiles} as gone
+    where gone.id = ${userId} and gone.deleted_at is not null)`;
+
 const knowsRecipient = (person: Reader): SQL =>
-  sql`(${connectedTo(person.id, giftPools.recipientId)}
-    or exists (select 1 from ${profiles} as gone
-      where gone.id = ${giftPools.recipientId} and gone.deleted_at is not null))`;
+  sql`(${connectedTo(person.id, giftPools.recipientId)} or ${isGone(giftPools.recipientId)})`;
 
 const inPoolGroup = (person: Reader): SQL =>
   sql`case when ${giftPools.groupId} is null then not ${person.isGuest}::boolean

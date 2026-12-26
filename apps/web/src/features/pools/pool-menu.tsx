@@ -11,7 +11,7 @@ import { Sheet } from "../ui/sheet.js";
 import { typedPrice } from "../wishlists/money.js";
 import { Step } from "../wishlists/step.js";
 import { AmountField, useAmount } from "./amount-field.js";
-import { PoolPeople, usePoolCandidates } from "./pool-people.js";
+import { hintFor, PoolPeople, usePoolCandidates } from "./pool-people.js";
 
 type StepName = "menu" | "target" | "invite";
 
@@ -46,8 +46,8 @@ export function PoolMenu({ pool, myId }: { pool: Pool; myId: string }) {
                   {t("pool.inviteMore")}
                 </button>
               )}
-              <LeavePool poolId={pool.id} myId={myId} organizing />
-              <CancelPool pool={pool} close={close} />
+              <LeavePool pool={pool} myId={myId} />
+              <CancelPool pool={pool} myId={myId} close={close} />
             </>
           )}
           {step === "target" && <ChangeTarget pool={pool} close={close} />}
@@ -66,6 +66,7 @@ function ChangeTarget({ pool, close }: { pool: Pool; close: () => void }) {
   return (
     <form
       className="mb-2 space-y-4"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault();
         amount.submit((targetMinor) =>
@@ -87,14 +88,14 @@ function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
   const action = useAction(close);
   const [chosen, setChosen] = useState<string[]>([]);
   const { wish } = pool;
+  const groupId = pool.group?.id ?? null;
   const all = usePoolCandidates({
     recipientId: pool.recipient?.userId,
     itemId: wish?.state === "listed" ? wish.itemId : undefined,
-    groupId: pool.group?.id ?? null,
   });
   const inIt = new Set(pool.members.filter((member) => !member.left).map(({ userId }) => userId));
-  const candidates = { ...all, data: all.data?.filter((person) => !inIt.has(person.userId)) };
-  const people = (candidates.data ?? [])
+  const candidates = all.within(groupId)?.filter((person) => !inIt.has(person.userId));
+  const people = (candidates ?? [])
     .map((person) => person.userId)
     .filter((id) => chosen.includes(id));
 
@@ -107,8 +108,11 @@ function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
       }}
     >
       <PoolPeople
+        error={all.error}
+        retry={all.retry}
         candidates={candidates}
-        hint={t(wish ? "pool.onlyReaders" : "pool.onlyYours")}
+        hint={hintFor(wish !== null, groupId)}
+        nobody="pool.nobodyElse"
         chosen={people}
         onChange={setChosen}
       />
@@ -124,15 +128,19 @@ function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
   );
 }
 
-function CancelPool({ pool, close }: { pool: Pool; close: () => void }) {
+function CancelPool({ pool, myId, close }: { pool: Pool; myId: string; close: () => void }) {
   const { t } = useTranslation();
   const action = useAction(close);
+  const question = [
+    t(pool.wish?.state === "listed" ? "pool.cancelWish" : "pool.cancelQuestion"),
+    holdsMoney(pool, myId) && t("pool.giveBack"),
+  ].filter(Boolean);
 
   return (
     <>
       <Confirm
         trigger={t("pool.cancel")}
-        question={t(pool.wish?.state === "listed" ? "pool.cancelWish" : "pool.cancelQuestion")}
+        question={question.join(" ")}
         action={t("pool.cancel")}
         onConfirm={() =>
           action.mutate({
@@ -147,16 +155,17 @@ function CancelPool({ pool, close }: { pool: Pool; close: () => void }) {
   );
 }
 
+/** The organizer has money of others, also of those who left. */
+const holdsMoney = ({ members }: Pool, myId: string) =>
+  members.some((member) => member.received && member.userId !== myId);
+
+function leaveQuestion(pool: Pool, myId: string) {
+  if (pool.organizer?.userId !== myId) return "pool.leaveQuestion";
+  return holdsMoney(pool, myId) ? "pool.leaveWithMoney" : "pool.leaveOrganizer";
+}
+
 /** The pool is no longer theirs to see, so the screen goes back to the others. */
-export function LeavePool({
-  poolId,
-  myId,
-  organizing,
-}: {
-  poolId: string;
-  myId: string;
-  organizing: boolean;
-}) {
+export function LeavePool({ pool, myId }: { pool: Pool; myId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const action = useAction(
@@ -167,10 +176,10 @@ export function LeavePool({
     <>
       <Confirm
         trigger={t("pool.leave")}
-        question={t(organizing ? "pool.leaveOrganizer" : "pool.leaveQuestion")}
+        question={t(leaveQuestion(pool, myId))}
         action={t("pool.out")}
         onConfirm={() =>
-          action.mutate({ method: "DELETE", path: `pools/${poolId}/members/${myId}` })
+          action.mutate({ method: "DELETE", path: `pools/${pool.id}/members/${myId}` })
         }
       />
       <Failure error={action.error} />

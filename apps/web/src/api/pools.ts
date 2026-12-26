@@ -5,7 +5,8 @@ import {
   type CreatePool,
 } from "@present/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useChange } from "./change.js";
+import { useRouter } from "@tanstack/react-router";
+import { noticing, useAction, useChange } from "./change.js";
 import { api } from "./client.js";
 
 export const usePools = () =>
@@ -30,5 +31,20 @@ export const usePoolInvitees = (itemId: string | undefined) =>
     enabled: itemId !== undefined,
   });
 
-export const useStartPool = () =>
-  useChange(async (values: CreatePool) => poolSchema.parse(await api("POST", "pools", values)));
+/** Opens the new pool, or tells the screen that the wish is out of reach now. */
+export function useStartPool(onGone: (gone: boolean) => void = () => undefined) {
+  const router = useRouter();
+  return useChange(
+    (values: CreatePool) =>
+      noticing(onGone, async () => poolSchema.parse(await api("POST", "pools", values))),
+    (_, { id }) => void router.navigate({ to: "/pools/$poolId", params: { poolId: id } }),
+  );
+}
+
+/** The caller's own amount in a pool; null takes it back. */
+export function usePledge(poolId: string | undefined, onSaved?: () => void) {
+  const { mutate, isPending, error, submittedAt } = useAction(onSaved);
+  const put = (amountMinor: number | null) =>
+    mutate({ method: "PUT", path: `pools/${poolId}/pledge`, body: { amountMinor } });
+  return { put, isPending, error, submittedAt };
+}

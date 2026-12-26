@@ -35,7 +35,7 @@ Updated once per phase, in the pull request that closes it.
 | `apps/*/test`, `apps/api/test/integration` | unit tests; tests on Postgres through `startApi` |
 | `e2e/tests` | one journey per story; pictures for the product check in `test-results/screens` |
 
-`*.acceptance` and `*.adversarial` tests belong to the tester. Locks are taken in one order: person (`lockPerson`), their lists, items, groups, profiles, then the rows that name a reader, and last the turn of claims and pools (`turn.ts`), after which nothing is waited for: whatever takes access away calls `claim-endings` as its final step, and every change to a pool happens inside a turn (guest cleanup alone holds the guest's profile before their groups). `surprise.test` needs a call for every new route.
+`*.acceptance` and `*.adversarial` tests belong to the tester. Locks are taken in one order: person (`lockPerson`), their lists, items, groups, profiles, then the rows that name a reader, and last the turn of claims and pools (`turn.ts`), after which nothing is waited for, so each claim and pool row is written once (a second write makes Postgres lock what the row refers to): whatever takes access away calls `claim-endings` as its final step, and every change to a pool happens inside a turn (guest cleanup alone holds the guest's profile before their groups). `surprise.test` needs a call for every new route.
 
 ## Commands
 

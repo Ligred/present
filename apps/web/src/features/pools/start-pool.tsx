@@ -1,5 +1,4 @@
-import { titleMaxLength, type Item, type PersonCard } from "@present/contracts";
-import { useRouter } from "@tanstack/react-router";
+import { maxPriceMinor, titleMaxLength, type Item, type PersonCard } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePeople } from "../../api/groups.js";
@@ -12,7 +11,7 @@ import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
 import { typedPrice } from "../wishlists/money.js";
 import { AmountField, useAmount } from "./amount-field.js";
-import { PoolPeople, usePoolCandidates } from "./pool-people.js";
+import { hintFor, PoolPeople, usePoolCandidates } from "./pool-people.js";
 
 type Wish = Pick<Item, "id" | "price" | "quantity">;
 
@@ -31,43 +30,54 @@ export function StartPool({ recipient }: { recipient: PersonCard }) {
 
   return (
     <Sheet trigger={t("pool.startFree")} className={softButton} title={t("pool.startFree")}>
-      {() => <StartPoolForm recipient={recipient} />}
+      {() => <StartFreePool recipient={recipient} />}
     </Sheet>
   );
 }
 
+function StartFreePool({ recipient }: { recipient: PersonCard }) {
+  return <StartPoolForm recipient={recipient} start={useStartPool()} />;
+}
+
+/** In which group, and whom of it. */
+function useChoice(recipientId: string, itemId: string | undefined) {
+  const groups = usePoolRecipient(recipientId)?.groups ?? [];
+  const { within, error, retry } = usePoolCandidates({ recipientId, itemId });
+  const [group, setGroup] = useState<string>();
+  // the first group that has someone to ask
+  const usual = groups.find((each) => within(each.id)?.length)?.id;
+  const groupId = (group ?? (within(null) ? usual : groups[0]?.id)) || null;
+  const candidates = within(groupId);
+  const [ticked, onChange] = useState<string[]>([]);
+  // only who is on the screen is asked: another group shows other people
+  const chosen = (candidates ?? [])
+    .map((person) => person.userId)
+    .filter((id) => ticked.includes(id));
+  return { groups, groupId, setGroup, choice: { candidates, error, retry, chosen, onChange } };
+}
+
 /** What it is for, how much is needed and who is asked; then the pool opens. */
-export function StartPoolForm({ recipient, wish }: { recipient: PersonCard; wish?: Wish }) {
+export function StartPoolForm({
+  recipient,
+  wish,
+  start,
+}: {
+  recipient: PersonCard;
+  wish?: Wish;
+  start: ReturnType<typeof useStartPool>;
+}) {
   const { t } = useTranslation();
-  const router = useRouter();
-  const start = useStartPool();
-  const groups = usePoolRecipient(recipient.userId)?.groups ?? [];
   const [title, setTitle] = useState("");
   // a pool takes the whole wish, however many are asked for
   const price = wish?.price && { ...wish.price, minor: wish.price.minor * wish.quantity };
+  const usable = price && price.minor <= maxPriceMinor ? price : null;
   const [currency, setCurrency] = useState(price?.currency ?? "UAH");
-  const amount = useAmount(typedPrice(price ?? null), currency);
-  const [group, setGroup] = useState<string>();
-  const groupId = (group ?? groups[0]?.id) || null;
-  const candidates = usePoolCandidates({
-    recipientId: recipient.userId,
-    itemId: wish?.id,
-    groupId,
-  });
-  const [chosen, setChosen] = useState<string[]>([]);
-  // only who is on the screen is asked: another group shows other people
-  const people = (candidates.data ?? [])
-    .map((person) => person.userId)
-    .filter((id) => chosen.includes(id));
+  const amount = useAmount(typedPrice(usable), currency);
+  const { groups, groupId, setGroup, choice } = useChoice(recipient.userId, wish?.id);
+  const { candidates, chosen: people } = choice;
   const send = (minor: number) => {
     const subject = wish ? { itemId: wish.id } : { recipientId: recipient.userId, title };
-    start.mutate(
-      { ...subject, target: { minor, currency }, groupId, people },
-      {
-        onSuccess: ({ id }) =>
-          void router.navigate({ to: "/pools/$poolId", params: { poolId: id } }),
-      },
-    );
+    start.mutate({ ...subject, target: { minor, currency }, groupId, people });
   };
 
   return (
@@ -108,10 +118,9 @@ export function StartPoolForm({ recipient, wish }: { recipient: PersonCard; wish
         </select>
       </label>
       <PoolPeople
-        candidates={candidates}
-        hint={t(wish ? "pool.onlyReaders" : "pool.onlyYours")}
-        chosen={people}
-        onChange={setChosen}
+        {...choice}
+        hint={hintFor(wish !== undefined, groupId)}
+        nobody={groupId ? "pool.nobodyInGroup" : "pool.nobody"}
       />
       <p className="rounded-button bg-soft p-4 break-words">
         {t("pool.secret", { name: recipient.displayName })}
@@ -123,6 +132,9 @@ export function StartPoolForm({ recipient, wish }: { recipient: PersonCard; wish
       >
         {t("pool.start")}
       </button>
+      {!!candidates?.length && people.length === 0 && (
+        <p className="text-center text-small text-muted">{t("pool.tickSomeone")}</p>
+      )}
       <Failure error={start.error} />
     </form>
   );

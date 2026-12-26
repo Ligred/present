@@ -43,8 +43,7 @@ export class AccountService {
       const left = await this.groups.release(tx, userId);
       await this.users.tombstone(tx, userId);
       await this.lists.forget(tx, userId);
-      await this.claims.forget(tx, userId);
-      await this.claims.afterPeopleChange(tx, left);
+      await this.claims.forget(tx, userId, left);
       return true;
     });
     if (erased) await this.forget(userId);

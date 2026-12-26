@@ -15,6 +15,7 @@ const messages = {
   ITEM_IN_POOL: "errors.itemInPool",
   POOL_CLOSED: "errors.poolClosed",
   PLEDGE_RECEIVED: "errors.pledgeReceived",
+  NO_PLEDGE: "errors.noPledge",
 } as const;
 
 const messageFor = (error: Error) =>

@@ -10,7 +10,11 @@ export function usePoolMoney({ target }: Pick<PoolSummary, "target">) {
 }
 
 /** How much is pledged, of how much, and what is still missing (US5.2). */
-export function PoolProgress({ pool }: { pool: Pick<PoolSummary, "target" | "pledgedMinor"> }) {
+export function PoolProgress({
+  pool,
+}: {
+  pool: Pick<PoolSummary, "target" | "pledgedMinor" | "status">;
+}) {
   const { t } = useTranslation();
   const money = usePoolMoney(pool);
   const { pledgedMinor, target } = pool;
@@ -32,9 +36,12 @@ export function PoolProgress({ pool }: { pool: Pick<PoolSummary, "target" | "ple
           <MeterIndicator className="h-full rounded-pill bg-ok" />
         </MeterTrack>
       </Meter>
-      <p className="mt-2 text-small text-muted">
-        {missing > 0 ? t("pool.missing", { amount: money(missing) }) : t("pool.complete")}
-      </p>
+      {/* nothing more is asked for once it is over */}
+      {pool.status === "open" && (
+        <p className="mt-2 text-small text-muted">
+          {missing > 0 ? t("pool.missing", { amount: money(missing) }) : t("pool.complete")}
+        </p>
+      )}
     </div>
   );
 }

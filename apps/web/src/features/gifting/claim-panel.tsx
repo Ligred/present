@@ -1,7 +1,9 @@
 import type { PersonCard, ReaderItem } from "@present/contracts";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { lastError } from "../../api/change.js";
 import { useClaim } from "../../api/gifts.js";
+import { usePledge, useStartPool } from "../../api/pools.js";
 import { quietButton } from "../auth/field.js";
 import { StartPoolForm, usePoolRecipient } from "../pools/start-pool.js";
 import { TogetherPanel } from "../pools/together-panel.js";
@@ -19,33 +21,29 @@ export function ClaimPanel({
   owner: PersonCard;
   onGone: (gone: boolean) => void;
 }) {
-  const { t } = useTranslation();
   const words = useGiverWords();
   const { left } = item;
-  const { claim, error, ...actions } = useClaim(item.id, item.mine, onGone);
-  const state = item.pool ? "together" : claim ? "mine" : left ? "free" : "taken";
-  const recipient = usePoolRecipient(owner.userId);
-  const [starting, setStarting] = useState(false);
+  const { claim, change, ...actions } = useClaim(item.id, item.mine, onGone);
+  const pledge = usePledge(item.pool?.mine?.id);
+  const state = stateOf(item, claim !== null);
   // a pool takes the whole wish, so nobody may have taken a part of it
-  const whole = state === "free" && left === item.quantity;
-  // the button that changed the state is gone with it, so the keyboard follows; not on opening
-  const panel = useRef<HTMLDivElement>(null);
-  const shown = useRef(state);
-  useEffect(() => {
-    if (shown.current !== state) panel.current?.focus();
-    shown.current = state;
-  }, [state]);
+  const asking = useAsking(owner, state === "free" && left === item.quantity, onGone);
+  const pledged = item.pool?.mine?.myPledgeMinor != null;
+  const panel = useFocusOnChange(asking.open ? "asking" : pledged ? "pledged" : state);
+  // a form that is still open says itself what went wrong
+  const unsaid = [
+    change,
+    !asking.open && asking.start,
+    (pledged || state !== "together") && pledge,
+  ].filter((each) => each !== false);
 
   return (
     <>
       {/* above the state: when someone else was faster, the state below changes with it */}
-      <Failure error={error} />
+      <Failure error={lastError(...unsaid)} />
       <div ref={panel} tabIndex={-1} className="outline-none">
-        {item.pool && <TogetherPanel pool={item.pool} />}
-        {/* who else is in, while there is something left to agree on */}
-        {item.givers.length > 0 && (state === "free" || state === "mine") && (
-          <p className="mb-3 text-small break-words text-muted">{words(item)}</p>
-        )}
+        {item.pool && <TogetherPanel pool={item.pool} save={pledge} />}
+        {(state === "free" || state === "mine") && <Others item={item} />}
         {item.mine && claim && (
           <MyClaim
             claim={claim}
@@ -55,24 +53,10 @@ export function ClaimPanel({
             {...actions}
           />
         )}
-        {state === "free" && !starting && (
+        {state === "free" && !asking.open && (
           <TakeForm wanted={item.quantity} left={left} owner={owner.displayName} {...actions} />
         )}
-        {whole &&
-          recipient &&
-          (starting ? (
-            <Step>
-              <h3 className="mb-3 text-title font-extrabold">{t("pool.together")}</h3>
-              <StartPoolForm recipient={recipient} wish={item} />
-              <button type="button" className={quietButton} onClick={() => setStarting(false)}>
-                {t("common.back")}
-              </button>
-            </Step>
-          ) : (
-            <button type="button" className={quietButton} onClick={() => setStarting(true)}>
-              {t("pool.together")}
-            </button>
-          ))}
+        <Together item={item} {...asking} />
         {state === "taken" && (
           <p className="mb-2 rounded-button bg-soft p-4 text-center font-bold break-words">
             {words(item)}
@@ -81,6 +65,70 @@ export function ClaimPanel({
       </div>
     </>
   );
+}
+
+function stateOf({ pool, left }: ReaderItem, claimed: boolean) {
+  if (pool) return "together";
+  if (claimed) return "mine";
+  return left ? "free" : "taken";
+}
+
+/** Who else is in, while there is something left to agree on. */
+function Others({ item }: { item: ReaderItem }) {
+  const words = useGiverWords();
+  if (!item.givers.length) return null;
+  return <p className="mb-3 text-small break-words text-muted">{words(item)}</p>;
+}
+
+/** Whether the form for a pool is open; it closes when the wish can no longer have one. */
+function useAsking(owner: PersonCard, whole: boolean, onGone: (gone: boolean) => void) {
+  const start = useStartPool(onGone);
+  const known = usePoolRecipient(owner.userId);
+  const recipient = whole ? known : undefined;
+  const [asked, setAsked] = useState(false);
+  if (asked && !recipient) setAsked(false);
+  return { start, recipient, open: asked && recipient !== undefined, setAsked };
+}
+
+/** The other way to give a wish that nobody has taken: with others. */
+function Together({
+  item,
+  start,
+  recipient,
+  open,
+  setAsked,
+}: { item: ReaderItem } & ReturnType<typeof useAsking>) {
+  const { t } = useTranslation();
+  if (!recipient) return null;
+  if (!open) {
+    return (
+      <button type="button" className={quietButton} onClick={() => setAsked(true)}>
+        {t("pool.together")}
+      </button>
+    );
+  }
+
+  return (
+    <Step>
+      <h3 className="mb-3 text-title font-extrabold">{t("pool.together")}</h3>
+      <StartPoolForm recipient={recipient} wish={item} start={start} />
+      <button type="button" className={quietButton} onClick={() => setAsked(false)}>
+        {t("common.back")}
+      </button>
+    </Step>
+  );
+}
+
+/** The button that changed the view is gone with it, so the keyboard follows; not on opening. */
+function useFocusOnChange(view: string) {
+  const panel = useRef<HTMLDivElement>(null);
+  const shown = useRef(view);
+  useEffect(() => {
+    // the form for a pool takes the keyboard itself
+    if (shown.current !== view && view !== "asking") panel.current?.focus();
+    shown.current = view;
+  }, [view]);
+  return panel;
 }
 
 /** Who is getting it, as far as the reader may know. */

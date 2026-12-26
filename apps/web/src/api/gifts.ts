@@ -1,7 +1,7 @@
 import { giftSchema, type Claim, type PutClaim } from "@present/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { useChange } from "./change.js";
-import { api, ApiError } from "./client.js";
+import { noticing, useChange } from "./change.js";
+import { api } from "./client.js";
 
 export const useGifts = () =>
   useQuery({
@@ -19,16 +19,10 @@ export function useClaim<Held extends Claim | null>(
   held: Held,
   onGone: (gone: boolean) => void,
 ) {
-  const change = useChange(async (claim: PutClaim | null) => {
+  const change = useChange((claim: PutClaim | null) => {
     const path = `items/${itemId}/claim`;
-    onGone(false);
-    try {
-      await (claim ? api("PUT", path, claim) : api("DELETE", path));
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) onGone(true);
-      throw error;
-    }
+    return noticing(onGone, () => (claim ? api("PUT", path, claim) : api("DELETE", path)));
   });
   const claim: Held = held && change.isPending ? { ...held, ...change.variables } : held;
-  return { claim, busy: change.isPending, save: change.mutate, error: change.error };
+  return { claim, busy: change.isPending, save: change.mutate, change };
 }

@@ -1,6 +1,7 @@
 import type { PoolSummary } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useMe } from "../../api/me.js";
 import { usePools } from "../../api/pools.js";
 import { linkButton, row } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
@@ -13,13 +14,17 @@ import { usePoolMoney } from "./pool-progress.js";
 export function PoolsList() {
   const { t } = useTranslation();
   const pools = usePools();
+  const me = useMe();
 
   return (
     <>
       <Failure error={pools.error} onRetry={() => void pools.refetch()} />
       {pools.isPending && <Loading />}
       {pools.data?.length === 0 && (
-        <EmptyList title={t("pool.none")} body={t("pool.noneHint")}>
+        <EmptyList
+          title={t("pool.none")}
+          body={t(me.data?.isGuest ? "pool.noneGuest" : "pool.noneHint")}
+        >
           <Link to="/people" className={linkButton}>
             {t("gifting.toPeople")}
           </Link>
@@ -43,6 +48,7 @@ function PoolRow({ pool }: { pool: PoolSummary }) {
     pool.recipient && t("gifting.for", { name: pool.recipient.displayName }),
     pool.organizing && t("pool.organizing"),
     pool.myPledgeMinor !== null && t("pool.yours", { amount: money(pool.myPledgeMinor) }),
+    pool.myPledgeMinor === null && pool.status === "open" && t("pool.notYet"),
   ].filter(Boolean);
 
   return (
