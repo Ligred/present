@@ -114,7 +114,12 @@ function Together({
     <Step>
       <h3 className="mb-3 text-title font-extrabold">{t("pool.together")}</h3>
       <StartPoolForm recipient={recipient} wish={item} start={start} />
-      <button type="button" className={quietButton} onClick={() => ask(false)}>
+      <button
+        type="button"
+        className={quietButton}
+        disabled={start.isPending}
+        onClick={() => ask(false)}
+      >
         {t("common.back")}
       </button>
     </Step>

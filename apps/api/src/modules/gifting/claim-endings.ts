@@ -62,7 +62,8 @@ export class ClaimEndings {
       .delete(claims)
       .where(and(inArray(claims.userId, [guestId, accountId]), inArray(claims.itemId, theirs)));
     // the account may read what the guest could not, and the other way round; what was closed
-    // before keeps the title of that moment. Both change at once, because a row that is written twice has its wish checked, and that may be held
+    // before keeps the title of that moment. Both change at once, because a row that is
+    // written twice has its wish checked, and that may be held
     await tx.execute(sql`update ${claims} set user_id = ${accountId}, closed_title = case
         when ${items.removedAt} is not null or ${wishlists.removedAt} is not null
           then ${claims.closedTitle}

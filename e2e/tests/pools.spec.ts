@@ -95,7 +95,9 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   // the organizer is told whose money they hold before leaving
   await button(first, "Дії зі збором").click();
   await button(first, "Вийти зі збору").click();
-  await expect(first.getByRole("alertdialog")).toContainText("У ньому позначено отримані гроші.");
+  await expect(first.getByRole("alertdialog")).toContainText(
+    "У ньому є гроші, позначені як отримані.",
+  );
   await expectNoViolations(first);
   await picture(first, "pool-leave-with-money");
   await confirmWith(first, "Залишити");
