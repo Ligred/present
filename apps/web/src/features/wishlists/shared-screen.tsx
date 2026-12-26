@@ -91,7 +91,7 @@ function VisitorList({
       )}
       <div className="my-6">
         {list.items.length ? (
-          <ReaderItems items={list.items} footer={signIn} />
+          <ReaderItems items={list.items}>{() => signIn}</ReaderItems>
         ) : (
           <EmptyList title={t("list.noWishes")} body={t("list.noWishesHint")} />
         )}

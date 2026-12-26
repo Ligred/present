@@ -84,6 +84,8 @@ jobs:
       - run: vp exec supabase start
       - run: vp run api#db:migrate
       - run: vp run e2e
+      # with everything the browser tests left in the database
+      - run: vp run restore-drill
       # pictures of the screens to look at without a deploy; test data only
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

@@ -59,7 +59,7 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 2. **Given** a list, **when** the owner adds an item (title; optional link, price and currency, note, priority, quantity, image URL), **then** it appears for everyone who can read the list.
 A listed person must still be a connection, and a listed group counts only while both the owner and the reader are members of it.
 
-3. **Given** a list screen, **then** the current audience is shown in words ("Family and 2 people can see this").
+3. **Given** a list screen, **then** the current audience is shown in words ("Family and 2 people can see this"). Its owner sees every name; a reader sees the names of only those groups they are in themselves, and that there are others.
 4. **Given** the owner narrows the visibility, **then** people who lose access cannot read the list or its items from the next request (their claims follow FR-005).
 
 ### US4 (P1) Claims that stay a surprise
@@ -104,7 +104,7 @@ Questions to a list owner without revealing the asker, web push and email notifi
 - **FR-003** A gift pool MUST be invisible to its recipient everywhere, including lists, events, search and counts.
 - **FR-007** Accepted limit: an owner who opens their own invite or share link with a second account or as a guest can see claims. Guests are marked in the member list, so this is visible to the group.
 - **FR-004** Signed-out readers of a link MUST NOT receive any claim or pool state.
-- **FR-005** Losing access releases the user's "reserved" claims; "bought" claims stay in the claimer's "My gifts" with title only. Triggers: visibility change, a person or group removed from the audience, leaving or removal from a group, group deletion, share link reset.
+- **FR-005** Losing access releases the user's "reserved" claims; "bought" claims stay in the claimer's "My gifts" with title only: the title of that moment, whatever the owner writes later. Getting the access back does not bring a released claim back. A claim on something the owner removed is not released, because the access was not lost. Triggers: visibility change, a person or group removed from the audience, leaving or removal from a group, group deletion, share link reset.
 - **FR-008** When a pool organizer leaves, deletes their account or loses access (the FR-005 triggers), an open pool passes to the longest-standing active member, or is cancelled if there is none. A recipient who deletes their account cancels the pool.
 - **FR-006** Invite and share tokens MUST be at least 128 random bits and revocable. Invite tokens are stored hashed. Share tokens are stored hashed for lookup and encrypted (app key) so the owner can copy the link again; "reset link" is a separate action that removes access granted through the old one. Removing a member revokes the group's active invites. Tokens travel in the URL fragment and request bodies, never in API paths.
 

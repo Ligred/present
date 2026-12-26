@@ -6,12 +6,12 @@ import { ItemDetails, PriceText } from "./item-details.js";
 import { wantedAs } from "./item-values.js";
 import { Photo } from "./photo.js";
 
-export function ItemGrid({
+export function ItemGrid<Wish extends Item>({
   items,
   children,
 }: {
-  items: Item[];
-  children: (item: Item) => ReactNode;
+  items: Wish[];
+  children: (item: Wish) => ReactNode;
 }) {
   return (
     <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 min-[1440px]:grid-cols-6">
@@ -26,16 +26,34 @@ export function ItemGrid({
 
 export const tileClass = "block w-full text-left";
 
-export function Tile({ item }: { item: Item }) {
+/** What a reader sees on a tile that is not simply free. */
+export interface TileMark {
+  tone: "mine" | "taken" | "left";
+  label: string;
+}
+
+const photoTone = {
+  mine: "ring-3 ring-ok ring-offset-2 ring-offset-bg",
+  taken: "opacity-60 grayscale",
+  left: "",
+};
+
+export function Tile({ item, mark }: { item: Item; mark?: TileMark | undefined }) {
   const { t } = useTranslation();
+  const wanted = wantedAs(item.priority) === "high" ? t("item.wanted.high") : undefined;
+  // whose it is matters more than how much it is wanted
+  const badge = mark?.label ?? wanted;
 
   return (
     <>
       <span className="relative block">
-        <Photo url={item.imageUrl} className="aspect-square rounded-photo" />
-        {wantedAs(item.priority) === "high" && (
-          <span className="absolute bottom-2 left-2 rounded-pill bg-badge px-2.5 py-1 text-caption font-extrabold text-on-badge">
-            {t("item.wanted.high")}
+        <Photo
+          url={item.imageUrl}
+          className={`aspect-square rounded-photo ${mark ? photoTone[mark.tone] : ""}`}
+        />
+        {badge && (
+          <span className="absolute bottom-2 left-2 line-clamp-2 max-w-[calc(100%-1rem)] rounded-button bg-badge px-2.5 py-1 text-caption font-extrabold break-words text-on-badge">
+            {badge}
           </span>
         )}
       </span>
@@ -47,16 +65,28 @@ export function Tile({ item }: { item: Item }) {
   );
 }
 
-/** The wishes of someone else: a tile opens the details. */
-export function ReaderItems({ items, footer }: { items: Item[]; footer?: ReactNode }) {
+/** The wishes of someone else: a tile opens the details, and what can be done under them. */
+export function ReaderItems<Wish extends Item>({
+  items,
+  mark,
+  children,
+}: {
+  items: Wish[];
+  mark?: (item: Wish) => TileMark | undefined;
+  children: (item: Wish) => ReactNode;
+}) {
   return (
     <ItemGrid items={items}>
       {(item) => (
-        <Sheet trigger={<Tile item={item} />} className={tileClass} title={item.title}>
+        <Sheet
+          trigger={<Tile item={item} mark={mark?.(item)} />}
+          className={tileClass}
+          title={item.title}
+        >
           {() => (
             <>
               <ItemDetails item={item} />
-              {footer}
+              {children(item)}
             </>
           )}
         </Sheet>

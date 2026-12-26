@@ -13,6 +13,8 @@ import { Database, type Transaction } from "../../database/database.js";
 import { conflict, forbidden, notFound } from "../../http.js";
 import { canShareByLink } from "../access/list-rules.js";
 import { canReadList, type Viewer } from "../access/predicates.js";
+import { ClaimEndings } from "../gifting/claim-endings.js";
+import { ClaimStates } from "../gifting/claim-states.js";
 import { GroupsService } from "../groups/groups.service.js";
 import { UsersService } from "../users/users.service.js";
 import { Audiences } from "./audiences.js";
@@ -23,6 +25,7 @@ import { wishlists } from "./wishlists.schema.js";
 
 export const listsPerUser = 50;
 const coversPerList = 3;
+const onlyMe = { visibility: "private" } as const;
 
 const summary = (list: { id: string; title: string }, items: Item[]): WishlistSummary => ({
   id: list.id,
@@ -44,6 +47,8 @@ export class WishlistsService {
     private readonly audiences: Audiences,
     private readonly items: ItemsService,
     private readonly links: ShareLinks,
+    private readonly claims: ClaimStates,
+    private readonly endings: ClaimEndings,
   ) {}
 
   async mine(me: Viewer): Promise<OwnWishlistSummary[]> {
@@ -52,7 +57,7 @@ export class WishlistsService {
     const audiences = await this.audiences.name(me.id, lists);
     return lists.map((list) => ({
       ...summary(list, items.get(list.id) ?? []),
-      audience: audiences.get(list.id) ?? { visibility: "private" },
+      audience: audiences.get(list.id) ?? onlyMe,
     }));
   }
 
@@ -67,13 +72,17 @@ export class WishlistsService {
     const [list] = await this.select(and(eq(wishlists.id, listId), canReadList(me)));
     if (!list) throw notFound();
     const { id, title, description, ownerId } = list;
-    const view = { id, title, description, items: (await this.items.of([id])).get(id) ?? [] };
-    if (ownerId !== me.id) {
-      const owner = { userId: ownerId, ...(await this.users.card(ownerId)) };
-      return { role: "reader", ...view, owner };
-    }
-    const audience = (await this.audiences.name(ownerId, [list])).get(id);
-    return { role: "owner", ...view, audience: audience ?? { visibility: "private" } };
+    const items = (await this.items.of([id])).get(id) ?? [];
+    const audience = (await this.audiences.name(ownerId, [list])).get(id) ?? onlyMe;
+    const view = { id, title, description };
+    if (ownerId === me.id) return { role: "owner", ...view, items, audience };
+    return {
+      role: "reader",
+      ...view,
+      items: await this.claims.asSeenBy(me.id, items),
+      audience: await this.audiences.asSeenBy(me.id, audience),
+      owner: { userId: ownerId, ...(await this.users.card(ownerId)) },
+    };
   }
 
   async create(me: Viewer, { title, description, audience }: CreateWishlist): Promise<Wishlist> {
@@ -108,7 +117,9 @@ export class WishlistsService {
       await tx.update(wishlists).set(columns).where(eq(wishlists.id, listId));
       // sharing by link again changes nothing, so the link people already have keeps working
       const sameLink = before.visibility === "link" && audience?.visibility === "link";
-      if (audience && !sameLink) await this.applyAudience(tx, listId, audience);
+      if (!audience || sameLink) return;
+      await this.applyAudience(tx, listId, audience);
+      await this.endings.afterListChange(tx, listId);
     });
     return this.get(me, listId);
   }
@@ -117,6 +128,8 @@ export class WishlistsService {
   async remove(me: Viewer, listId: string): Promise<void> {
     await this.database.db.transaction(async (tx) => {
       await lockOwnList(tx, me, listId);
+      await this.links.holdGrants(tx, listId);
+      await this.endings.afterListChange(tx, listId);
       await tx.update(wishlists).set({ removedAt: new Date() }).where(eq(wishlists.id, listId));
       await this.links.end(tx, listId);
     });

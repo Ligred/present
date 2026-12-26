@@ -1,10 +1,11 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type { ShareToken } from "@present/contracts";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import { conflict, forbidden, unauthenticated } from "../../http.js";
 import { canShareByLink } from "../access/list-rules.js";
 import { mayHoldLink, sharedByLink, type Viewer } from "../access/predicates.js";
+import { ClaimEndings } from "../gifting/claim-endings.js";
 import { GroupsService } from "../groups/groups.service.js";
 import { lockOwnList } from "./owned-lists.js";
 import { ShareTokens } from "./share-tokens.js";
@@ -21,6 +22,7 @@ export class ShareLinks {
     private readonly database: Database,
     private readonly tokens: ShareTokens,
     private readonly groups: GroupsService,
+    private readonly claims: ClaimEndings,
   ) {}
 
   /** The same link each time, so the owner can copy it again. */
@@ -36,7 +38,9 @@ export class ShareLinks {
   async reset(me: Viewer, listId: string): Promise<ShareToken> {
     return this.database.db.transaction(async (tx) => {
       await this.lockShared(tx, me, listId);
-      return { token: await this.renew(tx, listId) };
+      const token = await this.renew(tx, listId);
+      await this.claims.afterListChange(tx, listId);
+      return { token };
     });
   }
 
@@ -77,12 +81,24 @@ export class ShareLinks {
       if (!held) return { ...list, remembered: false };
       // their account may have ended since the request was let in
       if (!(await this.groups.holdPeople(tx, [me.id])).has(me.id)) throw unauthenticated();
-      await tx
+      const granted = await tx
         .insert(linkGrants)
         .values({ wishlistId: list.id, userId: me.id })
-        .onConflictDoNothing();
+        .onConflictDoNothing()
+        .returning({ userId: linkGrants.userId });
+      if (granted.length) await this.claims.afterPeopleChange(tx, [me.id]);
       return { ...list, remembered: true };
     });
+  }
+
+  /** Whoever opened the link; an account that is ending may be changing the same rows. */
+  async holdGrants(tx: Transaction, listId: string): Promise<void> {
+    await tx
+      .select({ userId: linkGrants.userId })
+      .from(linkGrants)
+      .where(eq(linkGrants.wishlistId, listId))
+      .orderBy(asc(linkGrants.userId))
+      .for("update");
   }
 
   private async replace(

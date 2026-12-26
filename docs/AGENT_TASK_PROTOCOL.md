@@ -7,10 +7,10 @@ A task in `tasks.md` names what to build, its acceptance criteria and its gates.
 1. The orchestrator copies the batch's gates into `.unlazy/<feature>/<batch>.md`.
 2. **Developer** takes the tasks in order. Per task: read `AGENTS.md`, the task and the FR sections it names; write the failing test; implement; run the task's `CHECK:` and the standard gate; commit and push. Reports: files changed, gates, acceptance criteria, deviations, blockers.
 3. The machine checks are green on the branch head. Only then does an agent read the diff.
-4. **Code reviewer** reads the batch diff, whole touched files, callers and tests. Returns `APPROVED` or `CHANGES` with blocking findings. Checks: scope; access policy used on every read; no gifting data in owner responses; input validated by a contract schema; no user text outside translations; accessibility; errors leak nothing. A task marked "reviewed first" is reviewed alone, before the next one starts.
+4. **Code reviewer** reads the batch diff, whole touched files, callers and tests. Returns `APPROVED` or `CHANGES` with blocking findings. Checks: scope; access policy used on every read; no gifting data in owner responses; input validated by a contract schema; no user text outside translations; accessibility; errors leak nothing. A task marked "reviewed first" is reviewed alone, before the next one starts. The tester and the product check start on the same commit.
 5. **Tester** proves each criterion, then tries to break it (empty, huge, unicode, concurrent, expired session, other user's id), as deep as the risk asks. Returns added tests, coverage, suite summary lines and failures.
 6. **Product check** walks the batch's user stories against the spec and the design. Returns `ACCEPTED` or `CHANGES`.
-7. The developer fixes; the agent that found it checks the fix and what it touches, nothing more.
+7. The developer fixes the findings of all three together; one re-check covers the fixes and what they touch, nothing more.
 8. The orchestrator re-runs every gate, ticks the tasks and commits.
 
 ## Ground rules

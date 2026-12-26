@@ -35,6 +35,8 @@ export const claims = pgTable(
     status: text({ enum: ["reserved", "bought"] })
       .notNull()
       .default("reserved"),
+    // the title as it was when the list closed for the claimer; null while it is open to them
+    closedTitle: text(),
     createdAt: createdAt(),
   },
   (table) => [

@@ -4,6 +4,7 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import { conflict, notFound } from "../../http.js";
 import type { Viewer } from "../access/predicates.js";
+import { ClaimEndings } from "../gifting/claim-endings.js";
 import { lockOwnList, lockOwnLists } from "./owned-lists.js";
 import { items } from "./wishlists.schema.js";
 
@@ -13,7 +14,7 @@ const itemsPerList = 200;
 const listed = () => isNull(items.removedAt);
 const inList = (listId: string) => and(eq(items.wishlistId, listId), listed());
 
-const toItem = (row: typeof items.$inferSelect): Item => ({
+export const toItem = (row: typeof items.$inferSelect): Item => ({
   id: row.id,
   title: row.title,
   url: row.url,
@@ -38,7 +39,10 @@ const toColumns = <Values extends Partial<CreateItem>>({ price, ...values }: Val
 
 @Injectable()
 export class ItemsService {
-  constructor(private readonly database: Database) {}
+  constructor(
+    private readonly database: Database,
+    private readonly claims: ClaimEndings,
+  ) {}
 
   /** The items of lists the caller may read, each list in its owner's order. */
   async of(listIds: string[]): Promise<Map<string, Item[]>> {
@@ -72,9 +76,17 @@ export class ItemsService {
     return this.database.db.transaction(async (tx) => {
       const from = await this.lockListOf(tx, me, itemId, target);
       const moves = target !== undefined && target !== from;
-      const place = moves && { wishlistId: target, position: await this.placeIn(tx, target) };
-      const columns = { ...toColumns(values), ...place };
-      const own = and(eq(items.id, itemId), inList(from));
+      if (moves) {
+        const place = { wishlistId: target, position: await this.placeIn(tx, target) };
+        await tx
+          .update(items)
+          .set(place)
+          .where(and(eq(items.id, itemId), inList(from)));
+        // before the new title, which is not for whoever cannot follow the item there
+        await this.claims.afterListChange(tx, target);
+      }
+      const columns = toColumns(values);
+      const own = and(eq(items.id, itemId), inList(target ?? from));
       const [row] = Object.keys(columns).length
         ? await tx.update(items).set(columns).where(own).returning()
         : await tx.select().from(items).where(own);
@@ -87,6 +99,7 @@ export class ItemsService {
   async remove(me: Viewer, itemId: string): Promise<void> {
     await this.database.db.transaction(async (tx) => {
       const listId = await this.lockListOf(tx, me, itemId);
+      await this.claims.afterListChange(tx, listId);
       const removed = await tx
         .update(items)
         .set({ removedAt: new Date() })

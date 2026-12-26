@@ -12,6 +12,7 @@ import { returnPath } from "./auth/return-path.js";
 import { hasSession } from "./auth/supabase.js";
 import { GuestNotice } from "./features/account/guest-notice.js";
 import { AuthScreen } from "./features/auth/auth-screen.js";
+import { GiftsScreen } from "./features/gifting/gifts-screen.js";
 import { GroupScreen } from "./features/groups/group-screen.js";
 import { PeopleScreen } from "./features/groups/people-screen.js";
 import { InviteScreen } from "./features/invite/invite-screen.js";
@@ -57,16 +58,6 @@ const appRoute = createRoute({
   component: Shell,
 });
 
-// Empty until its feature arrives (phase 4).
-function Placeholder({ section }: { section: "gifting" }) {
-  const { t } = useTranslation();
-  return (
-    <Screen title={t(`${section}.title`)}>
-      <p className="text-muted">{t(`${section}.empty`)}</p>
-    </Screen>
-  );
-}
-
 function Home() {
   const { t } = useTranslation();
   return (
@@ -96,7 +87,7 @@ const appRoutes = appRoute.addChildren([
   page("/lists", ListsScreen),
   page("/lists/$listId", ListScreen),
   page("/new", CreateScreen),
-  page("/gifting", () => <Placeholder section="gifting" />),
+  page("/gifting", GiftsScreen),
   page("/people", PeopleScreen),
   page("/people/$userId", PersonLists),
   page("/groups/$groupId", GroupScreen),

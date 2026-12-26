@@ -150,12 +150,12 @@ export class InvitesService {
     if (!live) throw invalid();
     await this.requireAdmissible(tx, me, name, members.length);
 
-    await tx.insert(groupMembers).values({ groupId, userId: me.id, role: "member" });
     if (me.isGuest && name) await this.users.rename(tx, me.id, name);
     await tx
       .update(groupInvites)
       .set({ uses: sql`${groupInvites.uses} + 1` })
       .where(eq(groupInvites.id, live.id));
+    await this.groups.add(tx, groupId, me.id);
     return groupId;
   }
 

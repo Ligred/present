@@ -3,6 +3,7 @@ import { HttpException } from "@nestjs/common";
 import { groupSchema, groupSummarySchema, personSchema } from "@present/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { Database } from "../../src/database/database.js";
+import { ClaimEndings } from "../../src/modules/gifting/claim-endings.js";
 import { GroupsService } from "../../src/modules/groups/groups.service.js";
 import { startApi, type Person } from "./api-app.js";
 
@@ -67,7 +68,9 @@ const leave = (groupId: string, who: Person) =>
 /** Runs each call on its own connection, all at once; a refusal is never a server error. */
 async function race(calls: ((groups: GroupsService) => Promise<unknown>)[]) {
   const results = await Promise.allSettled(
-    calls.map((call, index) => call(new GroupsService(racers[index % racers.length] as Database))),
+    calls.map((call, index) =>
+      call(new GroupsService(racers[index % racers.length] as Database, new ClaimEndings())),
+    ),
   );
   const failures = results.flatMap((each) => (each.status === "rejected" ? [each.reason] : []));
   expect(failures.every((reason) => reason instanceof HttpException)).toBe(true);

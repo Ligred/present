@@ -1,0 +1,24 @@
+name: Health
+
+# Reads the database once a day: it tells when the app is down, and a free database that is
+# used does not pause. Off until APP_URL is set in the repository's variables.
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    name: App and database answer
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # a paused or cold database gets a few minutes to wake up
+      - run: >-
+          curl --fail --silent --show-error --max-time 30
+          --retry 8 --retry-delay 20 --retry-all-errors "${APP_URL%/}/api/health/db"
+        env:
+          APP_URL: ${{ vars.APP_URL }}

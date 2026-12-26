@@ -4,6 +4,7 @@ import { createdInviteSchema, groupSummarySchema, meSchema, type Me } from "@pre
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { Database } from "../../src/database/database.js";
 import { RateLimiter } from "../../src/modules/access/rate-limiter.js";
+import { ClaimEndings } from "../../src/modules/gifting/claim-endings.js";
 import { GroupsService } from "../../src/modules/groups/groups.service.js";
 import { InvitesService } from "../../src/modules/groups/invites.service.js";
 import { UsersService } from "../../src/modules/users/users.service.js";
@@ -64,7 +65,7 @@ const meOf = async (who: Person): Promise<Me> =>
 const invitesOn = (database: Database) =>
   new InvitesService(
     database,
-    new GroupsService(database),
+    new GroupsService(database, new ClaimEndings()),
     new UsersService(database),
     new RateLimiter(database),
   );
@@ -359,7 +360,13 @@ describe("races (FR-006, FR-021)", () => {
     const people = await entrants();
 
     const statuses = await Promise.all([
-      statusOf(new GroupsService(racers[0] as Database).removeMember(owner.id, id, member.id)),
+      statusOf(
+        new GroupsService(racers[0] as Database, new ClaimEndings()).removeMember(
+          owner.id,
+          id,
+          member.id,
+        ),
+      ),
       ...people.map(({ database, me }) =>
         statusOf(invitesOn(database).accept(me, { token: created.token })),
       ),

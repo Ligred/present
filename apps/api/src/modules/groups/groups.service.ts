@@ -13,6 +13,7 @@ import {
   type Role,
 } from "../access/group-rules.js";
 import { canInherit, memberOf } from "../access/predicates.js";
+import { ClaimEndings } from "../gifting/claim-endings.js";
 import { profiles } from "../users/users.schema.js";
 import { groupInvites, groupMembers, groups } from "./groups.schema.js";
 
@@ -50,7 +51,10 @@ function toPerson(row: {
 
 @Injectable()
 export class GroupsService {
-  constructor(private readonly database: Database) {}
+  constructor(
+    private readonly database: Database,
+    private readonly claims: ClaimEndings,
+  ) {}
 
   async hasMembership(userId: string): Promise<boolean> {
     const rows = await this.database.db
@@ -95,6 +99,12 @@ export class GroupsService {
     if ((await this.groupsHeld(tx, userId)) >= groupsPerUser) throw tooManyGroups();
   }
 
+  /** Makes someone a member of a locked group, as the last step of joining. */
+  async add(tx: Transaction, groupId: string, userId: string): Promise<void> {
+    await tx.insert(groupMembers).values({ groupId, userId, role: "member" });
+    await this.claims.afterPeopleChange(tx, [userId]);
+  }
+
   /** Held until the transaction ends: joining, deleting and merging of one person take turns. */
   async lockPerson(tx: Transaction, userId: string): Promise<void> {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
@@ -134,8 +144,9 @@ export class GroupsService {
   /**
    * Takes a person who is being deleted out of every group. An owned group passes to the
    * longest-standing admin, else registered member, else is deleted; never to a guest.
+   * Returns who else was in a deleted group, whose claims the caller settles last.
    */
-  async release(tx: Transaction, userId: string): Promise<void> {
+  async release(tx: Transaction, userId: string): Promise<string[]> {
     // before their role is read, so a transfer to them cannot slip between
     await this.lockGroupsOf(tx, userId);
     const owned = await tx
@@ -143,15 +154,18 @@ export class GroupsService {
       .from(groupMembers)
       .where(and(eq(groupMembers.userId, userId), eq(groupMembers.role, "owner")))
       .orderBy(asc(groupMembers.groupId));
-    for (const { groupId } of owned) await this.passOn(tx, groupId, userId);
+    const left: string[] = [];
+    for (const { groupId } of owned) left.push(...(await this.passOn(tx, groupId, userId)));
     await tx
       .update(groupInvites)
       .set({ revokedAt: new Date() })
       .where(and(eq(groupInvites.createdBy, userId), isNull(groupInvites.revokedAt)));
     await tx.delete(groupMembers).where(eq(groupMembers.userId, userId));
+    return left.filter((id) => id !== userId);
   }
 
-  private async passOn(tx: Transaction, groupId: string, ownerId: string): Promise<void> {
+  /** Returns who lost the group, when nobody could take it over. */
+  private async passOn(tx: Transaction, groupId: string, ownerId: string): Promise<string[]> {
     await tx.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).for("update");
     const [heir] = await tx
       .select({ userId: groupMembers.userId })
@@ -164,12 +178,20 @@ export class GroupsService {
         asc(groupMembers.userId),
       )
       .limit(1);
-    if (!heir) {
-      await tx.delete(groups).where(eq(groups.id, groupId));
-      return;
-    }
+    if (!heir) return this.dissolve(tx, groupId);
     await tx.update(groupMembers).set({ role: "member" }).where(inGroup(groupId, ownerId));
     await tx.update(groupMembers).set({ role: "owner" }).where(inGroup(groupId, heir.userId));
+    return [];
+  }
+
+  /** Deletes a locked group and returns who was in it. */
+  private async dissolve(tx: Transaction, groupId: string): Promise<string[]> {
+    const members = await tx
+      .select({ userId: groupMembers.userId })
+      .from(groupMembers)
+      .where(eq(groupMembers.groupId, groupId));
+    await tx.delete(groups).where(eq(groups.id, groupId));
+    return members.map((member) => member.userId);
   }
 
   /** Gives a guest's memberships to an account; where both are members, the account's stays. */
@@ -209,6 +231,31 @@ export class GroupsService {
       .orderBy(asc(profiles.id))
       .for("share");
     return new Set(live.map((person) => person.id));
+  }
+
+  /**
+   * Keeps two people in the groups they share until the transaction ends. The groups come
+   * first, as for whoever deletes one, so neither ends up waiting for the other.
+   */
+  async holdShared(tx: Transaction, userId: string, otherId: string): Promise<void> {
+    await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(and(memberOf(userId, groups.id), memberOf(otherId, groups.id)))
+      .orderBy(asc(groups.id))
+      .for("key share");
+    await tx
+      .select({ userId: groupMembers.userId })
+      .from(groupMembers)
+      .where(
+        and(
+          inArray(groupMembers.userId, [userId, otherId]),
+          memberOf(userId, groupMembers.groupId),
+          memberOf(otherId, groupMembers.groupId),
+        ),
+      )
+      .orderBy(asc(groupMembers.groupId), asc(groupMembers.userId))
+      .for("key share");
   }
 
   /** Which of these people belong to any group. */
@@ -278,7 +325,7 @@ export class GroupsService {
   async remove(userId: string, groupId: string): Promise<void> {
     await this.inLockedGroup(userId, groupId, async (tx, role) => {
       if (!canDeleteGroup(role)) throw forbidden();
-      await tx.delete(groups).where(eq(groups.id, groupId));
+      await this.claims.afterPeopleChange(tx, await this.dissolve(tx, groupId));
     });
   }
 
@@ -309,7 +356,8 @@ export class GroupsService {
 
   /**
    * Leaving, or removing someone else. Removal revokes the group's invites (FR-006);
-   * leaving revokes the leaver's own, which they could no longer manage.
+   * leaving revokes the leaver's own, which they could no longer manage. Claims that only
+   * this group allowed end with it (FR-005).
    */
   async removeMember(userId: string, groupId: string, targetId: string): Promise<void> {
     await this.inLockedGroup(userId, groupId, async (tx, actor) => {
@@ -327,6 +375,7 @@ export class GroupsService {
         .set({ revokedAt: new Date() })
         .where(and(eq(groupInvites.groupId, groupId), isNull(groupInvites.revokedAt), ofThem));
       await tx.delete(groupMembers).where(inGroup(groupId, targetId));
+      await this.claims.afterPeopleChange(tx, [targetId]);
     });
   }
 

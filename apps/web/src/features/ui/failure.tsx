@@ -10,6 +10,8 @@ const messages = {
   LIST_LIMIT: "errors.listLimit",
   ITEM_LIMIT: "errors.itemLimit",
   ITEMS_CHANGED: "errors.itemsChanged",
+  ITEM_ALREADY_CLAIMED: "errors.itemTaken",
+  NOT_ENOUGH_LEFT: "errors.fewerLeft",
 } as const;
 
 const messageFor = (error: Error) =>
