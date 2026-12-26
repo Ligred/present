@@ -6,6 +6,7 @@ import { canReadList, connectedTo, type Viewer } from "../access/predicates.js";
 import { profiles } from "../users/users.schema.js";
 import { toItem } from "../wishlists/items.service.js";
 import { items, wishlists } from "../wishlists/wishlists.schema.js";
+import { leftOf } from "./claim-rules.js";
 import { ClaimStates, toClaim } from "./claim-states.js";
 import { claims } from "./gifting.schema.js";
 
@@ -42,16 +43,28 @@ export class GiftsService {
       const total = claimed.get(id) ?? 0;
       const claim = toClaim(row.claims, listed ? row.items.quantity : total, total);
       const gift = { itemId: id, title, claim };
-      if (listed) return { state: "listed", ...gift, ...this.wish(row) };
+      if (listed) return { state: "listed", ...gift, ...this.wish(row, total) };
       if (!row.items.removedAt && !row.wishlists.removedAt) return { state: "closed", ...gift };
       return { state: "removed", ...gift, owner: known.has(id) ? ownerOf(row) : null };
     });
   }
 
-  private wish(row: GiftRow) {
+  private wish(row: GiftRow, claimed: number) {
     const { url, imageUrl, price, quantity } = toItem(row.items);
     const { id, title } = row.wishlists;
-    return { wanted: quantity, url, imageUrl, price, list: { id, title }, owner: ownerOf(row) };
+    const left = leftOf(quantity, claimed);
+    return {
+      wanted: quantity,
+      left,
+      url,
+      imageUrl,
+      price,
+      list: {
+        id,
+        title,
+      },
+      owner: ownerOf(row),
+    };
   }
 
   private rows(me: Viewer): Promise<GiftRow[]> {

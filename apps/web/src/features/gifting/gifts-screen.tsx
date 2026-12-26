@@ -1,0 +1,133 @@
+import type { Gift } from "@present/contracts";
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { useClaim, useGifts } from "../../api/gifts.js";
+import { Screen } from "../shell/screen.js";
+import { linkButton, row } from "../ui/buttons.js";
+import { Confirm } from "../ui/confirm.js";
+import { Failure } from "../ui/failure.js";
+import { Loading } from "../ui/loading.js";
+import { Sheet } from "../ui/sheet.js";
+import { EmptyList } from "../wishlists/empty-list.js";
+import { ItemFacts } from "../wishlists/item-details.js";
+import { Photo } from "../wishlists/photo.js";
+import { BoughtButton, MyClaim, Overbooked } from "./giving.js";
+
+/** "My gifts": what the person is getting and for whom (US4.3). */
+export function GiftsScreen() {
+  const { t } = useTranslation();
+  const gifts = useGifts();
+
+  return (
+    <Screen title={t("gifting.title")}>
+      <Failure error={gifts.error} onRetry={() => void gifts.refetch()} />
+      {gifts.isPending && <Loading />}
+      {gifts.data?.length === 0 && (
+        <EmptyList title={t("gifting.empty")} body={t("gifting.emptyHint")}>
+          <Link to="/people" className={linkButton}>
+            {t("gifting.toPeople")}
+          </Link>
+        </EmptyList>
+      )}
+      <ul>
+        {gifts.data?.map((gift) => (
+          <li key={gift.itemId}>
+            <GiftRow gift={gift} />
+          </li>
+        ))}
+      </ul>
+    </Screen>
+  );
+}
+
+const nameOf = (gift: Gift) => (gift.state === "closed" ? undefined : gift.owner?.displayName);
+
+function GiftRow({ gift }: { gift: Gift }) {
+  const { t } = useTranslation();
+  const listed = gift.state === "listed";
+
+  return (
+    <>
+      <Sheet
+        className={`${row} w-full text-left`}
+        title={gift.title}
+        trigger={
+          <>
+            <Photo
+              url={listed ? gift.imageUrl : null}
+              className="size-14 shrink-0 rounded-button"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 font-bold break-words">{gift.title}</span>
+              <GiftWords gift={gift} />
+            </span>
+            <span
+              className={`rounded-pill bg-soft px-3 py-1 text-small font-bold ${gift.claim.status === "bought" ? "text-ok-text" : ""}`}
+            >
+              {t(`claim.status.${gift.claim.status}`)}
+            </span>
+          </>
+        }
+      >
+        {() => <GiftDetails gift={gift} />}
+      </Sheet>
+      {listed && <Overbooked claim={gift.claim} owner={gift.owner.displayName} />}
+    </>
+  );
+}
+
+/** Who it is for, how many of how many, and what became of the wish. */
+function GiftWords({ gift }: { gift: Gift }) {
+  const { t } = useTranslation();
+  const name = nameOf(gift);
+  const words = [
+    name !== undefined && t("gifting.for", { name }),
+    gift.state === "listed" &&
+      gift.wanted > 1 &&
+      t("gifting.pieces", { mine: gift.claim.quantity, wanted: gift.wanted }),
+    gift.state !== "listed" && t(`gifting.${gift.state}`),
+  ].filter(Boolean);
+
+  return (
+    <span className="line-clamp-3 text-small break-words text-muted">{words.join(" · ")}</span>
+  );
+}
+
+function GiftDetails({ gift }: { gift: Gift }) {
+  const { t } = useTranslation();
+  const { error, ...actions } = useClaim(gift.itemId, gift.claim);
+
+  return (
+    <>
+      <Failure error={error} />
+      {gift.state === "listed" ? (
+        <>
+          <ItemFacts item={gift} />
+          <Link
+            to="/lists/$listId"
+            params={{ listId: gift.list.id }}
+            className="mb-3 flex min-h-11 items-center font-bold break-words underline underline-offset-4"
+          >
+            {t("gifting.toList", { title: gift.list.title })}
+          </Link>
+          <MyClaim
+            {...actions}
+            max={gift.claim.quantity + gift.left}
+            owner={gift.owner.displayName}
+          />
+        </>
+      ) : (
+        <>
+          <p className="mb-4 text-muted">{t(`gifting.${gift.state}Hint`)}</p>
+          {gift.state === "removed" && <BoughtButton {...actions} />}
+          <Confirm
+            trigger={t("gifting.forget")}
+            question={t("gifting.forgetQuestion", { title: gift.title })}
+            action={t("gifting.forget")}
+            onConfirm={() => actions.save(null)}
+          />
+        </>
+      )}
+    </>
+  );
+}

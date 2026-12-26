@@ -275,6 +275,7 @@ describe("my gifts", () => {
         title: "Плед",
         claim: { ...bought, overbooked: false },
         wanted: 2,
+        left: 1,
         url: wish.url,
         imageUrl: wish.imageUrl,
         price: wish.price,

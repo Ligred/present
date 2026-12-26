@@ -23,6 +23,8 @@ export const giftSchema = z.discriminatedUnion("state", [
     state: z.literal("listed"),
     ...giftFields,
     wanted: z.int(),
+    /** How many are still free, so the giver knows whether they can take more. */
+    left: z.int().min(0),
     url: z.url().nullable(),
     imageUrl: z.url().nullable(),
     price: priceSchema.nullable(),
