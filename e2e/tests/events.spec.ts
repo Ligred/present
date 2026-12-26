@@ -225,8 +225,8 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   await expectNoViolations(page);
   await picture(page, "santa-drawn-organizer");
   // to take an exclusion back would undo the draw, so it is asked first
-  await button(page, "Прибрати пару: Оля і Андрій").click();
-  await expect(question(page)).toContainText("Прибрати виняток: Оля і Андрій?");
+  await page.getByRole("button", { name: /^Прибрати пару: (Оля і Андрій|Андрій і Оля)$/ }).click();
+  await expect(question(page)).toContainText(/Прибрати виняток: (Оля і Андрій|Андрій і Оля)\?/);
   await expect(question(page)).toContainText("жеребкування треба буде провести заново");
   await expectNoViolations(page);
   await confirmWith(page, "Скасувати");

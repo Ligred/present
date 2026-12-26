@@ -100,11 +100,14 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 6: events and Secret Santa (PR 6)
 
-- [ ] T050 [J] Draw as a pure function: property tests over 1,000 random groups with exclusions, impossible cases reported · CHECK: `vp run api#test -- santa-draw && echo DRAW OK` EXPECT: `DRAW OK`
-- [ ] T051 [J] Events, RSVP, exclusions, draw, my-giftee API (US6), claimer names hidden from Secret Santa participants, guest confinement in events (FR-015), merge and deletion of event data, events with a person and their pools, group deletion with events, matrix and surprise tests extended · CHECK: `vp run api#test:integration -- events && echo EVENTS OK` EXPECT: `EVENTS OK`
-- [ ] T052 [M] Event screens · CHECK: `vp run e2e -- events && echo E2E OK` EXPECT: `E2E OK`
+- [x] T050 [J] Draw as a pure function: property tests over 1,000 random groups with exclusions, impossible cases reported · CHECK: `vp run api#test -- santa-draw && echo DRAW OK` EXPECT: `DRAW OK`
+- [x] T051 [J] Events, RSVP, exclusions, draw, my-giftee API (US6), claimer names hidden from Secret Santa participants, guest confinement in events (FR-015), merge and deletion of event data, events with a person and their pools, group deletion with events, matrix and surprise tests extended · CHECK: `vp run api#test:integration -- events && echo EVENTS OK` EXPECT: `EVENTS OK`
+- [x] T052 [M] Event screens · CHECK: `vp run e2e -- events && echo E2E OK` EXPECT: `E2E OK`
 
-- [ ] T053 [J] Account deletion for every entity (FR-012) and the settings screen (name, language, theme, delete) · CHECK: `vp run api#test:integration -- account && vp run e2e -- settings && echo ACCOUNT OK` EXPECT: `ACCOUNT OK`
+- [x] T053 [J] Account deletion for every entity (FR-012) and the settings screen (name, language, theme, delete) · CHECK: `vp run api#test:integration -- account && vp run e2e -- settings && echo ACCOUNT OK` EXPECT: `ACCOUNT OK`
+- 2026-12-26: T050 to T053 passed the code review, one tester and the product check of the whole batch, all three on one commit, then one re-check and a short confirmation of the last fixes (PR #10). No way was found to learn who gives to whom, or of a pool, in any answer of the API. Found and fixed: cancelled events never left "Upcoming" and could fill Home; draws were uneven when exclusions left few of them; the word on the draw was cut off on a phone.
+  - Decided (all in US4.1, US6 and the edge cases): a draw that would tell the organizer a pair for certain is refused; among three people, or when somebody has only two people left to give to, pairs can be guessed, which is allowed after a warning; a change of who takes part, or any change of exclusions, asks for a redraw and never tells whether the pairs respect it; the person an event is for sees who comes, but neither budget nor pools; kind, group and person of an event are fixed.
+  - Left for later: a pool of an event starts from what is typed there, not from a wish on a list (the API can do both); the link to a photo in the profile and the home screen of the design (birthdays, "I am giving", groups, close people) are in no task yet; toasts, confetti and other motion, and faces of people in lists, are still not in the app.
 
 ## Phase 7: link preview and release (PR 7)
 

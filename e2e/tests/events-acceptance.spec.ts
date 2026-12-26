@@ -90,7 +90,16 @@ test("a draw or a giftee that does not get through can be asked for again (US6.2
   await first.unroute(pairOf);
   await button(first, "Спробувати ще раз").click();
   await expect(card).toContainText(/Твій отримувач\s*(Оля|Ірина)/);
-  await expect(card).toContainText("Списків, які ти можеш бачити, поки немає.");
+  // whom the draw gave is chance, and of the two only Olya has a list
+  const lists = card.getByRole("link", { name: /^Список: / });
+  const noLists = card.getByText("Списків, які ти можеш бачити, поки немає.", { exact: true });
+  if (await card.getByText("Оля", { exact: true }).isVisible()) {
+    await expect(lists).toHaveText(["Список: Мої бажання"]);
+    await expect(noLists).toHaveCount(0);
+  } else {
+    await expect(noLists).toBeVisible();
+    await expect(lists).toHaveCount(0);
+  }
 });
 
 test("an answer to an event that was cancelled meanwhile says so, and shows it (US6.1)", async ({
@@ -121,10 +130,12 @@ test("long names fit a narrow phone, in English too, and a past event can only b
   browser,
 }) => {
   const title = `${"Найдовша".repeat(14)} кінець`;
-  const { first, address } = await santaOfThree(page, browser, title);
+  const { first, second, address } = await santaOfThree(page, browser, title);
   await button(page, "Провести жеребкування").click();
   await confirmWith(page, "Провести жеребкування");
   await expect(page.getByText(/^Готово/)).toBeVisible();
+  // whoever is drawn has a list with a long name, so that the card always shows one
+  await newList(second, title);
   await newList(page, title);
   await addWish(page, "Чашка");
 
@@ -137,6 +148,7 @@ test("long names fit a narrow phone, in English too, and a past event can only b
   await expect(first.getByRole("region", { name: "Who you give to" })).toContainText(
     /You give to\s*(Оля|Ірина)/,
   );
+  await expect(first.getByRole("link", { name: `List: ${title}`, exact: true })).toBeVisible();
   expect(await fits(first)).toBe(true);
   await expectNoViolations(first);
   await picture(first, "santa-long-english");

@@ -4,7 +4,8 @@ type Hint = "santa.guessable" | "santa.fewChoices";
 
 /**
  * What the organizer is told before a draw in which one pair may give others away (US6.4): among
- * three always, and otherwise when someone has only two people left to give to.
+ * three always, and otherwise when someone has only two people left to give to. In a larger
+ * circle with many exclusions it can happen without either, which only trying every draw shows.
  */
 export function hintBefore(
   people: Pick<EventDetails["participants"][number], "userId" | "answer">[],
