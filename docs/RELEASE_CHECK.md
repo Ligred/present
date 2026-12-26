@@ -6,7 +6,7 @@ What T063 checks before real people come. The machine's part runs in CI on every
 
 `node scripts/lighthouse.mjs`, on an empty local database (`supabase start`, `vp run api#db:migrate`), fills it with the demo data and signs in. It fails if Lighthouse gives Home on a phone less than 90 for performance or accessibility (SC-005; the middle of three first visits), or if axe finds a fault on any screen in the light or dark theme. In CI it is the job **Speed and accessibility**, and the figures are in the run's annotations.
 
-FIGURES
+On 2026-12-26 on a GitHub runner: performance 96, accessibility 100, best practices 100; first paint after 0.9 s, the largest after 2.7 s, 78 ms blocked, nothing moves. axe: no faults on 16 screens in both themes.
 
 It measures the app on the runner with a slowed network and processor. The way to Vercel and the pooler is not in it, so look at Home on the preview once with a real phone.
 
@@ -53,7 +53,7 @@ On an iPhone the installed app and Safari do not share a session, so somebody wh
 
 | Date | What | Result |
 | --- | --- | --- |
-| 2026-12-26 | Lighthouse and axe in CI | RESULT |
+| 2026-12-26 | Lighthouse and axe in CI | passed: 96 and 100, no axe faults |
 | | Sign-in by hand on the preview | |
 | | SC-001 | |
 | | iPhone | |

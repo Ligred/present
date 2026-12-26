@@ -57,11 +57,11 @@ function GiftCard({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => voi
     <Sheet
       className={card}
       title={gift.title}
-      triggerLabel={[gift.title, nameOf(gift), t(`home.gift.${status}`)].filter(Boolean).join(", ")}
       trigger={
         <CardFace
           url={gift.state === "listed" ? gift.imageUrl : null}
-          name={nameOf(gift) ?? gift.title}
+          title={gift.title}
+          person={nameOf(gift)}
           words={t(`home.gift.${status}`)}
           done={status === "bought"}
         />
@@ -76,18 +76,13 @@ function PoolCard({ pool }: { pool: PoolSummary }) {
   const { t } = useTranslation();
   const money = usePoolMoney(pool);
   const words = `${money(pool.pledgedMinor)} / ${money(pool.target.minor)}`;
-  const name = pool.recipient?.displayName;
 
   return (
-    <Link
-      to="/pools/$poolId"
-      params={{ poolId: pool.id }}
-      className={card}
-      aria-label={[pool.title, name, t("home.together"), words].filter(Boolean).join(", ")}
-    >
+    <Link to="/pools/$poolId" params={{ poolId: pool.id }} className={card}>
       <CardFace
         url={pool.imageUrl}
-        name={name ?? pool.title}
+        title={pool.title}
+        person={pool.recipient?.displayName}
         words={`${t("home.together")}: ${words}`}
         done={false}
       />
@@ -95,21 +90,28 @@ function PoolCard({ pool }: { pool: PoolSummary }) {
   );
 }
 
+/** Whom it is for and how it stands; what it is shows in the photo, and is said to who cannot see it. */
 function CardFace({
   url,
-  name,
+  title,
+  person,
   words,
   done,
 }: {
   url: string | null;
-  name: string;
+  title: string;
+  person: string | null | undefined;
   words: string;
   done: boolean;
 }) {
   return (
     <>
       <Photo url={url} className="mb-2 h-28 w-full rounded-photo" />
-      <span className="line-clamp-2 text-small font-extrabold break-words">{name}</span>
+      {person && <span className="sr-only">{title}, </span>}
+      <span className="line-clamp-2 text-small font-extrabold break-words">
+        {person ?? title}
+        <span className="sr-only">, </span>
+      </span>
       <span
         className={`line-clamp-3 text-small font-semibold break-words ${done ? "text-ok-text" : "text-muted"}`}
       >
