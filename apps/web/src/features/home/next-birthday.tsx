@@ -1,5 +1,6 @@
-import type { Person } from "@present/contracts";
+import type { Person, ReaderItem } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useList, useListsOf } from "../../api/wishlists.js";
 import { nextBirthday } from "../groups/birthday.js";
@@ -62,21 +63,22 @@ function useWishes({ userId }: Person) {
   const list = useList(first?.id);
   if (lists.data && !first) return { covers: [], words: t("home.noLists") };
   if (list.data?.role !== "reader") return { covers: first?.covers ?? [], words: undefined };
-  const { items } = list.data;
-  return {
-    // what is still free is worth more to see than what somebody has already
-    covers: items
-      .toSorted((a, b) => Number(b.left > 0) - Number(a.left > 0))
-      .flatMap((item) => item.imageUrl ?? [])
-      .slice(0, picturesShown),
-    words: items.length
-      ? t("home.wishes", {
-          total: items.length,
-          free: items.filter((item) => item.left > 0).length,
-        })
-      : t("list.noWishes"),
-  };
+  return { covers: picturesOf(list.data.items), words: wordsFor(t, list.data.items) };
 }
+
+const isFree = (item: ReaderItem) => item.left > 0;
+
+const wordsFor = (t: TFunction, items: ReaderItem[]) =>
+  items.length
+    ? t("home.wishes", { total: items.length, free: items.filter(isFree).length })
+    : t("list.noWishes");
+
+/** What is still free is worth more to see than what somebody has already. */
+const picturesOf = (items: ReaderItem[]) =>
+  items
+    .toSorted((a, b) => Number(isFree(b)) - Number(isFree(a)))
+    .flatMap((item) => item.imageUrl ?? [])
+    .slice(0, picturesShown);
 
 /** One, two or three pictures side by side, the first one the largest. */
 function Collage({ covers }: { covers: string[] }) {

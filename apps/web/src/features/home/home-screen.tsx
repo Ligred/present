@@ -1,5 +1,7 @@
-import type { GroupSummary, Me, Person } from "@present/contracts";
+import type { EventSummary, GroupSummary, Me, Person } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useEvents } from "../../api/events.js";
 import { useGifts } from "../../api/gifts.js";
@@ -27,40 +29,77 @@ const peopleShown = 4;
 
 /** What comes next and what there is to do about it; the tabs have the whole of each part. */
 export function HomeScreen() {
-  const { t } = useTranslation();
-  const me = useMe();
-  const groups = useGroups();
-  const people = usePeople();
-  const events = useEvents();
-  const gifts = useGifts();
-  const pools = usePools();
-  const reads = [me, groups, people, events, gifts, pools];
+  const reads = {
+    me: useMe(),
+    groups: useGroups(),
+    people: usePeople(),
+    events: useEvents(),
+    gifts: useGifts(),
+    pools: usePools(),
+  };
+  const all = Object.values(reads);
   // all at once, so nothing moves under a finger while the rest arrives
-  if (reads.some((read) => read.isPending)) return <Loading />;
+  if (all.some((read) => read.isPending)) return <Loading />;
+  const failed = all.filter((read) => read.error);
 
-  const { next, others } = closest(people.data ?? []);
-  const ahead = nextEvents(events.data ?? []);
-  const failed = reads.find((read) => read.error);
-  const retry = () => reads.filter((read) => read.error).map((read) => read.refetch());
-  const greeting = me.data?.displayName
-    ? t("home.hello", { name: me.data.displayName })
-    : t("home.helloYou");
+  return (
+    <Home
+      me={reads.me.data}
+      groups={reads.groups.data}
+      people={reads.people.data ?? []}
+      ahead={nextEvents(reads.events.data ?? [])}
+      giving={<Giving gifts={reads.gifts.data ?? []} pools={reads.pools.data ?? []} />}
+      failure={
+        <Failure
+          error={failed[0]?.error ?? null}
+          onRetry={() => void Promise.all(failed.map((read) => read.refetch()))}
+        />
+      }
+    />
+  );
+}
+
+function Home({
+  me,
+  groups,
+  people,
+  ahead,
+  giving,
+  failure,
+}: {
+  me: Me | undefined;
+  /** Unknown when they could not be read, which is not the same as none. */
+  groups: GroupSummary[] | undefined;
+  people: Person[];
+  ahead: EventSummary[];
+  giving: ReactNode;
+  failure: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const { next, others } = closest(people);
+  const isAlone = groups?.length === 0;
 
   return (
     <Screen
-      title={(next ?? ahead.length) ? t("home.soon") : greeting}
-      action={me.data && <ProfileLink me={me.data} />}
+      title={titleFor(t, !!next || ahead.length > 0, me)}
+      action={me && <ProfileLink me={me} />}
     >
       <GuestNotice />
-      <Failure error={failed?.error ?? null} onRetry={() => void retry()} />
+      {failure}
       {next && <NextBirthday person={next} />}
-      {groups.data?.length === 0 && <Start />}
-      <Giving gifts={gifts.data ?? []} pools={pools.data ?? []} />
-      {(ahead.length > 0 || !!groups.data?.length) && <NextEvents events={ahead} />}
-      {!!groups.data?.length && <Groups groups={groups.data} />}
-      {others.length > 0 && <Closest people={others} />}
+      {isAlone && <Start />}
+      {giving}
+      {/* nobody to plan anything with, so there is no need to say that nothing is planned */}
+      {(!isAlone || ahead.length > 0) && <NextEvents events={ahead} />}
+      <Groups groups={groups ?? []} />
+      <Closest people={others} />
     </Screen>
   );
+}
+
+function titleFor(t: TFunction, isBusy: boolean, me: Me | undefined) {
+  if (isBusy) return t("home.soon");
+  return me?.displayName ? t("home.hello", { name: me.displayName }) : t("home.helloYou");
 }
 
 function ProfileLink({ me }: { me: Me }) {
@@ -87,6 +126,7 @@ function Start() {
 
 function Groups({ groups }: { groups: GroupSummary[] }) {
   const { t } = useTranslation();
+  if (!groups.length) return null;
 
   return (
     <Section
@@ -118,6 +158,7 @@ function Groups({ groups }: { groups: GroupSummary[] }) {
 
 function Closest({ people }: { people: Person[] }) {
   const { t } = useTranslation();
+  if (!people.length) return null;
 
   return (
     <Section
