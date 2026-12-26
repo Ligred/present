@@ -1,5 +1,6 @@
 import {
   itemSchema,
+  linkPreviewSchema,
   ownWishlistSummarySchema,
   sharedWishlistSchema,
   shareTokenSchema,
@@ -8,7 +9,7 @@ import {
   type CreateItem,
   type CreateWishlist,
 } from "@present/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useChange } from "./change.js";
 import { api } from "./client.js";
 
@@ -64,4 +65,11 @@ export const useAddItem = () =>
     const listId = typeof list === "string" ? list : (await createList(list)).id;
     itemSchema.parse(await api("POST", `wishlists/${listId}/items`, item));
     return listId;
+  });
+
+/** What the page of a shop says about the product on it. Nothing is changed, so nothing is re-read. */
+export const usePreviewLink = () =>
+  useMutation({
+    mutationFn: async (url: string) =>
+      linkPreviewSchema.parse(await api("POST", "link-preview", { url })),
   });

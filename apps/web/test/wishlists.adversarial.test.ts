@@ -2,7 +2,7 @@ import { createItemSchema, itemSchema, maxPriceMinor } from "@present/contracts"
 import { describe, expect, it } from "vite-plus/test";
 import {
   emptyItem,
-  photoAddress,
+  webAddress,
   shopName,
   toForm,
   toItem,
@@ -127,7 +127,7 @@ describe("an address typed into the item form", () => {
   ])("%j is a fault, and no picture is loaded from it", (text) => {
     expect(toItem(form({ url: text }))).toEqual({ faults: ["url"] });
     expect(toItem(form({ imageUrl: text }))).toEqual({ faults: ["imageUrl"] });
-    expect(photoAddress(text)).toBeNull();
+    expect(webAddress(text)).toBeNull();
   });
 
   it("is sent in a form the API takes and a browser opens as http or https", () => {
@@ -154,7 +154,7 @@ describe("an address typed into the item form", () => {
     expect(toItem(form({ url: " \n ", imageUrl: "\u00a0" }))).toMatchObject({
       item: { url: null, imageUrl: null },
     });
-    expect(photoAddress("  ")).toBeNull();
+    expect(webAddress("  ")).toBeNull();
   });
 });
 

@@ -12,12 +12,13 @@ import { Choice } from "../ui/choice.js";
 import { Currency } from "../ui/currency.js";
 import { useAudienceWords } from "./audience-words.js";
 import {
-  photoAddress,
+  webAddress,
   toItem,
   wanted,
   type FaultyField,
   type ItemForm as Form,
 } from "./item-values.js";
+import { LinkField } from "./link-field.js";
 import { Photo } from "./photo.js";
 
 export function ItemForm({
@@ -40,7 +41,7 @@ export function ItemForm({
   const [form, setForm] = useState(initial);
   const [target, setTarget] = useState(listId);
   // loaded when the field is left, not for every letter typed into it
-  const [preview, setPreview] = useState(() => photoAddress(initial.imageUrl));
+  const [preview, setPreview] = useState(() => webAddress(initial.imageUrl));
   const [faults, setFaults] = useState<FaultyField[]>([]);
   const field = (name: keyof Form) => ({
     value: form[name],
@@ -60,6 +61,12 @@ export function ItemForm({
         if ("item" in result) onSubmit(result.item, target ?? lists[0]?.id);
       }}
     >
+      <LinkField
+        form={form}
+        error={fault("url")}
+        onChange={setForm}
+        onFilled={(filled) => setPreview(webAddress(filled.imageUrl))}
+      />
       {/* always there, so the form does not move under a finger when a photo appears */}
       <Photo url={preview} className="h-40 rounded-photo" />
       <ListSelect lists={lists} value={target ?? lists[0]?.id} onChange={setTarget} />
@@ -70,20 +77,12 @@ export function ItemForm({
         {...field("title")}
       />
       <Field
-        label={t("item.url")}
-        inputMode="url"
-        placeholder={t("common.optional")}
-        required={false}
-        error={fault("url")}
-        {...field("url")}
-      />
-      <Field
         label={t("item.imageUrl")}
         inputMode="url"
         placeholder={t("common.optional")}
         required={false}
         error={fault("imageUrl")}
-        onBlur={() => setPreview(photoAddress(form.imageUrl))}
+        onBlur={() => setPreview(webAddress(form.imageUrl))}
         {...field("imageUrl")}
       />
       <div className="grid grid-cols-2 items-start gap-3">

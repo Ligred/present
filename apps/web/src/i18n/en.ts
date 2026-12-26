@@ -165,6 +165,13 @@ export const en: Translation = {
     list: "List",
     title: "Name",
     url: "Product link",
+    fromLink: {
+      action: "Fill in from the link",
+      reading: "Reading the shop’s page…",
+      done: "Filled in from the link. Check it before you save.",
+      failed: "The page could not be read. Fill it in by hand.",
+      account: "Filling in from a link needs an account.",
+    },
     imageUrl: "Photo link",
     price: "Price",
     currency: "Currency",

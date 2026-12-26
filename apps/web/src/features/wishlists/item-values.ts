@@ -1,4 +1,4 @@
-import { createItemSchema, type CreateItem, type Item } from "@present/contracts";
+import { createItemSchema, type CreateItem, type Item, type LinkPreview } from "@present/contracts";
 import { parsePrice, typedPrice } from "./money.js";
 
 /** The names of priorities 1, 2 and 3. */
@@ -54,10 +54,39 @@ function address(text: string): string | null {
 const isWebAddress = (value: string | null) =>
   value === null || createItemSchema.shape.url.safeParse(value).success;
 
-/** A typed photo address once it can be loaded, for the preview. */
-export function photoAddress(text: string): string | null {
+/** A typed address once it can be opened, for the preview of a photo or of a page. */
+export function webAddress(text: string): string | null {
   const url = address(text);
   return isWebAddress(url) ? url : null;
+}
+
+/** What a page can say about a wish, as the form holds it. */
+type Filled = Pick<ItemForm, "title" | "imageUrl" | "price" | "currency">;
+export const nothingFilled: Filled = { title: "", imageUrl: "", price: "", currency: "" };
+
+const toFilled = ({ title, imageUrl, price }: LinkPreview): Filled => ({
+  title: title ?? "",
+  imageUrl: imageUrl ?? "",
+  price: typedPrice(price),
+  currency: price?.currency ?? "",
+});
+
+/**
+ * The form with what a page says. What the person typed stays; what the page before this one
+ * said does not, or the photo of one thing would stay beside the name of another.
+ */
+export function fillIn(form: ItemForm, before: Filled, page: LinkPreview) {
+  const said = toFilled(page);
+  const isFree = (name: "title" | "imageUrl" | "price") =>
+    !form[name].trim() || form[name] === before[name];
+  const filled: ItemForm = {
+    ...form,
+    ...(isFree("title") && { title: said.title }),
+    ...(isFree("imageUrl") && { imageUrl: said.imageUrl }),
+    // the currency belongs to the price
+    ...(isFree("price") && { price: said.price, currency: said.currency || form.currency }),
+  };
+  return { form: filled, said };
 }
 
 /** The item to send, or the fields that cannot be sent as they are. */
