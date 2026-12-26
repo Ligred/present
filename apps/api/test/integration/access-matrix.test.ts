@@ -1,0 +1,226 @@
+import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Database } from "../../src/database/database.js";
+import { canReadList, sharedByLink, type Viewer } from "../../src/modules/access/predicates.js";
+import { wishlists } from "../../src/modules/wishlists/wishlists.schema.js";
+import { createTestDatabase } from "./test-database.js";
+
+// SC-003 for wishlists: every visibility against everyone who could ask. Pools and events
+// add their own rows when they exist (T040, T051).
+
+type Visibility = "private" | "selected" | "connections" | "link";
+
+let testDatabase: Awaited<ReturnType<typeof createTestDatabase>>;
+let database: Database;
+
+beforeAll(async () => {
+  testDatabase = await createTestDatabase();
+  process.env.DATABASE_URL = testDatabase.url;
+  database = new Database();
+});
+
+afterAll(async () => {
+  await database?.onModuleDestroy();
+  await testDatabase?.drop();
+});
+
+async function person(isGuest = false): Promise<Viewer> {
+  const id = randomUUID();
+  await testDatabase.sql`insert into profiles (id, display_name, locale, is_guest)
+    values (${id}, 'P', 'uk', ${isGuest})`;
+  return { id, isGuest };
+}
+
+async function group(...members: Viewer[]) {
+  const id = randomUUID();
+  await testDatabase.sql`insert into groups (id, name, emoji) values (${id}, 'G', 'x')`;
+  for (const member of members) await join(id, member);
+  return id;
+}
+
+const join = (groupId: string, { id }: Viewer) => testDatabase.sql`
+  insert into group_members (group_id, user_id, role) values (${groupId}, ${id}, 'member')`;
+const leave = (groupId: string, { id }: Viewer) => testDatabase.sql`
+  delete from group_members where group_id = ${groupId} and user_id = ${id}`;
+const share = (listId: string, { id }: Viewer) => testDatabase.sql`
+  insert into wishlist_people (wishlist_id, user_id) values (${listId}, ${id})`;
+const shareWithGroup = (listId: string, groupId: string) => testDatabase.sql`
+  insert into wishlist_groups (wishlist_id, group_id) values (${listId}, ${groupId})`;
+const grant = (listId: string, { id }: Viewer) => testDatabase.sql`
+  insert into link_grants (wishlist_id, user_id) values (${listId}, ${id})`;
+
+async function list(owner: Viewer, visibility: Visibility) {
+  const id = randomUUID();
+  await testDatabase.sql`insert into wishlists
+    (id, owner_id, title, visibility, share_token_hash, share_token_encrypted)
+    values (${id}, ${owner.id}, 'L', ${visibility}, ${`hash-${id}`}, 'sealed')`;
+  return id;
+}
+
+const reads = async (viewer: Viewer, listId: string) =>
+  (
+    await database.db
+      .select({ id: wishlists.id })
+      .from(wishlists)
+      .where(and(eq(wishlists.id, listId), canReadList(viewer)))
+  ).length === 1;
+
+const opens = async (tokenHash: string) =>
+  (await database.db.select({ id: wishlists.id }).from(wishlists).where(sharedByLink(tokenHash)))
+    .length === 1;
+
+/**
+ * One owner in two groups. Every list names the same audience and has the same link grants,
+ * whatever its visibility, so a row left behind by an earlier choice would show up here.
+ */
+async function world() {
+  const owner = await person();
+  const listed = await person();
+  const formerListed = await person();
+  const inListedGroup = await person();
+  const formerMember = await person();
+  const outsideAudience = await person();
+  const guestOfListedGroup = await person(true);
+  const guestOfOtherGroup = await person(true);
+  const guestElsewhere = await person(true);
+  const stranger = await person();
+  const linkHolder = await person();
+  const guestLinkHolder = await person(true);
+  const connectedGuestLinkHolder = await person(true);
+
+  const family = await group(owner, inListedGroup, formerMember, guestOfListedGroup);
+  const friends = await group(
+    owner,
+    listed,
+    formerListed,
+    outsideAudience,
+    guestOfOtherGroup,
+    connectedGuestLinkHolder,
+  );
+  await group(stranger, guestElsewhere);
+  await leave(family, formerMember);
+  await leave(friends, formerListed);
+
+  const lists = {} as Record<Visibility, string>;
+  for (const visibility of ["private", "selected", "connections", "link"] as const) {
+    const id = await list(owner, visibility);
+    await share(id, listed);
+    await share(id, formerListed);
+    await shareWithGroup(id, family);
+    for (const holder of [linkHolder, guestLinkHolder, connectedGuestLinkHolder]) {
+      await grant(id, holder);
+    }
+    lists[visibility] = id;
+  }
+  const people = {
+    owner,
+    listed,
+    formerListed,
+    inListedGroup,
+    formerMember,
+    outsideAudience,
+    guestOfListedGroup,
+    guestOfOtherGroup,
+    guestElsewhere,
+    stranger,
+    linkHolder,
+    guestLinkHolder,
+    connectedGuestLinkHolder,
+  };
+  return { people, lists, family, friends };
+}
+
+describe("who can read a wishlist (FR-001, SC-003)", () => {
+  // private, selected, connections, link
+  const matrix = {
+    owner: [true, true, true, true],
+    listed: [false, true, true, false],
+    formerListed: [false, false, false, false],
+    inListedGroup: [false, true, true, false],
+    formerMember: [false, false, false, false],
+    outsideAudience: [false, false, true, false],
+    guestOfListedGroup: [false, true, true, false],
+    guestOfOtherGroup: [false, false, true, false],
+    guestElsewhere: [false, false, false, false],
+    stranger: [false, false, false, false],
+    linkHolder: [false, false, false, true],
+    // a guest counts as a link holder only while they share a group with the owner
+    guestLinkHolder: [false, false, false, false],
+    connectedGuestLinkHolder: [false, false, true, true],
+  };
+
+  it("answers every pair of person and visibility as the spec says", async () => {
+    const { people, lists } = await world();
+
+    const answers: Record<string, boolean[]> = {};
+    for (const [name, viewer] of Object.entries(people)) {
+      answers[name] = [];
+      for (const id of Object.values(lists)) answers[name].push(await reads(viewer, id));
+    }
+
+    expect(answers).toEqual(matrix);
+  });
+
+  it("opens a list to a signed-out visitor only by its link", async () => {
+    const { lists } = await world();
+    const answers = [];
+    for (const id of Object.values(lists)) answers.push(await opens(`hash-${id}`));
+
+    expect(answers).toEqual([false, false, false, true]);
+    expect(await opens("another")).toBe(false);
+  });
+
+  it("closes a removed list to everyone, its owner and the link included", async () => {
+    const { people, lists } = await world();
+    await testDatabase.sql`update wishlists set removed_at = now()`;
+
+    for (const viewer of Object.values(people)) {
+      for (const id of Object.values(lists)) expect(await reads(viewer, id)).toBe(false);
+    }
+    expect(await opens(`hash-${lists.link}`)).toBe(false);
+  });
+});
+
+describe("a listed group counts only while the owner and the reader are both in it", () => {
+  it("closes when the owner leaves it, even if they stay connected through another", async () => {
+    const [owner, reader] = [await person(), await person()];
+    const family = await group(owner, reader);
+    await group(owner, reader);
+    const id = await list(owner, "selected");
+    await shareWithGroup(id, family);
+    expect(await reads(reader, id)).toBe(true);
+
+    await leave(family, owner);
+
+    expect(await reads(reader, id)).toBe(false);
+  });
+
+  it("opens to someone who joins the group later", async () => {
+    const [owner, newcomer] = [await person(), await person()];
+    const family = await group(owner);
+    const id = await list(owner, "selected");
+    await shareWithGroup(id, family);
+    const everyone = await list(owner, "connections");
+    expect(await reads(newcomer, id)).toBe(false);
+
+    await join(family, newcomer);
+
+    expect(await reads(newcomer, id)).toBe(true);
+    expect(await reads(newcomer, everyone)).toBe(true);
+  });
+});
+
+describe("a guest with a link grant", () => {
+  it("loses the list with the last group they share with the owner", async () => {
+    const [owner, guest] = [await person(), await person(true)];
+    const family = await group(owner, guest);
+    const id = await list(owner, "link");
+    await grant(id, guest);
+    expect(await reads(guest, id)).toBe(true);
+
+    await leave(family, guest);
+
+    expect(await reads(guest, id)).toBe(false);
+  });
+});

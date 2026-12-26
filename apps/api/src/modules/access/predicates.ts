@@ -1,5 +1,12 @@
 import { and, eq, isNull, sql, type Column, type SQL } from "drizzle-orm";
 import { profiles } from "../users/users.schema.js";
+import { wishlists } from "../wishlists/wishlists.schema.js";
+
+/** The signed-in person a read is for. */
+export interface Viewer {
+  id: string;
+  isGuest: boolean;
+}
 
 /**
  * Conditions for a query's WHERE, so what a person may not read is never loaded.
@@ -15,6 +22,44 @@ export const connectedTo = (userId: string, otherId: Column): SQL =>
     join group_members as theirs on theirs.group_id = mine.group_id
     where mine.user_id = ${userId} and theirs.user_id = ${otherId}
       and theirs.user_id <> mine.user_id)`;
+
+/** Named by the owner, while still a connection. */
+const listedPerson = (userId: string): SQL =>
+  sql`exists (select 1 from wishlist_people as listed
+    where listed.wishlist_id = ${wishlists.id} and listed.user_id = ${userId})
+    and ${connectedTo(userId, wishlists.ownerId)}`;
+
+/** In a group the owner named, while both of them are in it. */
+const inListedGroup = (userId: string): SQL =>
+  sql`exists (select 1 from wishlist_groups as listed
+    join group_members as mine on mine.group_id = listed.group_id
+    join group_members as theirs on theirs.group_id = listed.group_id
+    where listed.wishlist_id = ${wishlists.id} and mine.user_id = ${userId}
+      and theirs.user_id = ${wishlists.ownerId})`;
+
+/** Opened the link while signed in. A guest also has to share a group with the owner (FR-015). */
+const holdsLink = ({ id, isGuest }: Viewer): SQL =>
+  sql`exists (select 1 from link_grants as opened
+    where opened.wishlist_id = ${wishlists.id} and opened.user_id = ${id})
+    and ${isGuest ? connectedTo(id, wishlists.ownerId) : sql`true`}`;
+
+/**
+ * Who can read a wishlist and its items (US3, FR-001). The rows of an audience count only
+ * for the visibility they belong to; a removed list is closed to everyone.
+ */
+export const canReadList = (viewer: Viewer): SQL =>
+  sql`(${wishlists.removedAt} is null and (${wishlists.ownerId} = ${viewer.id}
+    or case ${wishlists.visibility}
+      when 'selected' then (${listedPerson(viewer.id)}) or ${inListedGroup(viewer.id)}
+      when 'connections' then ${connectedTo(viewer.id, wishlists.ownerId)}
+      when 'link' then ${holdsLink(viewer)}
+      else false
+    end))`;
+
+/** What the secret link opens, to anyone who has it. */
+export const sharedByLink = (tokenHash: string): SQL =>
+  sql`(${wishlists.removedAt} is null and ${wishlists.visibility} = 'link'
+    and ${wishlists.shareTokenHash} = ${tokenHash})`;
 
 /** Who a group can pass to: a registered person who still exists, never a guest (FR-012). */
 export const canInherit = (): SQL | undefined =>
