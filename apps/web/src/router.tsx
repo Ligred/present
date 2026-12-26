@@ -16,6 +16,7 @@ import { GiftsScreen } from "./features/gifting/gifts-screen.js";
 import { GroupScreen } from "./features/groups/group-screen.js";
 import { PeopleScreen } from "./features/groups/people-screen.js";
 import { InviteScreen } from "./features/invite/invite-screen.js";
+import { PoolScreen } from "./features/pools/pool-screen.js";
 import { ProfileScreen } from "./features/profile/profile-screen.js";
 import { Icon } from "./features/shell/icons.js";
 import { NotFound } from "./features/shell/not-found.js";
@@ -82,12 +83,21 @@ function Home() {
 const page = <Path extends string>(path: Path, component: () => React.ReactNode) =>
   createRoute({ getParentRoute: () => appRoute, path, component });
 
+const giftingRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/gifting",
+  validateSearch: (search: Record<string, unknown>): { tab?: "together" } =>
+    search.tab === "together" ? { tab: "together" } : {},
+  component: GiftsScreen,
+});
+
 const appRoutes = appRoute.addChildren([
   page("/", Home),
   page("/lists", ListsScreen),
   page("/lists/$listId", ListScreen),
   page("/new", CreateScreen),
-  page("/gifting", GiftsScreen),
+  giftingRoute,
+  page("/pools/$poolId", PoolScreen),
   page("/people", PeopleScreen),
   page("/people/$userId", PersonLists),
   page("/groups/$groupId", GroupScreen),

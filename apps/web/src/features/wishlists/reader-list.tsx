@@ -1,4 +1,4 @@
-import type { ReaderItem, ReaderWishlist } from "@present/contracts";
+import type { PersonCard, ReaderItem, ReaderWishlist } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,7 +7,9 @@ import { useListsOf } from "../../api/wishlists.js";
 import { ClaimPanel, useGiverWords } from "../gifting/claim-panel.js";
 import { WishGone } from "../gifting/wish-gone.js";
 import { BirthdayLine } from "../groups/person-line.js";
+import { StartPool, usePoolRecipient } from "../pools/start-pool.js";
 import { Screen } from "../shell/screen.js";
+import { Segments } from "../ui/segments.js";
 import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
 import { useReaderAudienceWords } from "./audience-words.js";
 import { EmptyList } from "./empty-list.js";
@@ -21,6 +23,7 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
   const [gone, setGone] = useState(false);
   const wishes = useFocusAfterRemoval<HTMLDivElement>(list.items.length);
   const connection = people.data?.find((person) => person.userId === list.owner.userId);
+  const recipient = usePoolRecipient(list.owner.userId);
 
   return (
     <Screen title={t("list.of", { name: list.owner.displayName })} back="/people">
@@ -40,57 +43,78 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
       <div ref={wishes} tabIndex={-1} className="mt-4 outline-none">
         <WishGone shown={gone} />
         {list.items.length ? (
-          <Wishes items={list.items} owner={list.owner.displayName} onGone={setGone} />
+          <Wishes items={list.items} owner={list.owner} onGone={setGone} />
         ) : (
           <EmptyList title={t("list.noWishes")} body={t("list.noWishesHint")} />
         )}
       </div>
+      {recipient && (
+        <div className="mt-8">
+          <StartPool recipient={recipient} />
+        </div>
+      )}
     </Screen>
   );
 }
 
-/** The wishes with what is taken, and a filter for the free ones once something is. */
+type Filter = "all" | "free" | "together";
+
+const matches: Record<Filter, (item: ReaderItem) => boolean> = {
+  all: () => true,
+  free: (item) => item.left > 0,
+  together: (item) => item.pool !== null,
+};
+
+/** The chosen filter, offered once something is taken; pools only where there are some. */
+function useFilter(items: ReaderItem[]) {
+  // chosen once, when the filter is pressed: a wish taken here must not vanish under its sheet
+  const [chosen, setChosen] = useState<{ filter: Filter; ids: string[] }>();
+  const filter = chosen?.filter ?? "all";
+  const choose = (next: Filter) =>
+    setChosen(
+      next === "all"
+        ? undefined
+        : { filter: next, ids: items.filter(matches[next]).map((item) => item.id) },
+    );
+  const offered: Filter[] = ["all", "free"];
+  if (filter === "together" || items.some(matches.together)) offered.push("together");
+  return {
+    filter,
+    choose,
+    offered: chosen || items.some((item) => item.left === 0) ? offered : [],
+    shown: chosen ? items.filter((item) => chosen.ids.includes(item.id)) : items,
+  };
+}
+
+/** The wishes with what is taken, and a filter once something is. */
 function Wishes({
   items,
   owner,
   onGone,
 }: {
   items: ReaderItem[];
-  owner: string;
+  owner: PersonCard;
   onGone: (gone: boolean) => void;
 }) {
   const { t } = useTranslation();
   const mark = useMark();
-  // chosen once, when the filter is pressed: a wish taken here must not vanish under its sheet
-  const [free, setFree] = useState<string[]>();
-  const filters = [
-    { label: t("claim.all"), pressed: !free, choose: () => setFree(undefined) },
-    {
-      label: t("claim.free"),
-      pressed: !!free,
-      choose: () => setFree(items.filter((item) => item.left > 0).map((item) => item.id)),
-    },
-  ];
-  const shown = free ? items.filter((item) => free.includes(item.id)) : items;
+  const { filter, choose, offered, shown } = useFilter(items);
 
   return (
     <>
-      {(free || items.some((item) => item.left === 0)) && (
-        <div role="group" aria-label={t("claim.filter")} className="mb-4 flex gap-2">
-          {filters.map((filter) => (
-            <button
-              key={filter.label}
-              type="button"
-              aria-pressed={filter.pressed}
-              className="min-h-11 rounded-pill bg-soft px-4 text-small font-bold aria-pressed:bg-ink aria-pressed:text-bg"
-              onClick={filter.choose}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
+      {offered.length > 0 && (
+        <Segments
+          label={t("claim.filter")}
+          options={offered.map((value) => ({ value, label: t(`claim.${value}`) }))}
+          value={filter}
+          onChange={choose}
+        />
       )}
-      {shown.length === 0 && <p className="text-muted">{t("claim.noneFree")}</p>}
+      {shown.length === 0 && (
+        <p className="text-muted">
+          {t(filter === "together" ? "claim.noneTogether" : "claim.noneFree")}
+        </p>
+      )}
       <ReaderItems items={shown} mark={mark}>
         {(item) => <ClaimPanel item={item} owner={owner} onGone={onGone} />}
       </ReaderItems>
@@ -103,6 +127,11 @@ function useMark() {
   const givers = useGiverWords();
 
   return (item: ReaderItem): TileMark | undefined => {
+    if (item.pool) {
+      return item.pool.mine
+        ? { tone: "left", label: t("claim.together") }
+        : { tone: "taken", label: t("pool.badge") };
+    }
     if (item.mine) return { tone: "mine", label: t(`claim.badge.${item.mine.status}`) };
     if (item.left === 0) return { tone: "taken", label: givers(item) };
     if (item.left === item.quantity) return undefined;

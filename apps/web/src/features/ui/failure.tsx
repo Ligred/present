@@ -12,6 +12,9 @@ const messages = {
   ITEMS_CHANGED: "errors.itemsChanged",
   ITEM_ALREADY_CLAIMED: "errors.itemTaken",
   NOT_ENOUGH_LEFT: "errors.fewerLeft",
+  ITEM_IN_POOL: "errors.itemInPool",
+  POOL_CLOSED: "errors.poolClosed",
+  PLEDGE_RECEIVED: "errors.pledgeReceived",
 } as const;
 
 const messageFor = (error: Error) =>

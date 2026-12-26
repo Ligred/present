@@ -48,7 +48,7 @@ async function item(owner: Person, listId: string, values: object = {}) {
   return itemSchema.parse(body).id;
 }
 
-/** Olya’s wish, and three friends from the group of someone else who can read it. */
+/** A wish of Olya, and three friends from the group of someone else who can read it. */
 async function family(audience: object = everyone) {
   const mother = await api.person("Мама");
   const olya = await api.person("Оля");
@@ -69,7 +69,7 @@ async function started(who: Person, values: object) {
 }
 const ids = (...people: Person[]) => people.map((person) => person.id);
 
-/** The three friends buy Olya’s wish together; Taras runs it. */
+/** The three friends buy the wish together; Taras runs it. */
 async function pooled(values: object = {}, audience?: object) {
   const world = await family(audience);
   const { taras, andrii, mother, itemId } = world;
@@ -541,17 +541,17 @@ describe("the wish on the list (US5.4)", () => {
     const { olya, taras, andrii, itemId, poolId } = await pooled();
     await pledged(andrii, poolId, 170000);
     await api.call("PATCH", `items/${itemId}`, olya, {
-      title: "Камера Instax",
+      title: "Камера Mini",
       imageUrl: "https://shop.example.test/camera.jpg",
     });
     expect(await read(andrii, poolId)).toMatchObject({
-      title: "Камера Instax",
+      title: "Камера Mini",
       imageUrl: "https://shop.example.test/camera.jpg",
     });
 
     await api.call("DELETE", `items/${itemId}`, olya);
     expect(await read(andrii, poolId)).toMatchObject({
-      title: "Камера Instax",
+      title: "Камера Mini",
       imageUrl: null,
       status: "open",
       wish: { state: "removed" },

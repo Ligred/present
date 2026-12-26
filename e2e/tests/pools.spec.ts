@@ -1,0 +1,234 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  addWish,
+  button,
+  dialog,
+  expectNoViolations,
+  heading,
+  openList,
+  party,
+  picture,
+  visitor,
+} from "./people.js";
+
+test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
+
+const confirmWith = (page: Page, name: string) =>
+  page.getByRole("alertdialog").getByRole("button", { name, exact: true }).click();
+const meter = (page: Page) => page.getByRole("meter", { name: "Зібрано" });
+const together = async (page: Page) => {
+  await page.goto("/gifting");
+  await button(page, "Разом").click();
+};
+/** Prices hold a no-break space, which a test would otherwise have to spell out. */
+const sum = (text: string) => new RegExp(text.replaceAll(" ", String.raw`\s`));
+
+test("friends chip in for a wish, and the recipient sees nothing (US5)", async ({
+  page,
+  browser,
+}) => {
+  const { first, second } = await party(page, browser);
+  await addWish(page, "Камера", async (form) => {
+    await form.getByLabel("Ціна").fill("6500");
+  });
+  await addWish(page, "Плед");
+  const before = await page.getByRole("main").ariaSnapshot();
+
+  await first.goto("/gifting?tab=together");
+  await expect(heading(first, "Спільних подарунків ще немає", 2)).toBeVisible();
+  await expectNoViolations(first);
+  await picture(first, "pools-empty");
+
+  await openList(first);
+  await button(first, /Камера/).click();
+  await button(first, "Скинутися разом").click();
+  await expect(first.getByLabel("Скільки треба")).toHaveValue("6500");
+  await expect(first.getByLabel("Група")).toContainText("Сім’я");
+  await expect(dialog(first)).toContainText("Оля не побачить цей збір ніде.");
+  await expect(button(first, "Почати збір")).toBeDisabled();
+  // the recipient is not somebody to invite
+  await expect(dialog(first).getByRole("checkbox")).toHaveCount(1);
+  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await expectNoViolations(first);
+  await picture(first, "pool-start");
+  await button(first, "Почати збір").click();
+
+  await expect(heading(first, "Камера")).toBeVisible();
+  await expect(first.getByText(/Отримувач: Оля.*ти організатор/)).toBeVisible();
+  await expect(meter(first)).toHaveAttribute("aria-valuenow", "0");
+  await expectNoViolations(first);
+  await picture(first, "pool-new");
+
+  // whoever was invited pledges right under the wish
+  await openList(second);
+  await button(second, /Разом.*Камера/).click();
+  await button(second, sum("^1 000 ₴")).click();
+  await expectNoViolations(second);
+  await picture(second, "pool-pledge");
+  await button(second, sum("^Додати 1 000 ₴")).click();
+  await expect(dialog(second)).toContainText("Внесок враховано.");
+  await expect(dialog(second)).toContainText(sum("1 000 ₴ із 6 500 ₴"));
+  await second.getByRole("link", { name: "Деталі збору" }).click();
+  await expect(heading(second, "Камера")).toBeVisible();
+  await expect(second.getByText("Гроші ще не передано")).toBeVisible();
+  await button(second, "Змінити мій внесок").click();
+  await second.getByLabel("Сума, ₴").fill("0");
+  await button(second, "Додати").click();
+  await expect(second.getByText("Напиши суму числом, більшу за нуль.")).toBeVisible();
+  await second.getByLabel("Сума, ₴").fill("1500,50");
+  await button(second, sum("^Зберегти 1 500,50 ₴")).click();
+  await expect(dialog(second)).toHaveCount(0);
+  await expect(second.getByText(sum("Лишилося зібрати: 4 999,50 ₴"))).toBeVisible();
+  await expectNoViolations(second);
+  await picture(second, "pool-member");
+
+  await first.reload();
+  await first.getByRole("checkbox", { name: "Гроші отримано: Ірина" }).check();
+  await expect(first.getByText("Гроші передано")).toBeVisible();
+  await button(first, "Внести свою частку").click();
+  await first.getByLabel("Сума, ₴").fill("4999,50");
+  await button(first, /^Додати 4/).click();
+  await expect(first.getByText("Зібрано всю суму.")).toBeVisible();
+  await expectNoViolations(first);
+  await picture(first, "pool-organizer");
+  await button(first, "Позначити купленим").click();
+  await expect(first.getByText("Подарунок куплено.")).toBeVisible();
+
+  await second.reload();
+  await expect(second.getByText("Подарунок куплено.")).toBeVisible();
+  await expect(button(second, "Змінити мій внесок")).toHaveCount(0);
+  await second.getByRole("link", { name: "Назад" }).click();
+  await expect(second).toHaveURL(/\/gifting\?tab=together$/);
+  await expect(second.getByRole("link", { name: /Камера.*Отримувач: Оля.*куплено/ })).toBeVisible();
+  await expectNoViolations(second);
+  await picture(second, "pools-list");
+
+  // the recipient: the list, their gifts and the address of the pool
+  await second.getByRole("link", { name: /Камера/ }).click();
+  await expect(heading(second, "Камера")).toBeVisible();
+  const address = second.url();
+  await page.reload();
+  await expect(button(page, /Камера/)).toBeVisible();
+  await expect.poll(() => page.getByRole("main").ariaSnapshot()).toBe(before);
+  await together(page);
+  await expect(heading(page, "Спільних подарунків ще немає", 2)).toBeVisible();
+  await page.goto(address);
+  await expect(heading(page, "Нічого немає")).toBeVisible();
+});
+
+test("someone outside a pool sees only that the wish is taken, until it is cancelled", async ({
+  page,
+  browser,
+}) => {
+  const { first, second } = await party(page, browser);
+  const third = await visitor(browser);
+  await page.goto("/people");
+  await page.getByRole("link", { name: /Сім’я Учасників/ }).click();
+  await button(page, "Запросити").click();
+  await button(page, "Створити посилання").click();
+  await third.goto(await page.getByLabel("Посилання").inputValue());
+  await button(third, "Продовжити як гість").click();
+  await third.getByLabel("Ім’я").fill("Дід Василь");
+  await button(third, "Приєднатися").click();
+  await expect(heading(third, "🏠 Сім’я")).toBeVisible();
+  await page.goto("/lists");
+  await page.getByRole("link", { name: /Мої бажання/ }).click();
+  await addWish(page, "Камера");
+  await addWish(page, "Плед");
+
+  await openList(first);
+  await button(first, /Камера/).click();
+  await button(first, "Скинутися разом").click();
+  // without a group there is no place for a guest
+  await first
+    .getByLabel("Група")
+    .selectOption({ label: "Без групи (гості не зможуть брати участь)" });
+  await expect(dialog(first).getByRole("checkbox")).toHaveCount(1);
+  await first.getByLabel("Група").selectOption({ label: "🏠 Сім’я" });
+  await dialog(first)
+    .getByRole("checkbox", { name: /Дід Василь/ })
+    .check();
+  await first.getByLabel("Скільки треба").fill("3000");
+  await button(first, "Почати збір").click();
+  await expect(heading(first, "Камера")).toBeVisible();
+
+  await openList(second);
+  const tile = button(second, /Купують разом.*Камера/);
+  await expect(tile).toBeVisible();
+  await button(second, "Разом").click();
+  await expect(button(second, /Плед/)).toHaveCount(0);
+  await expectNoViolations(second);
+  await picture(second, "pool-outside-list");
+  await tile.click();
+  await expect(dialog(second)).toContainText("Цю річ купують разом. Узяти окремо не можна.");
+  await expect(button(second, "Подарую це")).toHaveCount(0);
+  await expect(dialog(second)).not.toContainText("3 000");
+  await expectNoViolations(second);
+
+  // a guest takes part, and leaves
+  await together(third);
+  await third.getByRole("link", { name: /Камера/ }).click();
+  await button(third, "Внести свою частку").click();
+  await button(third, sum("^Додати 500 ₴")).click();
+  await expect(third.getByText("Внесок враховано.")).toBeVisible();
+  await expectNoViolations(third);
+  await picture(third, "pool-guest");
+  await button(third, "Вийти зі збору").click();
+  await confirmWith(third, "Вийти");
+  await expect(heading(third, "Спільних подарунків ще немає", 2)).toBeVisible();
+
+  await first.reload();
+  await expect(first.getByText("Поза збором")).toBeVisible();
+  await expect(meter(first)).toHaveAttribute("aria-valuenow", "0");
+  await button(first, "Дії зі збором").click();
+  await expectNoViolations(first);
+  await picture(first, "pool-menu");
+  await button(first, "Покликати ще").click();
+  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await button(first, "Покликати").click();
+  await expect(dialog(first)).toHaveCount(0);
+  await expect(first.getByText("Ірина")).toBeVisible();
+  await button(first, "Дії зі збором").click();
+  await button(first, "Змінити суму").click();
+  await first.getByLabel("Сума, ₴").fill("3500");
+  await button(first, "Зберегти").click();
+  await expect(first.getByText(sum("із 3 500 ₴"))).toBeVisible();
+  await button(first, "Дії зі збором").click();
+  await button(first, "Скасувати збір").click();
+  await confirmWith(first, "Скасувати збір");
+  await expect(first.getByText("Збір скасовано. Річ знову вільна.")).toBeVisible();
+  await expectNoViolations(first);
+  await picture(first, "pool-cancelled");
+  await first.getByRole("link", { name: "Відкрити список" }).click();
+  await button(first, /Камера/).click();
+  await expect(button(first, "Подарую це")).toBeVisible();
+});
+
+test("a present that is on no list is collected for too, and passes on", async ({
+  page,
+  browser,
+}) => {
+  const { first, second } = await party(page, browser);
+  await openList(first);
+  await button(first, "Зібрати разом на інше").click();
+  await first.getByLabel("Що даруємо").fill("Квиток на концерт");
+  await first.getByLabel("Скільки треба").fill("сто");
+  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await button(first, "Почати збір").click();
+  await expect(first.getByText("Напиши суму числом, більшу за нуль.")).toBeVisible();
+  await first.getByLabel("Скільки треба").fill("3000");
+  await expectNoViolations(first);
+  await picture(first, "pool-start-free");
+  await button(first, "Почати збір").click();
+  await expect(heading(first, "Квиток на концерт")).toBeVisible();
+
+  await button(first, "Дії зі збором").click();
+  await button(first, "Вийти зі збору").click();
+  await confirmWith(first, "Вийти");
+  await expect(heading(first, "Спільних подарунків ще немає", 2)).toBeVisible();
+
+  await together(second);
+  await second.getByRole("link", { name: /Квиток на концерт.*ти організатор/ }).click();
+  await expect(button(second, "Позначити купленим")).toBeVisible();
+  await expectNoViolations(second);
+});

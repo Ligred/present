@@ -60,6 +60,31 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await expect(heading(friend, "🏠 Сім’я")).toBeVisible();
 }
 
+export const openList = async (reader: Page) => {
+  await reader.goto("/people");
+  await reader.getByRole("link", { name: /Оля/ }).click();
+  await expect(heading(reader, "Список: Оля")).toBeVisible();
+};
+
+/** An owner with a list, and two friends from the same group who can read it. */
+export async function party(owner: Page, browser: Browser) {
+  await owner.goto("/");
+  await signUp(owner, "Оля");
+  const [first, second] = [await visitor(browser), await visitor(browser)];
+  await befriend(owner, first, "Андрій");
+  await owner.goto("/people");
+  await owner.getByRole("link", { name: /Сім’я Учасників/ }).click();
+  await button(owner, "Запросити").click();
+  await button(owner, "Створити посилання").click();
+  await second.goto(await owner.getByLabel("Посилання").inputValue());
+  await button(second, "Увійти або зареєструватися").click();
+  await signUp(second, "Ірина");
+  await button(second, "Приєднатися").click();
+  await expect(heading(second, "🏠 Сім’я")).toBeVisible();
+  await newList(owner, "Мої бажання");
+  return { first, second };
+}
+
 /** A picture of a screen; CI keeps them with the run. */
 export const picture = (page: Page, name: string) =>
   page.screenshot({ path: `e2e/test-results/screens/${name}.png`, animations: "disabled" });

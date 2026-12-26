@@ -11,7 +11,11 @@ export const noteMaxLength = 1000;
 const audienceSchema = z.discriminatedUnion("visibility", [
   z.strictObject({ visibility: z.literal("private") }),
   z
-    .strictObject({ visibility: z.literal("selected"), people: idsSchema(0, 1000), groups: idsSchema(0, 100) })
+    .strictObject({
+      visibility: z.literal("selected"),
+      people: idsSchema(0, 1000),
+      groups: idsSchema(0, 100),
+    })
     .refine(({ people, groups }) => people.length + groups.length > 0),
   z.strictObject({ visibility: z.literal("connections") }),
   z.strictObject({ visibility: z.literal("link") }),

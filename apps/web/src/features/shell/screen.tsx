@@ -10,7 +10,7 @@ export function Screen({
   title: string;
   action?: ReactNode;
   /** The screen above this one, for a screen that is not a tab. */
-  back?: "/lists" | "/people";
+  back?: "/lists" | "/people" | "/gifting";
   children: ReactNode;
 }) {
   return (

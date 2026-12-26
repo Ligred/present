@@ -1,0 +1,64 @@
+import type { PoolSummary } from "@present/contracts";
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { usePools } from "../../api/pools.js";
+import { linkButton, row } from "../ui/buttons.js";
+import { Failure } from "../ui/failure.js";
+import { Loading } from "../ui/loading.js";
+import { EmptyList } from "../wishlists/empty-list.js";
+import { Photo } from "../wishlists/photo.js";
+import { usePoolMoney } from "./pool-progress.js";
+
+/** Everything the person is buying together with others; the open pools come first. */
+export function PoolsList() {
+  const { t } = useTranslation();
+  const pools = usePools();
+
+  return (
+    <>
+      <Failure error={pools.error} onRetry={() => void pools.refetch()} />
+      {pools.isPending && <Loading />}
+      {pools.data?.length === 0 && (
+        <EmptyList title={t("pool.none")} body={t("pool.noneHint")}>
+          <Link to="/people" className={linkButton}>
+            {t("gifting.toPeople")}
+          </Link>
+        </EmptyList>
+      )}
+      <ul>
+        {pools.data?.map((pool) => (
+          <li key={pool.id}>
+            <PoolRow pool={pool} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function PoolRow({ pool }: { pool: PoolSummary }) {
+  const { t } = useTranslation();
+  const money = usePoolMoney(pool);
+  const words = [
+    pool.recipient && t("gifting.for", { name: pool.recipient.displayName }),
+    pool.organizing && t("pool.organizing"),
+    pool.myPledgeMinor !== null && t("pool.yours", { amount: money(pool.myPledgeMinor) }),
+  ].filter(Boolean);
+
+  return (
+    <Link to="/pools/$poolId" params={{ poolId: pool.id }} className={row}>
+      <Photo url={pool.imageUrl} className="size-14 shrink-0 rounded-button" />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 font-bold break-words">{pool.title}</span>
+        <span className="line-clamp-3 text-small break-words text-muted">{words.join(" · ")}</span>
+        <span
+          className={`mt-1 inline-block rounded-pill bg-soft px-3 py-1 text-small font-bold ${pool.status === "bought" ? "text-ok-text" : ""}`}
+        >
+          {pool.status === "open"
+            ? `${money(pool.pledgedMinor)} / ${money(pool.target.minor)}`
+            : t(`pool.status.${pool.status}`)}
+        </span>
+      </span>
+    </Link>
+  );
+}
