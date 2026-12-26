@@ -15,9 +15,29 @@ Follow [docs/DEVELOPMENT_PIPELINE.md](docs/DEVELOPMENT_PIPELINE.md).
 5. **The web app renders what the API returns**; it does not decide permissions.
 6. **The repository is public**: no secrets or real personal data, in code, fixtures or screenshots.
 
+## Code map
+
+Updated once per phase, in the pull request that closes it.
+
+| Where | Owns |
+| --- | --- |
+| `packages/contracts/src` | request and response schemas: `me`, `groups`, `invites`, `wishlists`; `text` holds name, note and address rules |
+| `apps/api/src/modules/access` | `predicates` (SQL: who can read a group, person, list), `group-rules` and `list-rules` (pure: who may do what), rate limits |
+| `apps/api/src/modules/auth` | JWT guard; a route is closed unless marked `@Public`, `@OptionalSession` or `@AllowGrouplessGuest` |
+| `apps/api/src/modules/users`, `groups` | profiles; groups, members, invites, people; `lockLivePerson` makes one person's requests take turns |
+| `apps/api/src/modules/wishlists` | lists, items, audiences, share links and tokens; `lockOwnList` before every change; `list-endings` for merge and deletion |
+| `apps/api/src/modules/account` | deleting an account, merging a guest, cleanup: calls `release` and `hand` of each module that holds personal data |
+| `apps/api/src/modules/gifting`, `events` | tables only, until phases 4 to 6 |
+| `apps/web/src/api` | queries and changes; `change` re-reads every screen after a change |
+| `apps/web/src/features/<feature>` | screens; `ui` holds shared parts, `shell` the frame and tab bar |
+| `apps/*/test`, `apps/api/test/integration` | unit tests; tests on Postgres through `startApi` |
+| `e2e/tests` | one journey per story; pictures for the product check in `test-results/screens` |
+
+`*.acceptance` and `*.adversarial` tests belong to the tester. A lock order holds everywhere: person, then group or list, then item.
+
 ## Commands
 
-Toolchain is Vite+: `vp install`, `vp dev`, `vp check`, `vp test`, `vp run <script>`. Available after T001.
+Toolchain is Vite+: `vp install`, `vp dev`, `vp check`, `vp test`, `vp run <script>`. One integration file: `cd apps/api && vp test run -c vite.integration.config.ts <name>`.
 
 ## Communication
 
