@@ -44,8 +44,7 @@ export const useInvitePreview = (token: string) =>
     queryKey: ["invite", token],
     queryFn: async () => invitePreviewSchema.parse(await api("POST", "invites/preview", { token })),
     enabled: token !== "",
-    retry: false,
-    refetchInterval: untilAwake,
+    ...untilAwake,
     // the server limits these calls per address, so one visit asks once
     staleTime: Infinity,
   });

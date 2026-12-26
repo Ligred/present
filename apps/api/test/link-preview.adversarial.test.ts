@@ -917,9 +917,12 @@ describe("what a hostile page says", () => {
     });
 
     // "a wrong price is worse than none"
-    it.each([["-5"], [-5], ["−5.00"], ["-20%"]])("%j is below nothing, so it is none", (amount) => {
-      expect(price(amount)).toBeNull();
-    });
+    it.each([["-5"], [-5], ["−5.00"], ["-20%"], ["-₴5"]])(
+      "%j is below nothing, so it is none",
+      (amount) => {
+        expect(price(amount)).toBeNull();
+      },
+    );
 
     it("is never the beginning of a longer number", () => {
       expect(price(`${"Ціна лише сьогодні ".repeat(2)}1299.00`)?.minor ?? 129900).toBe(129900);

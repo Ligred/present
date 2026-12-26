@@ -30,6 +30,10 @@ import { NextBirthday } from "./next-birthday.js";
 const groupsShown = 6;
 const peopleShown = 4;
 
+/** What a read holds; nothing that was remembered once the person may not read it any more. */
+const readable = <Row,>({ data, error }: { data: Row[] | undefined; error: Error | null }) =>
+  isRefusal(error) ? [] : data;
+
 /** What comes next and what there is to do about it; the tabs have the whole of each part. */
 export function HomeScreen() {
   const reads = {
@@ -49,10 +53,17 @@ export function HomeScreen() {
   return (
     <Home
       me={reads.me.data}
-      groups={isRefusal(reads.groups.error) ? [] : reads.groups.data}
-      people={isRefusal(reads.people.error) ? [] : reads.people.data}
-      ahead={nextEvents(reads.events.data ?? [])}
-      giving={<Giving gifts={reads.gifts.data ?? []} pools={reads.pools.data ?? []} />}
+      groups={readable(reads.groups)}
+      people={readable(reads.people)}
+      ahead={nextEvents(readable(reads.events) ?? [])}
+      giving={
+        <Giving
+          // the order is settled by a fresh answer, not by what is remembered
+          key={String(reads.gifts.isFetchedAfterMount)}
+          gifts={readable(reads.gifts) ?? []}
+          pools={readable(reads.pools) ?? []}
+        />
+      }
       failure={
         <Failure
           error={failed[0]?.error ?? null}

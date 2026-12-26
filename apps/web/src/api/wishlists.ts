@@ -43,8 +43,7 @@ export const useShared = (token: string, session: boolean | undefined) =>
     queryKey: ["shared", token, session],
     queryFn: async () => sharedWishlistSchema.parse(await api("POST", "shared", { token })),
     enabled: token !== "" && session !== undefined,
-    retry: false,
-    refetchInterval: untilAwake,
+    ...untilAwake,
   });
 
 export const useShareToken = (listId: string) =>

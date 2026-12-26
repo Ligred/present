@@ -136,6 +136,8 @@ async function everyScreen(page) {
 async function settled(page, path) {
   await page.locator("h1").first().waitFor();
   await page.waitForLoadState("networkidle");
+  // a read that fails is asked again for some seconds before it says so
+  await page.getByText("Завантажуємо").first().waitFor({ state: "hidden" });
   const wrong = page.getByRole("alert").or(page.getByRole("heading", { name: "Прокидаємось" }));
   const missing = page.getByRole("heading", { name: "Нічого немає" });
   const isWrong = (await wrong.count()) + (path === "/nowhere" ? 0 : await missing.count()) > 0;

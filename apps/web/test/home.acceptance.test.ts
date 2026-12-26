@@ -356,7 +356,7 @@ describe("what helps to go on", () => {
 
   it("a gift that is wished for no more is not sent for, and one without a photo has its name", () => {
     const { part } = home({ gifts: [gift("Чашка", "reserved", "removed")] });
-    expect(part("Ти даруєш")).toContain(uk.gifting.removed);
+    expect(part("Ти даруєш")).toContain(uk.home.gift.removed);
     expect(part("Ти даруєш")).not.toContain(uk.home.gift.reserved);
     expect(part("Ти даруєш")?.split("Чашка").length).toBeGreaterThan(2);
   });

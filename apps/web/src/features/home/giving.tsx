@@ -57,7 +57,7 @@ function GiftCard({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => voi
   const { t } = useTranslation();
   const { status } = gift.claim;
   // nobody should go and buy what is not wished for any more
-  const words = gift.state === "removed" ? t("gifting.removed") : t(`home.gift.${status}`);
+  const words = t(`home.gift.${gift.state === "removed" ? "removed" : status}`);
 
   return (
     <Sheet

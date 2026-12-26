@@ -45,9 +45,14 @@ export const createQueryClient = () =>
     },
   });
 
-/** For a screen outside the shell: goes on asking while the server sleeps. */
-export const untilAwake = ({ state }: { state: { error: Error | null } }) =>
-  isAsleep(state.error) && lookEvery;
+/**
+ * For a screen outside the shell: goes on asking while the server sleeps. Meanwhile there is no
+ * `error` yet, so the screen says what `failureReason` holds.
+ */
+export const untilAwake = {
+  retry: (_failures: number, error: Error) => isAsleep(error),
+  retryDelay: lookEvery,
+};
 
 /** Whether every screen could be read again. */
 async function readAgain(client: QueryClient): Promise<boolean> {

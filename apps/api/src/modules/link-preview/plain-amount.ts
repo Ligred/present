@@ -22,7 +22,7 @@ function withSeveral(text: string): string | undefined {
 /** Longer than this it is a story and not a price. */
 const maxLength = 100;
 /** Something taken off a price: below nothing, or in percent. */
-const isNoAmount = /(^|\s)[-−]\d|\d\s*%/;
+const isNoAmount = /(^|\s)[-−]\p{Sc}?\d|\d\s*%/u;
 
 /**
  * The amount in a price that somebody wrote, with a point before the fraction and nothing
