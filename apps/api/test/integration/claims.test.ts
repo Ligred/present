@@ -364,7 +364,8 @@ describe("losing access (FR-005)", () => {
     const { status } = (await endings[name]?.(world)) as { status: number };
 
     expect(status).toBeLessThan(300);
-    expect((await api.call("GET", `wishlists/${listId}`, andrii)).status).toBeGreaterThan(199);
+    const readable = name === "the item moves to a closed list" ? 200 : 404;
+    expect((await api.call("GET", `wishlists/${listId}`, andrii)).status).toBe(readable);
     expect(await gifts(andrii)).toEqual([]);
     expect(await claimsOn(itemId)).toEqual([]);
   });
@@ -418,6 +419,36 @@ describe("losing access (FR-005)", () => {
     await join(groupId, andrii);
 
     expect(await seen(andrii, listId)).toMatchObject({ left: 1, mine: null });
+  });
+
+  it("follows a bought gift again once the list is open again", async () => {
+    const { owner, andrii, groupId, itemId } = await family();
+    await claimed(andrii, itemId, bought);
+    await api.call("DELETE", `groups/${groupId}/members/${andrii.id}`, owner);
+    await api.call("PATCH", `items/${itemId}`, owner, { title: "Велика чашка" });
+    expect(await gifts(andrii)).toMatchObject([{ state: "closed", title: "Чашка" }]);
+
+    const invite = await api.call("POST", `groups/${groupId}/invites`, owner, {});
+    await api.call("POST", "invites/accept", andrii, { token: invite.body.token });
+    expect(await gifts(andrii)).toMatchObject([{ state: "listed", title: "Велика чашка" }]);
+    // so when the owner removes it now, it is "no longer on the list"
+    await api.call("DELETE", `items/${itemId}`, owner);
+    expect(await gifts(andrii)).toMatchObject([{ state: "removed", title: "Велика чашка" }]);
+  });
+
+  it("still names the owner of a removed gift to someone who reads the list by link", async () => {
+    const { owner, listId, itemId } = await family({}, byLink);
+    const stranger = await api.person("Хтось");
+    const { token } = (await api.call("GET", `wishlists/${listId}/share-link`, owner)).body;
+    await api.call("POST", "shared", stranger, { token });
+    await claimed(stranger, itemId);
+
+    await api.call("DELETE", `items/${itemId}`, owner);
+    expect(await gifts(stranger)).toMatchObject([
+      { state: "removed", owner: { displayName: "Оля" } },
+    ]);
+    await api.call("DELETE", `wishlists/${listId}`, owner);
+    expect(await gifts(stranger)).toMatchObject([{ state: "removed", owner: null }]);
   });
 
   it("leaves no reserved claim behind when two ways in close at the same moment", async () => {

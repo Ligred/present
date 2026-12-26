@@ -30,8 +30,10 @@ export function useAudienceWords() {
 export function useReaderAudienceWords() {
   const { t, i18n } = useTranslation();
 
-  return (audience: ReaderAudience): string => {
-    if (audience.visibility !== "selected") return t(`audience.seen.${audience.visibility}`);
+  return (audience: ReaderAudience, owner: string): string => {
+    if (audience.visibility !== "selected") {
+      return t(`audience.seen.${audience.visibility}`, { name: owner });
+    }
     const groups = audience.groups.map((group) => t("audience.group", { name: group.name }));
     if (!groups.length) return t(audience.others ? "audience.seen.chosen" : "audience.seen.you");
     const names = audience.others ? [...groups, t("audience.seen.others")] : groups;

@@ -81,10 +81,12 @@ export class ShareLinks {
       if (!held) return { ...list, remembered: false };
       // their account may have ended since the request was let in
       if (!(await this.groups.holdPeople(tx, [me.id])).has(me.id)) throw unauthenticated();
-      await tx
+      const granted = await tx
         .insert(linkGrants)
         .values({ wishlistId: list.id, userId: me.id })
-        .onConflictDoNothing();
+        .onConflictDoNothing()
+        .returning({ userId: linkGrants.userId });
+      if (granted.length) await this.claims.afterPeopleChange(tx, [me.id]);
       return { ...list, remembered: true };
     });
   }

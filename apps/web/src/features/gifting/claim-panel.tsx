@@ -6,9 +6,18 @@ import { Failure } from "../ui/failure.js";
 import { MyClaim, TakeForm } from "./giving.js";
 
 /** Under a wish on someone's list: take it, change that, or see that it is taken. */
-export function ClaimPanel({ item, owner }: { item: ReaderItem; owner: string }) {
+export function ClaimPanel({
+  item,
+  owner,
+  onGone,
+}: {
+  item: ReaderItem;
+  owner: string;
+  onGone: () => void;
+}) {
+  const words = useGiverWords();
   const { left } = item;
-  const { claim, error, ...actions } = useClaim(item.id, item.mine);
+  const { claim, error, ...actions } = useClaim(item.id, item.mine, onGone);
   const state = claim ? "mine" : left ? "free" : "taken";
   // the button that changed the state is gone with it, so the keyboard follows; not on opening
   const panel = useRef<HTMLDivElement>(null);
@@ -23,21 +32,28 @@ export function ClaimPanel({ item, owner }: { item: ReaderItem; owner: string })
       {/* above the state: when someone else was faster, the state below changes with it */}
       <Failure error={error} />
       <div ref={panel} tabIndex={-1} className="outline-none">
+        {/* who else is in, while there is something left to agree on */}
+        {item.givers.length > 0 && state !== "taken" && (
+          <p className="mb-3 text-small break-words text-muted">{words(item)}</p>
+        )}
         {item.mine && claim ? (
-          <MyClaim claim={claim} max={item.mine.quantity + left} owner={owner} {...actions} />
+          <MyClaim
+            claim={claim}
+            wanted={item.quantity}
+            max={item.mine.quantity + left}
+            owner={owner}
+            {...actions}
+          />
         ) : left ? (
-          <TakeForm wanted={item.quantity} left={left} {...actions} />
+          <TakeForm wanted={item.quantity} left={left} owner={owner} {...actions} />
         ) : (
-          <Taken item={item} />
+          <p className="mb-2 rounded-button bg-soft p-4 text-center font-bold break-words">
+            {words(item)}
+          </p>
         )}
       </div>
     </>
   );
-}
-
-function Taken({ item }: { item: ReaderItem }) {
-  const words = useGiverWords();
-  return <p className="mb-2 rounded-button bg-soft p-4 text-center font-bold">{words(item)}</p>;
 }
 
 /** Who is getting it, as far as the reader may know. */

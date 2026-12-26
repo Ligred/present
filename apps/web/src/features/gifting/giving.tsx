@@ -10,30 +10,34 @@ type Save = (claim: PutClaim | null) => void;
 export function TakeForm({
   wanted,
   left,
+  owner,
   busy,
   save,
 }: {
   wanted: number;
   left: number;
+  owner: string;
   busy: boolean;
   save: Save;
 }) {
   const { t } = useTranslation();
   const [quantity, setQuantity] = useState("1");
   const [showName, setShowName] = useState(false);
+  // someone may have taken some since it was typed
+  const pieces = Number(quantity) > left ? String(left) : quantity;
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        save({ quantity: Number(quantity), showName, status: "reserved" });
+        save({ quantity: Number(pieces), showName, status: "reserved" });
       }}
     >
-      {left > 1 && <Pieces value={quantity} max={left} onChange={setQuantity} />}
+      {left > 1 && <Pieces value={pieces} max={left} onChange={setQuantity} />}
       {wanted > 1 && (
         <p className="mb-3 text-small text-muted">{t("claim.left", { left, wanted })}</p>
       )}
-      <NameSwitch checked={showName} onChange={setShowName} />
+      <NameSwitch owner={owner} checked={showName} onChange={setShowName} />
       <button type="submit" className={primaryButton} disabled={busy}>
         {t("claim.take")}
       </button>
@@ -44,12 +48,14 @@ export function TakeForm({
 /** What the giver can do with a claim on a wish that is still on a list they can read. */
 export function MyClaim({
   claim,
+  wanted,
   max,
   owner,
   busy,
   save,
 }: {
   claim: Claim;
+  wanted: number;
   /** The most this person can have: what they hold and what is left. */
   max: number;
   owner: string;
@@ -58,16 +64,21 @@ export function MyClaim({
 }) {
   const { t } = useTranslation();
   const [quantity, setQuantity] = useState(String(claim.quantity));
+  const [asked, setAsked] = useState(false);
+  const saved = asked && !busy && Number(quantity) === claim.quantity;
 
   return (
     <>
-      <p className="mb-3 font-bold text-ok-text">{t("claim.mine", { name: owner })}</p>
-      <Overbooked claim={claim} owner={owner} />
+      <p className="mb-3 font-bold text-ok-text">
+        {t(`claim.mine.${claim.status}`, { name: owner })}
+      </p>
+      <Overbooked claim={claim} wanted={wanted} owner={owner} />
       {max > 1 && (
         <form
           className="mb-3"
           onSubmit={(event) => {
             event.preventDefault();
+            setAsked(true);
             save({ ...toPut(claim), quantity: Number(quantity) });
           }}
         >
@@ -75,16 +86,20 @@ export function MyClaim({
           <button type="submit" className={quietButton} disabled={busy}>
             {t("claim.saveQuantity")}
           </button>
+          <p role="status" className="text-center text-small text-ok-text">
+            {saved && t("claim.quantitySaved")}
+          </p>
         </form>
       )}
       <NameSwitch
+        owner={owner}
         checked={claim.showName}
         onChange={(showName) => save({ ...toPut(claim), showName })}
       />
       <BoughtButton claim={claim} busy={busy} save={save} />
       <Confirm
         trigger={t("claim.cancel")}
-        question={t("claim.cancelQuestion")}
+        question={t(claim.overbooked ? "claim.cancelOne" : "claim.cancelQuestion")}
         action={t("claim.release")}
         onConfirm={() => save(null)}
       />
@@ -92,10 +107,20 @@ export function MyClaim({
   );
 }
 
-export function Overbooked({ claim, owner }: { claim: Claim; owner: string }) {
+export function Overbooked({
+  claim,
+  wanted,
+  owner,
+}: {
+  claim: Claim;
+  wanted: number;
+  owner: string;
+}) {
   const { t } = useTranslation();
   return claim.overbooked ? (
-    <p className="mb-3 rounded-button bg-soft p-4">{t("claim.overbooked", { name: owner })}</p>
+    <p className="mb-3 rounded-button bg-soft p-4">
+      {t("claim.overbooked", { name: owner, wanted })}
+    </p>
   ) : null;
 }
 
@@ -143,9 +168,11 @@ function Pieces({
 }
 
 function NameSwitch({
+  owner,
   checked,
   onChange,
 }: {
+  owner: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
@@ -155,7 +182,9 @@ function NameSwitch({
     <label className="mb-4 flex min-h-12 items-center justify-between gap-3 rounded-card bg-soft px-4 py-2">
       <span>
         {t("claim.showName")}
-        <span className="block text-small text-muted">{t("claim.showNameHint")}</span>
+        <span className="block text-small text-muted">
+          {t("claim.showNameHint", { name: owner })}
+        </span>
       </span>
       <input
         type="checkbox"

@@ -44,7 +44,7 @@ export class AccountService {
       await this.users.tombstone(tx, userId);
       await this.lists.forget(tx, userId);
       await this.claims.forget(tx, userId);
-      await this.claims.afterLeaving(tx, left);
+      await this.claims.afterPeopleChange(tx, left);
       return true;
     });
     if (erased) await this.forget(userId);

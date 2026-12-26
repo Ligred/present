@@ -101,6 +101,8 @@ export function EditAudience({ list, close }: { list: OwnWishlist; close: () => 
 
   return (
     <>
+      {/* always the same words, so they tell the owner nothing about this list */}
+      <p className="mb-4 text-small text-muted">{t("audience.releases")}</p>
       <AudienceForm
         initial={list.audience}
         submit={t("list.save")}

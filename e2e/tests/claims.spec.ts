@@ -84,7 +84,7 @@ test("a gift is taken, bought and let go, and the owner sees nothing", async ({
   await first.goto("/gifting");
   await button(first, /Плед.*Отримувач: Оля.*взято/).click();
   await button(first, "Позначити купленим").click();
-  await expect(button(first, "Ще не куплено")).toBeVisible();
+  await expect(button(first, "Скасувати позначку «куплено»")).toBeVisible();
   await expectNoViolations(first);
   await picture(first, "gift-bought");
   await button(first, "Не буду дарувати").click();
@@ -125,11 +125,29 @@ test("several pieces are shared, and the giver learns what became of them", asyn
   });
   await openList(first);
   await button(first, /Чашка/).click();
+  await openList(second);
+  await button(second, /Чашка/).click();
+  await second.getByLabel("Скільки візьму").fill("2");
   await first.getByLabel("Скільки візьму").fill("2");
+  await dialog(first)
+    .getByRole("checkbox", { name: /Показати моє ім’я/ })
+    .check();
   await button(first, "Подарую це").click();
   await expect(dialog(first)).toContainText("Ти це даруєш.");
-  await openList(second);
+  // two were typed when only one is left: the refusal leads on, not to a dead end
+  await button(second, "Подарую це").click();
+  await expect(second.getByRole("alert").filter({ hasText: "Стільки вже немає" })).toBeVisible();
+  await expect(dialog(second)).toContainText("Лишилося: 1 з 3");
+  await button(second, "Подарую це").click();
+  await expect(dialog(second)).toContainText("Ти це даруєш.");
+  await button(second, "Не буду дарувати").click();
+  await second.getByRole("alertdialog").getByRole("button", { name: "Звільнити" }).click();
+  await expect(button(second, "Подарую це")).toBeVisible();
+  await button(second, "Закрити").click();
   await expect(button(second, /Лишилося: 1 з 3.*Чашка/)).toBeVisible();
+  await button(second, /Чашка/).click();
+  await expect(dialog(second)).toContainText("Вже дарують: Андрій");
+  await button(second, "Закрити").click();
 
   await button(page, /Чашка/).click();
   await button(page, "Редагувати").click();
@@ -137,13 +155,17 @@ test("several pieces are shared, and the giver learns what became of them", asyn
   await button(page, "Зберегти").click();
   await expect(dialog(page)).toHaveCount(0);
   await first.goto("/gifting");
-  await expect(first.getByText(/Оля тепер хоче менше/)).toBeVisible();
+  await expect(first.getByText(/Оля тепер хоче 1 шт\., а взято більше/)).toBeVisible();
   await expectNoViolations(first);
   await picture(first, "gifts-overbooked");
 
   await button(page, /Чашка/).click();
   await button(page, "Видалити").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Видалити" }).click();
+  // the friend had it open when it went
+  await button(second, /Чашка/).click();
+  await button(second, "Подарую це").click();
+  await expect(second.getByText("Цього бажання більше немає в списку.")).toBeVisible();
   await first.reload();
   await button(first, /Чашка.*більше не в списку/).click();
   await expectNoViolations(first);

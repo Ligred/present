@@ -29,10 +29,12 @@ export class ClaimsService {
     await this.database.db.transaction(async (tx) => {
       await this.groups.lockLivePerson(tx, me.id);
       const item = await this.items.hold(tx, me, itemId);
-      const own = await this.quantityOf(tx, me, itemId);
+      const [own] = await tx.select().from(claims).where(claimOf(me.id, itemId));
       // off the list, only a claim made before can still change; closed, not even that
-      if (item.state === "closed" || (item.state === "removed" && !own)) throw notFound();
-      await this.requireRoom(tx, item, values.quantity, own);
+      const changeable =
+        item.state === "listed" || (item.state === "removed" && own?.closedTitle === null);
+      if (!changeable) throw notFound();
+      await this.requireRoom(tx, item, values.quantity, own?.quantity ?? 0);
       await tx
         .insert(claims)
         .values({ itemId, userId: me.id, ...values })
@@ -51,14 +53,6 @@ export class ClaimsService {
         .returning({ id: claims.id });
       if (!gone.length && !(await this.items.isListedFor(tx, me, itemId))) throw notFound();
     });
-  }
-
-  private async quantityOf(tx: Transaction, me: Viewer, itemId: string): Promise<number> {
-    const [own] = await tx
-      .select({ quantity: claims.quantity })
-      .from(claims)
-      .where(claimOf(me.id, itemId));
-    return own?.quantity ?? 0;
   }
 
   private async requireRoom(tx: Transaction, item: HeldItem, wanted: number, own: number) {

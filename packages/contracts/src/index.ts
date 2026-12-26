@@ -44,6 +44,7 @@ export {
   type Invite,
   type InvitePreview,
 } from "./invites.js";
+export type { PersonCard } from "./cards.js";
 export { maxPriceMinor, maxQuantity } from "./values.js";
 export {
   claimSchema,

@@ -7,7 +7,7 @@ import { profiles } from "../users/users.schema.js";
 import { isOverbooked, leftOf } from "./claim-rules.js";
 import { claims } from "./gifting.schema.js";
 
-type ClaimRow = typeof claims.$inferSelect;
+export type ClaimRow = typeof claims.$inferSelect;
 
 /** How a claimer sees their own claim; `claimed` counts everyone's. */
 export const toClaim = (

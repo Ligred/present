@@ -99,6 +99,12 @@ export class GroupsService {
     if ((await this.groupsHeld(tx, userId)) >= groupsPerUser) throw tooManyGroups();
   }
 
+  /** Makes someone a member of a locked group, as the last step of joining. */
+  async add(tx: Transaction, groupId: string, userId: string): Promise<void> {
+    await tx.insert(groupMembers).values({ groupId, userId, role: "member" });
+    await this.claims.afterPeopleChange(tx, [userId]);
+  }
+
   /** Held until the transaction ends: joining, deleting and merging of one person take turns. */
   async lockPerson(tx: Transaction, userId: string): Promise<void> {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
@@ -227,8 +233,17 @@ export class GroupsService {
     return new Set(live.map((person) => person.id));
   }
 
-  /** Keeps two people in the groups they share until the transaction ends. */
+  /**
+   * Keeps two people in the groups they share until the transaction ends. The groups come
+   * first, as for whoever deletes one, so neither ends up waiting for the other.
+   */
   async holdShared(tx: Transaction, userId: string, otherId: string): Promise<void> {
+    await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(and(memberOf(userId, groups.id), memberOf(otherId, groups.id)))
+      .orderBy(asc(groups.id))
+      .for("key share");
     await tx
       .select({ userId: groupMembers.userId })
       .from(groupMembers)
@@ -310,7 +325,7 @@ export class GroupsService {
   async remove(userId: string, groupId: string): Promise<void> {
     await this.inLockedGroup(userId, groupId, async (tx, role) => {
       if (!canDeleteGroup(role)) throw forbidden();
-      await this.claims.afterLeaving(tx, await this.dissolve(tx, groupId));
+      await this.claims.afterPeopleChange(tx, await this.dissolve(tx, groupId));
     });
   }
 
@@ -360,7 +375,7 @@ export class GroupsService {
         .set({ revokedAt: new Date() })
         .where(and(eq(groupInvites.groupId, groupId), isNull(groupInvites.revokedAt), ofThem));
       await tx.delete(groupMembers).where(inGroup(groupId, targetId));
-      await this.claims.afterLeaving(tx, [targetId]);
+      await this.claims.afterPeopleChange(tx, [targetId]);
     });
   }
 

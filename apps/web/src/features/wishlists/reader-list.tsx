@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { usePeople } from "../../api/groups.js";
 import { useListsOf } from "../../api/wishlists.js";
 import { ClaimPanel, useGiverWords } from "../gifting/claim-panel.js";
+import { WishGone } from "../gifting/wish-gone.js";
 import { BirthdayLine } from "../groups/person-line.js";
 import { Screen } from "../shell/screen.js";
 import { useReaderAudienceWords } from "./audience-words.js";
@@ -16,6 +17,7 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
   const { t } = useTranslation();
   const people = usePeople();
   const words = useReaderAudienceWords();
+  const [gone, setGone] = useState(false);
   const connection = people.data?.find((person) => person.userId === list.owner.userId);
 
   return (
@@ -30,11 +32,13 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
         <p className="mt-1 break-words whitespace-pre-line text-muted">{list.description}</p>
       )}
       <p className="mt-1 text-small break-words text-muted">
-        {words(list.audience)} {t("list.secret", { name: list.owner.displayName })}
+        {words(list.audience, list.owner.displayName)}{" "}
+        {t("list.secret", { name: list.owner.displayName })}
       </p>
       <div className="mt-4">
+        <WishGone shown={gone} />
         {list.items.length ? (
-          <Wishes items={list.items} owner={list.owner.displayName} />
+          <Wishes items={list.items} owner={list.owner.displayName} onGone={() => setGone(true)} />
         ) : (
           <EmptyList title={t("list.noWishes")} body={t("list.noWishesHint")} />
         )}
@@ -44,7 +48,15 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
 }
 
 /** The wishes with what is taken, and a filter for the free ones once something is. */
-function Wishes({ items, owner }: { items: ReaderItem[]; owner: string }) {
+function Wishes({
+  items,
+  owner,
+  onGone,
+}: {
+  items: ReaderItem[];
+  owner: string;
+  onGone: () => void;
+}) {
   const { t } = useTranslation();
   const mark = useMark();
   // chosen once, when the filter is pressed: a wish taken here must not vanish under its sheet
@@ -78,7 +90,7 @@ function Wishes({ items, owner }: { items: ReaderItem[]; owner: string }) {
       )}
       {shown.length === 0 && <p className="text-muted">{t("claim.noneFree")}</p>}
       <ReaderItems items={shown} mark={mark}>
-        {(item) => <ClaimPanel item={item} owner={owner} />}
+        {(item) => <ClaimPanel item={item} owner={owner} onGone={onGone} />}
       </ReaderItems>
     </>
   );

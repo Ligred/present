@@ -1,5 +1,6 @@
 import type { Gift } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useClaim, useGifts } from "../../api/gifts.js";
 import { Screen } from "../shell/screen.js";
@@ -11,12 +12,15 @@ import { Sheet } from "../ui/sheet.js";
 import { EmptyList } from "../wishlists/empty-list.js";
 import { ItemFacts } from "../wishlists/item-details.js";
 import { Photo } from "../wishlists/photo.js";
+import { WishGone } from "./wish-gone.js";
 import { BoughtButton, MyClaim, Overbooked } from "./giving.js";
 
 /** "My gifts": what the person is getting and for whom (US4.3). */
 export function GiftsScreen() {
   const { t } = useTranslation();
   const gifts = useGifts();
+  const [gone, setGone] = useState(false);
+  const list = useFocusAfterRemoval(gifts.data?.length);
 
   return (
     <Screen title={t("gifting.title")}>
@@ -29,10 +33,11 @@ export function GiftsScreen() {
           </Link>
         </EmptyList>
       )}
-      <ul>
+      <WishGone shown={gone} />
+      <ul ref={list} tabIndex={-1} className="outline-none">
         {gifts.data?.map((gift) => (
           <li key={gift.itemId}>
-            <GiftRow gift={gift} />
+            <GiftRow gift={gift} onGone={() => setGone(true)} />
           </li>
         ))}
       </ul>
@@ -40,9 +45,21 @@ export function GiftsScreen() {
   );
 }
 
+/** When the row that had the keyboard is gone, the list gets it, not the top of the page. */
+function useFocusAfterRemoval(count: number | undefined) {
+  const list = useRef<HTMLUListElement>(null);
+  const before = useRef(count);
+  useEffect(() => {
+    const fewer = count !== undefined && before.current !== undefined && count < before.current;
+    if (fewer && document.activeElement === document.body) list.current?.focus();
+    before.current = count;
+  }, [count]);
+  return list;
+}
+
 const nameOf = (gift: Gift) => (gift.state === "closed" ? undefined : gift.owner?.displayName);
 
-function GiftRow({ gift }: { gift: Gift }) {
+function GiftRow({ gift, onGone }: { gift: Gift; onGone: () => void }) {
   const { t } = useTranslation();
   const listed = gift.state === "listed";
 
@@ -69,9 +86,11 @@ function GiftRow({ gift }: { gift: Gift }) {
           </>
         }
       >
-        {() => <GiftDetails gift={gift} />}
+        {() => <GiftDetails gift={gift} onGone={onGone} />}
       </Sheet>
-      {listed && <Overbooked claim={gift.claim} owner={gift.owner.displayName} />}
+      {listed && (
+        <Overbooked claim={gift.claim} wanted={gift.wanted} owner={gift.owner.displayName} />
+      )}
     </>
   );
 }
@@ -83,8 +102,11 @@ function GiftWords({ gift }: { gift: Gift }) {
   const words = [
     name !== undefined && t("gifting.for", { name }),
     gift.state === "listed" &&
-      gift.wanted > 1 &&
+      (gift.wanted > 1 || gift.claim.quantity > 1) &&
       t("gifting.pieces", { mine: gift.claim.quantity, wanted: gift.wanted }),
+    gift.state !== "listed" &&
+      gift.claim.quantity > 1 &&
+      t("gifting.amount", { mine: gift.claim.quantity }),
     gift.state !== "listed" && t(`gifting.${gift.state}`),
   ].filter(Boolean);
 
@@ -93,9 +115,9 @@ function GiftWords({ gift }: { gift: Gift }) {
   );
 }
 
-function GiftDetails({ gift }: { gift: Gift }) {
+function GiftDetails({ gift, onGone }: { gift: Gift; onGone: () => void }) {
   const { t } = useTranslation();
-  const { error, ...actions } = useClaim(gift.itemId, gift.claim);
+  const { error, ...actions } = useClaim(gift.itemId, gift.claim, onGone);
 
   return (
     <>
@@ -112,6 +134,7 @@ function GiftDetails({ gift }: { gift: Gift }) {
           </Link>
           <MyClaim
             {...actions}
+            wanted={gift.wanted}
             max={gift.claim.quantity + gift.left}
             owner={gift.owner.displayName}
           />
@@ -119,10 +142,13 @@ function GiftDetails({ gift }: { gift: Gift }) {
       ) : (
         <>
           <p className="mb-4 text-muted">{t(`gifting.${gift.state}Hint`)}</p>
+          {actions.claim.status === "bought" && (
+            <p className="mb-4 font-bold text-ok-text">{t("claim.bought")}</p>
+          )}
           {gift.state === "removed" && <BoughtButton {...actions} />}
           <Confirm
             trigger={t("gifting.forget")}
-            question={t("gifting.forgetQuestion", { title: gift.title })}
+            question={t(`gifting.forgetQuestion.${gift.state}`, { title: gift.title })}
             action={t("gifting.forget")}
             onConfirm={() => actions.save(null)}
           />

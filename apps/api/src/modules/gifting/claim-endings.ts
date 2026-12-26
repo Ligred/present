@@ -11,22 +11,22 @@ const among = (column: SQL, ids: string[]): SQL =>
   sql`${column} in (select jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::uuid)`;
 
 /**
- * What happens to claims when someone loses access or an account ends (FR-005, FR-012).
+ * What happens to claims when access changes or an account ends (FR-005, FR-012).
  *
  * Every method is the last step of its transaction. They take turns, so when two changes at
  * once each close one of someone's two ways to a list, the second sees what the first did.
  */
 @Injectable()
 export class ClaimEndings {
-  /** After a list was opened to fewer people, or got an item from another list. */
+  /** After a list got another audience, or an item from another list. */
   async afterListChange(tx: Transaction, listId: string): Promise<void> {
-    await this.releaseLost(tx, sql`${wishlists.id} = ${listId}`);
+    await this.settle(tx, sql`${wishlists.id} = ${listId}`);
   }
 
-  /** After these people left a group or lost it, as givers and as owners of lists. */
-  async afterLeaving(tx: Transaction, userIds: string[]): Promise<void> {
+  /** After these people joined, left or lost a group, or one opened a link. */
+  async afterPeopleChange(tx: Transaction, userIds: string[]): Promise<void> {
     if (!userIds.length) return;
-    await this.releaseLost(
+    await this.settle(
       tx,
       sql`(${among(sql`${claims.userId}`, userIds)} or ${among(sql`${wishlists.ownerId}`, userIds)})`,
     );
@@ -59,17 +59,23 @@ export class ClaimEndings {
   }
 
   /**
-   * Deletes reserved claims whose holder can no longer read the list. What was bought stays,
-   * and so does a claim on something removed: that did not close because access was lost.
+   * Deletes reserved claims whose holder can no longer read the list. What was bought stays
+   * with the title of that moment, so nothing the owner writes later reaches them; when the
+   * list opens to them again, the claim follows it again. A claim on something removed is
+   * left alone: that did not close because access was lost.
    */
-  private async releaseLost(tx: Transaction, scope: SQL): Promise<void> {
+  private async settle(tx: Transaction, scope: SQL): Promise<void> {
     await this.takeTurn(tx);
-    await tx.execute(sql`
-      delete from ${claims} using ${items}, ${wishlists}, ${profiles}
-      where ${items.id} = ${claims.itemId} and ${wishlists.id} = ${items.wishlistId}
-        and ${profiles.id} = ${claims.userId} and ${claims.status} = 'reserved'
-        and ${items.removedAt} is null and ${wishlists.removedAt} is null
-        and ${scope} and not ${canReadList(profiles)}`);
+    const held = sql`${items.id} = ${claims.itemId} and ${wishlists.id} = ${items.wishlistId}
+      and ${profiles.id} = ${claims.userId}
+      and ${items.removedAt} is null and ${wishlists.removedAt} is null and ${scope}`;
+    const open = canReadList(profiles);
+    await tx.execute(sql`delete from ${claims} using ${items}, ${wishlists}, ${profiles}
+      where ${held} and ${claims.status} = 'reserved' and not ${open}`);
+    await tx.execute(sql`update ${claims}
+      set closed_title = case when ${open} then null else ${items.title} end
+      from ${items}, ${wishlists}, ${profiles}
+      where ${held} and (${claims.closedTitle} is null) <> ${open}`);
   }
 
   private async takeTurn(tx: Transaction): Promise<void> {
