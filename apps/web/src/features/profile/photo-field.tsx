@@ -8,7 +8,9 @@ import { typedAddress } from "../wishlists/item-values.js";
 /** Null for no photo, undefined for a text that cannot be the address of one. */
 export function photoAddress(text: string): string | null | undefined {
   const { success, data } = updateMeSchema.shape.avatarUrl.safeParse(typedAddress(text));
-  return success ? data : undefined;
+  if (!success) return undefined;
+  // put together again from a scheme of ours, so nothing typed can choose another one
+  return data ? `https://${data.replace(/^https:\/\//, "")}` : null;
 }
 
 /** A link to a photo, and the face that others will see. */

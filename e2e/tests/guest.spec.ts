@@ -90,6 +90,8 @@ test("a guest who waits for the code can go on after a reload, a new code or a t
   await button(guest, "Надіслати код").click();
   await expect(codeField(guest)).toBeVisible();
   await button(guest, "Інша пошта").click();
+  // the local auth server waits a second between two letters
+  await guest.waitForTimeout(1500);
 
   const email = newEmail();
   await guest.getByLabel("Пошта").fill(email);
@@ -100,7 +102,6 @@ test("a guest who waits for the code can go on after a reload, a new code or a t
   await expect(guest.getByText(`Надіслали 6 цифр на ${email}.`)).toBeVisible();
   expect((await new AxeBuilder({ page: guest }).analyze()).violations).toEqual([]);
 
-  // the local auth server waits a second between two letters
   await guest.waitForTimeout(1500);
   const asked = Date.now();
   await button(guest, "Надіслати новий код").click();

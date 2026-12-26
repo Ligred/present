@@ -97,7 +97,7 @@ test("a group that cannot be read says so and can be tried again", async ({ page
   await expect(page.getByRole("alert")).toHaveText("Щось пішло не так. Спробуй ще раз.");
   await expect(heading(page, "Нічого немає")).toHaveCount(0);
   await page.unroute(broken);
-  await button(page, "Спробувати ще").click();
+  await button(page, "Спробувати ще раз").click();
   await expect(heading(page, "⚽ Друзі")).toBeVisible();
   await page.goto("/groups/00000000-0000-4000-8000-000000000000");
   await expect(heading(page, "Нічого немає")).toBeVisible();
