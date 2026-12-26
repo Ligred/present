@@ -1,7 +1,7 @@
 import { noteMaxLength, titleMaxLength } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, primaryButton, TextArea } from "../auth/field.js";
+import { Field, primaryButton, someText, TextArea } from "../auth/field.js";
 
 export interface ListTexts {
   title: string;
@@ -33,6 +33,7 @@ export function ListTextsForm({
       <Field
         label={t("list.title")}
         placeholder={t("list.titleHint")}
+        pattern={someText}
         maxLength={titleMaxLength}
         value={texts.title}
         onChange={(event) => setTexts({ ...texts, title: event.target.value })}

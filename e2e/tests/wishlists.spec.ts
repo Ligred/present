@@ -60,7 +60,7 @@ async function befriend(page: Page, friend: Page, name: string) {
   await expect(heading(friend, "🏠 Сім’я")).toBeVisible();
 }
 
-/** A picture for the product check; CI keeps them with the run. */
+/** A picture of a screen; CI keeps them with the run. */
 const picture = (page: Page, name: string) =>
   page.screenshot({ path: `e2e/test-results/screens/${name}.png`, animations: "disabled" });
 
@@ -189,7 +189,7 @@ test("a share link is read signed out, survives sign-in and dies on reset", asyn
   await button(page, "Поділитися").click();
   await expect(dialog(page)).toContainText("навіть без входу");
   await button(page, "Зробити доступним").click();
-  const link = await page.getByLabel("Посилання").inputValue();
+  const link = await page.getByLabel("Посилання", { exact: true }).inputValue();
   expect(link).toMatch(/\/shared#[\w-]{43}$/);
   await expectNoViolations(page);
   await picture(page, "share-link");
@@ -207,7 +207,7 @@ test("a share link is read signed out, survives sign-in and dies on reset", asyn
 
   await button(page, "Скинути посилання").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Скинути посилання" }).click();
-  await expect(page.getByLabel("Посилання")).not.toHaveValue(link);
+  await expect(page.getByLabel("Посилання", { exact: true })).not.toHaveValue(link);
   await reader.reload();
   await expect(heading(reader, "Нічого немає")).toBeVisible();
   await reader.goto(link);

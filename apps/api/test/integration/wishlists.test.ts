@@ -127,6 +127,26 @@ describe("wishlists", () => {
     expect(body).toEqual([]);
   });
 
+  it("answers 400, not 500, when a named group is deleted at the same moment", async () => {
+    const { owner, groupId } = await family();
+    const audience = { visibility: "selected", people: [], groups: [groupId] };
+    const id = await list(owner, audience);
+    let changed: Promise<number> | undefined;
+    await api.sql.begin(async (tx) => {
+      await tx`select 1 from groups where id = ${groupId} for update`;
+      changed = status("PATCH", `wishlists/${id}`, owner, { audience });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await tx`delete from groups where id = ${groupId}`;
+    });
+
+    expect(await changed).toBe(400);
+    expect((await api.call("GET", `wishlists/${id}`, owner)).body.audience).toEqual({
+      visibility: "selected",
+      people: [],
+      groups: [],
+    });
+  });
+
   it("closes a narrowed list from the next request (US3.4)", async () => {
     const { owner, reader } = await family();
     const id = await list(owner);
@@ -319,6 +339,17 @@ describe("share links (FR-004, FR-006)", () => {
     expect((await open(old)).body.code).toBe("LINK_INVALID");
     expect((await open(old, stranger)).status).toBe(404);
     expect((await open(reset.body.token)).status).toBe(200);
+  });
+
+  it("is the same link however the list's id is spelled", async () => {
+    const { owner } = await family();
+    const id = await list(owner, byLink);
+    const { body } = await api.call(
+      "POST",
+      `wishlists/${id.toUpperCase()}/share-link/reset`,
+      owner,
+    );
+    expect(await token(owner, id)).toBe(body.token);
   });
 
   it("stops working when the list is no longer shared by link, also after it is again", async () => {

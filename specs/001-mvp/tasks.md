@@ -50,7 +50,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 - [ ] T006 [J] Sign-in with Google and with email and password (register, confirm by code, reset), CAPTCHA, JWT guard, profile on first request, `/api/me`, optional birthday (US1.5, FR-016). Depends T003, T004, T005
   - AC: US1 1, 2 and 4; expired, wrong-issuer and unsigned tokens get 401; a guest token without a group gets 403 everywhere except `/me`; registering one email twice with different passwords and then confirming leaves only the second password working (if Supabase does not do this, set the password again after the code and end other sessions); Google sign-in over an unconfirmed registration is safe; a password reset ends other sessions; a direct sign-up without CAPTCHA against the hosted preview project is refused; an unconfirmed email cannot sign in.
   - CHECK: `vp run api#test -- auth && vp run e2e -- sign-in && echo AUTH OK` EXPECT: `AUTH OK`
-  - 2026-12-22: email sign-in, the JWT guard, the profile and `/api/me` passed code review and both testers against local Supabase (PR #4). Still open, after T000 and T003: Google sign-in and Google over an unconfirmed registration; CAPTCHA refusal on the hosted preview project; hosted projects sign tokens with ES256 or RS256; hosted SMTP sends the codes. Tick T006 when these pass.
+  - 2026-12-22: email sign-in, the JWT guard, the profile and `/api/me` passed code review and both testers against local Supabase (PR #4). Still open, after T000 and T003: Google sign-in and Google over an unconfirmed registration; CAPTCHA refusal on the hosted preview project; hosted projects sign tokens with ES256 or RS256; hosted SMTP sends the codes; Google sign-in on `/invite` and `/shared` must not put the token from the fragment into `redirectTo` (FR-006), so keep it in `sessionStorage` meanwhile. Tick T006 when these pass.
 
 ## Phase 2: groups (PR 2)
 
@@ -83,7 +83,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 4: claims (PR 4). First usable release
 
-- [ ] T030 [J] Claims API with row lock (US4, FR-002, FR-005, FR-022, FR-023), route-enumerating surprise test (SC-002), race test (SC-004), claimer name rules, guest link access (FR-015), merge and deletion of claims, claims released when a claimer leaves or is removed from the group (FR-005) · CHECK: `vp run api#test:integration -- claims surprise && echo CLAIMS OK` EXPECT: `CLAIMS OK`
+- [ ] T030 [J] Claims API with row lock (US4, FR-002, FR-005, FR-022, FR-023), route-enumerating surprise test (SC-002), race test (SC-004), claimer name rules, guest link access (FR-015), merge and deletion of claims, claims released when a claimer leaves or is removed from the group (FR-005), also when an item moves to a list the claimer cannot read; "no longer on the list" looks at the list and the item · CHECK: `vp run api#test:integration -- claims surprise && echo CLAIMS OK` EXPECT: `CLAIMS OK`
 - [ ] T031 [M] Claim controls and "My gifts" · CHECK: `vp run e2e -- claims && echo E2E OK` EXPECT: `E2E OK`
 - [ ] T033 [J] Scheduled health check and encrypted database dump with a tested restore, before the first real users
   - AC: a dump from preview is restored into an empty database and the row counts match.

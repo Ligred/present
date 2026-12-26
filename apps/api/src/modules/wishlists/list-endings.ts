@@ -12,7 +12,7 @@ const audiences = [wishlistPeople, linkGrants] as const;
 export class ListEndings {
   /**
    * Removes a person's lists and forgets them as a reader (FR-012). Titles stay for whoever
-   * is getting an item; the free text does not.
+   * is getting an item; nothing else about them does.
    */
   async release(tx: Transaction, userId: string): Promise<void> {
     await this.lockLists(tx, userId);
@@ -20,7 +20,10 @@ export class ListEndings {
       .select({ id: wishlists.id })
       .from(wishlists)
       .where(eq(wishlists.ownerId, userId));
-    await tx.update(items).set({ note: null }).where(inArray(items.wishlistId, own));
+    await tx
+      .update(items)
+      .set({ url: null, imageUrl: null, priceMinor: null, currency: null, note: null })
+      .where(inArray(items.wishlistId, own));
     await tx
       .update(wishlists)
       .set({

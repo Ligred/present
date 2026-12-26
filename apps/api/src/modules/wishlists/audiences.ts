@@ -28,11 +28,13 @@ export class Audiences {
 
   /** Replaces the names; a list that is not "selected" keeps none from before. */
   async replace(tx: Transaction, listId: string, audience: Audience): Promise<void> {
+    // before the old names go, or a group being deleted meanwhile would wait for them in a circle
+    const named = audience.visibility === "selected" ? audience : { people: [], groups: [] };
+    if (!(await this.groups.hold(tx, named.groups, named.people))) throw badRequest();
     await tx.delete(wishlistPeople).where(eq(wishlistPeople.wishlistId, listId));
     await tx.delete(wishlistGroups).where(eq(wishlistGroups.wishlistId, listId));
-    if (audience.visibility !== "selected") return;
-    const people = audience.people.map((userId) => ({ wishlistId: listId, userId }));
-    const groups = audience.groups.map((groupId) => ({ wishlistId: listId, groupId }));
+    const people = named.people.map((userId) => ({ wishlistId: listId, userId }));
+    const groups = named.groups.map((groupId) => ({ wishlistId: listId, groupId }));
     if (people.length) await tx.insert(wishlistPeople).values(people);
     if (groups.length) await tx.insert(wishlistGroups).values(groups);
   }

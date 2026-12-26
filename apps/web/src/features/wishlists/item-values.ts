@@ -54,6 +54,12 @@ function address(text: string): string | null {
 const isWebAddress = (value: string | null) =>
   value === null || createItemSchema.shape.url.safeParse(value).success;
 
+/** A typed photo address once it can be loaded, for the preview. */
+export function photoAddress(text: string): string | null {
+  const url = address(text);
+  return isWebAddress(url) ? url : null;
+}
+
 /** The item to send, or the fields that cannot be sent as they are. */
 export function toItem(form: ItemForm): { item: CreateItem } | { faults: FaultyField[] } {
   const url = address(form.url);

@@ -7,9 +7,15 @@ import {
 } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, fieldClass, primaryButton, TextArea } from "../auth/field.js";
+import { Field, fieldClass, primaryButton, someText, TextArea } from "../auth/field.js";
 import { Choice } from "../ui/choice.js";
-import { toItem, wanted, type FaultyField, type ItemForm as Form } from "./item-values.js";
+import {
+  photoAddress,
+  toItem,
+  wanted,
+  type FaultyField,
+  type ItemForm as Form,
+} from "./item-values.js";
 import { Photo } from "./photo.js";
 
 const currencies = ["UAH", "USD", "EUR", "PLN"];
@@ -33,6 +39,8 @@ export function ItemForm({
   const { t } = useTranslation();
   const [form, setForm] = useState(initial);
   const [target, setTarget] = useState(listId);
+  // loaded when the field is left, not for every letter typed into it
+  const [preview, setPreview] = useState(() => photoAddress(initial.imageUrl));
   const [faults, setFaults] = useState<FaultyField[]>([]);
   const field = (name: keyof Form) => ({
     value: form[name],
@@ -52,11 +60,16 @@ export function ItemForm({
         if ("item" in result) onSubmit(result.item, target ?? lists[0]?.id);
       }}
     >
-      {form.imageUrl && <Photo url={form.imageUrl} className="h-40 rounded-photo" />}
+      {preview && <Photo url={preview} className="h-40 rounded-photo" />}
       {lists.length > 1 && (
         <ListSelect lists={lists} value={target ?? lists[0]?.id} onChange={setTarget} />
       )}
-      <Field label={t("item.title")} maxLength={titleMaxLength} {...field("title")} />
+      <Field
+        label={t("item.title")}
+        pattern={someText}
+        maxLength={titleMaxLength}
+        {...field("title")}
+      />
       <Field
         label={t("item.url")}
         inputMode="url"
@@ -71,6 +84,7 @@ export function ItemForm({
         placeholder={t("common.optional")}
         required={false}
         error={fault("imageUrl")}
+        onBlur={() => setPreview(photoAddress(form.imageUrl))}
         {...field("imageUrl")}
       />
       <div className="grid grid-cols-2 items-start gap-3">

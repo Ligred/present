@@ -1,4 +1,4 @@
-import type { Audience, NamedAudience } from "@present/contracts";
+import type { Audience, GroupSummary, NamedAudience, Person } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGroups, usePeople } from "../../api/groups.js";
@@ -36,20 +36,27 @@ export function AudienceForm({
 }) {
   const { t } = useTranslation();
   const me = useMe();
+  const groups = useGroups().data ?? [];
+  const people = usePeople().data ?? [];
   const [visibility, setVisibility] = useState<Visibility>(initial.visibility);
   const [names, setNames] = useState(() => namesOf(initial));
   // the API refuses a link to a guest, so it is not offered
   const offered: Visibility[] = me.data?.isGuest
     ? ["private", "selected", "connections"]
     : ["private", "selected", "connections", "link"];
-  const nobody = visibility === "selected" && !names.people.length && !names.groups.length;
+  // someone named before may have left since; only who is on the screen is sent
+  const shown: Names = {
+    people: people.map((person) => person.userId).filter((id) => names.people.includes(id)),
+    groups: groups.map((group) => group.id).filter((id) => names.groups.includes(id)),
+  };
+  const nobody = visibility === "selected" && !shown.people.length && !shown.groups.length;
 
   return (
     <form
       className="mb-2"
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit(visibility === "selected" ? { visibility, ...names } : { visibility });
+        onSubmit(visibility === "selected" ? { visibility, ...shown } : { visibility });
       }}
     >
       <Choice
@@ -63,7 +70,9 @@ export function AudienceForm({
         value={visibility}
         onChange={setVisibility}
       />
-      {visibility === "selected" && <NamePicker names={names} onChange={setNames} />}
+      {visibility === "selected" && (
+        <NamePicker groups={groups} people={people} names={shown} onChange={setNames} />
+      )}
       <button type="submit" className={primaryButton} disabled={busy || nobody}>
         {submit}
       </button>
@@ -71,20 +80,27 @@ export function AudienceForm({
   );
 }
 
-function NamePicker({ names, onChange }: { names: Names; onChange: (names: Names) => void }) {
+function NamePicker({
+  groups,
+  people,
+  names,
+  onChange,
+}: {
+  groups: GroupSummary[];
+  people: Person[];
+  names: Names;
+  onChange: (names: Names) => void;
+}) {
   const { t } = useTranslation();
-  const groups = useGroups();
-  const people = usePeople();
-  const empty = groups.data?.length === 0;
 
   return (
     <fieldset className="mb-6">
       <legend className="mb-1 font-extrabold">{t("audience.who")}</legend>
       <p className="mb-2 text-small text-muted">
-        {t(empty ? "audience.noGroups" : "audience.groupsCount")}
+        {t(groups.length === 0 ? "audience.noGroups" : "audience.groupsCount")}
       </p>
       <div className="rounded-card bg-soft px-4 empty:hidden">
-        {groups.data?.map((group) => (
+        {groups.map((group) => (
           <Tick
             key={group.id}
             label={`${group.emoji} ${group.name}`}
@@ -92,7 +108,7 @@ function NamePicker({ names, onChange }: { names: Names; onChange: (names: Names
             onChange={() => onChange({ ...names, groups: toggled(names.groups, group.id) })}
           />
         ))}
-        {people.data?.map((person) => (
+        {people.map((person) => (
           <Tick
             key={person.userId}
             label={person.displayName}

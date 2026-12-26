@@ -11,9 +11,8 @@ import { GroupForm } from "./group-form.js";
 /** Leaves the screen of a group that is no longer the caller's. */
 function useGoodbye(method: string, path: string) {
   const router = useRouter();
-  const action = useAction();
-  const run = () =>
-    action.mutate({ method, path }, { onSuccess: () => void router.navigate({ to: "/people" }) });
+  const action = useAction(() => void router.navigate({ to: "/people" }));
+  const run = () => action.mutate({ method, path });
   return { run, error: action.error };
 }
 

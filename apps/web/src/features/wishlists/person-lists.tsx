@@ -16,12 +16,13 @@ export function PersonLists() {
   const { userId } = route.useParams();
   const lists = useListsOf(userId);
   const people = usePeople();
-  const first = lists.data?.[0];
+  // a remembered list may have been closed since, so only a fresh answer leads anywhere
+  const first = lists.isFetchedAfterMount ? lists.data?.[0] : undefined;
   if (first) return <Navigate to="/lists/$listId" params={{ listId: first.id }} replace />;
 
   const error = lists.error ?? people.error;
   if (error) return <Failure error={error} />;
-  if (!lists.data || !people.data) return <Loading />;
+  if (!lists.isFetchedAfterMount || !people.data) return <Loading />;
   const person = people.data.find((each) => each.userId === userId);
   if (!person) return <NotFound />;
   return (

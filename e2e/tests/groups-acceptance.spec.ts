@@ -137,8 +137,9 @@ test("someone in two groups shows once on People, with both groups", async ({ pa
   await joinBy(friend, friends, "Друзі");
 
   await friend.goto("/people");
-  await expect(friend.getByRole("link", { name: /Сім’я/ })).toContainText("Учасників: 2");
-  await expect(friend.getByRole("link", { name: /Друзі/ })).toContainText("Учасників: 2");
+  // a person is a link to their lists since phase 3, and names the shared groups too
+  await expect(friend.getByRole("link", { name: /^🏠? ?Сім’я/ })).toContainText("Учасників: 2");
+  await expect(friend.getByRole("link", { name: /^🏠? ?Друзі/ })).toContainText("Учасників: 2");
   await expect(row(friend, "Оля")).toHaveCount(1);
   await expect(row(friend, "Оля")).toContainText("Сім’я · Друзі");
   await page.goto("/people");

@@ -30,7 +30,9 @@ export function Confirm({
       <AlertDialogTrigger className={dangerButton}>{trigger}</AlertDialogTrigger>
       <AlertDialogBackdrop className={backdrop} />
       <AlertDialogContent className={panel}>
-        <AlertDialogTitle className="mb-4 text-title font-extrabold">{question}</AlertDialogTitle>
+        <AlertDialogTitle className="mb-4 text-title font-extrabold break-words">
+          {question}
+        </AlertDialogTitle>
         <AlertDialogClose className={dangerButton} onClick={onConfirm}>
           {action}
         </AlertDialogClose>

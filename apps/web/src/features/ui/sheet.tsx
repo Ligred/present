@@ -45,7 +45,7 @@ export function Sheet({
       </DialogTrigger>
       <DialogBackdrop className={backdrop} />
       <DialogContent className={panel}>
-        <DialogTitle className="mb-4 text-heading font-extrabold tracking-tight">
+        <DialogTitle className="mb-4 text-heading font-extrabold tracking-tight break-words">
           {title}
         </DialogTitle>
         {children(() => change(false))}

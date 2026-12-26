@@ -2,6 +2,7 @@ import type { VisitorWishlist } from "@present/contracts";
 import { Navigate, useLocation } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { ApiError } from "../../api/client.js";
 import { useShared } from "../../api/wishlists.js";
 import { useSession } from "../../auth/use-session.js";
 import { AuthScreen } from "../auth/auth-screen.js";
@@ -24,13 +25,10 @@ export function SharedScreen() {
   const [signingIn, setSigningIn] = useState(() => loadPending().step !== "welcome");
 
   if (signingIn && session === false) return <AuthScreen onSignedIn={() => setSigningIn(false)} />;
-  if (!token || shared.error) return <DeadLink error={shared.error} />;
+  const dead = shared.error instanceof ApiError && shared.error.status === 404;
+  if (!token || dead) return <DeadLink />;
   if (!shared.data) {
-    return (
-      <Page>
-        <Loading />
-      </Page>
-    );
+    return <Page>{shared.error ? <Failure error={shared.error} /> : <Loading />}</Page>;
   }
   // whoever can come back without the link reads the list inside the app
   if (shared.data.role !== "visitor") {
@@ -84,13 +82,15 @@ function VisitorList({
   );
 }
 
-function DeadLink({ error }: { error: Error | null }) {
+function DeadLink() {
   const { t } = useTranslation();
 
   return (
     <Page>
       <h1 className="mb-4 text-heading font-extrabold tracking-tight">{t("shared.title")}</h1>
-      {error ? <Failure error={error} /> : <p className="font-bold">{t("shared.invalid")}</p>}
+      <p role="alert" className="font-bold">
+        {t("shared.invalid")}
+      </p>
       <p className="text-muted">{t("shared.askAgain")}</p>
     </Page>
   );

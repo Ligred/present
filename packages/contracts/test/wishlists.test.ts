@@ -43,6 +43,8 @@ describe("an item to save", () => {
     "shop.example.test/cup",
     "",
     `https://example.test/${"a".repeat(2048)}`,
+    // short as typed, too long once encoded
+    `https://example.test/${"я".repeat(400)}`,
   ])("refuses the address %s (FR-025)", (url) => {
     expect(item({ url }).success).toBe(false);
     expect(item({ imageUrl: url }).success).toBe(false);

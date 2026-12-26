@@ -47,6 +47,8 @@ export const useShareToken = (listId: string) =>
     queryKey: ["share-token", listId],
     queryFn: async () =>
       shareTokenSchema.parse(await api("GET", `wishlists/${listId}/share-link`)).token,
+    // a link can have ended since it was last read, so an old one is never shown
+    gcTime: 0,
   });
 
 const createList = async (values: CreateWishlist) =>

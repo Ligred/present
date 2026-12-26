@@ -3,6 +3,8 @@ import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from "re
 export const primaryButton =
   "min-h-12 w-full rounded-button bg-ink px-5 font-extrabold text-bg disabled:opacity-60";
 export const quietButton = "min-h-11 w-full rounded-button px-5 font-bold";
+/** A `pattern` that asks for more than spaces. */
+export const someText = String.raw`.*\S.*`;
 export const fieldClass = "min-h-12 w-full rounded-field border border-muted/60 bg-bg px-4";
 
 export function Field({

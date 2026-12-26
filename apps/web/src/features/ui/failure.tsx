@@ -9,7 +9,6 @@ const messages = {
   LIST_LIMIT: "errors.listLimit",
   ITEM_LIMIT: "errors.itemLimit",
   ITEMS_CHANGED: "errors.itemsChanged",
-  LINK_INVALID: "shared.invalid",
 } as const;
 
 const messageFor = (error: Error) =>

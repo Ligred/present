@@ -50,7 +50,7 @@ function Menu({ list, go }: { list: OwnWishlist; go: (step: StepName) => void })
   const { t } = useTranslation();
   const me = useMe();
   const router = useRouter();
-  const remove = useAction();
+  const remove = useAction(() => void router.navigate({ to: "/lists" }));
   const steps: [StepName, string][] = [
     ["texts", t("list.texts")],
     ["audience", t("audience.title")],
@@ -69,12 +69,7 @@ function Menu({ list, go }: { list: OwnWishlist; go: (step: StepName) => void })
         trigger={t("list.delete")}
         question={t("list.deleteQuestion", { name: list.title })}
         action={t("list.delete")}
-        onConfirm={() =>
-          remove.mutate(
-            { method: "DELETE", path: `wishlists/${list.id}` },
-            { onSuccess: () => void router.navigate({ to: "/lists" }) },
-          )
-        }
+        onConfirm={() => remove.mutate({ method: "DELETE", path: `wishlists/${list.id}` })}
       />
       <Failure error={remove.error} />
     </>

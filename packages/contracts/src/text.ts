@@ -48,7 +48,7 @@ export const noteSchema = (max: number) =>
 export const webUrlSchema = z
   .string()
   .trim()
-  .max(2048)
   .refine((value) => URL.canParse(value) && /^https?:$/.test(new URL(value).protocol))
   // the encoded form holds no spaces or control characters
-  .transform((value) => new URL(value).href);
+  .transform((value) => new URL(value).href)
+  .pipe(z.string().max(2048));

@@ -6,11 +6,15 @@ import { useShareToken } from "../../api/wishlists.js";
 import { Field, primaryButton } from "../auth/field.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
+import { Loading } from "../ui/loading.js";
+import { Step } from "./step.js";
 
 /** The link of a list; one that has none asks before it is opened to anyone with a link. */
 export function ShareList({ list }: { list: OwnWishlist }) {
   return list.audience.visibility === "link" ? (
-    <ShareLink listId={list.id} />
+    <Step>
+      <ShareLink listId={list.id} />
+    </Step>
   ) : (
     <MakePublic listId={list.id} />
   );
@@ -52,7 +56,8 @@ function ShareLink({ listId }: { listId: string }) {
   const reset = useAction();
   // the link that was copied: after a reset the new one has not been
   const [copied, setCopied] = useState<string>();
-  if (!token.data) return <Failure error={token.error} />;
+  if (token.error) return <Failure error={token.error} />;
+  if (!token.data) return <Loading />;
   const url = linkFor(token.data);
 
   return (
@@ -62,6 +67,8 @@ function ShareLink({ listId }: { listId: string }) {
       <button
         type="button"
         className={primaryButton}
+        // the old link is dead before the new one is read
+        disabled={reset.isPending}
         onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(url))}
       >
         {t("share.copy")}

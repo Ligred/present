@@ -33,7 +33,7 @@ Updated once per phase, in the pull request that closes it.
 | `apps/*/test`, `apps/api/test/integration` | unit tests; tests on Postgres through `startApi` |
 | `e2e/tests` | one journey per story; pictures for the product check in `test-results/screens` |
 
-`*.acceptance` and `*.adversarial` tests belong to the tester. A lock order holds everywhere: person, then group or list, then item.
+`*.acceptance` and `*.adversarial` tests belong to the tester. Locks are taken in one order: person, then list, then group or item.
 
 ## Commands
 

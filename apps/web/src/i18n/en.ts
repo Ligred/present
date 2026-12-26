@@ -132,7 +132,7 @@ export const en: Translation = {
     currency: "Currency",
     quantity: "Quantity",
     note: "Note",
-    noteHint: "Size, model",
+    noteHint: "Color, size",
     priority: "How much you want it",
     wants: { high: "A lot", normal: "Want it", low: "Some day" },
     wanted: { high: "Wanted a lot", normal: "Wanted", low: "Some day" },
