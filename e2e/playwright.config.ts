@@ -33,6 +33,8 @@ export default defineConfig({
         SUPABASE_URL: supabase.url,
         SUPABASE_SECRET_KEY: supabase.secretKey,
         DATABASE_URL: supabase.databaseUrl,
+        // seals share links on the throwaway local database
+        APP_ENCRYPTION_KEY: Buffer.alloc(32, "local").toString("base64"),
       },
       reuseExistingServer: false,
     },

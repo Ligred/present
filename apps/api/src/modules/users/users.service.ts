@@ -20,6 +20,11 @@ function toMe(row: typeof profiles.$inferSelect): Me {
   };
 }
 
+interface PersonCard {
+  displayName: string;
+  avatarUrl: string | null;
+}
+
 const hour = 60 * 60 * 1000;
 
 /** A live profile that needs no write: seen within the hour and with nothing to change. */
@@ -68,6 +73,15 @@ export class UsersService {
       })
       .returning();
     return row ? toMe(row) : null;
+  }
+
+  /** The name and picture shown beside something that is theirs. */
+  async card(id: string): Promise<PersonCard> {
+    const [row] = await this.database.db
+      .select({ displayName: profiles.displayName, avatarUrl: profiles.avatarUrl })
+      .from(profiles)
+      .where(eq(profiles.id, id));
+    return { displayName: row?.displayName ?? "", avatarUrl: row?.avatarUrl ?? null };
   }
 
   /** Sets a name inside someone else's transaction, so both happen or neither. */

@@ -32,3 +32,23 @@ export const nameSchema = (max: number) =>
     .regex(/^\P{Cc}*$/u)
     // characters, not UTF-16 units: an emoji counts once
     .refine((value) => [...value].length <= max);
+
+/** Free text of several lines: no control characters but new lines; empty means none. */
+export const noteSchema = (max: number) =>
+  z
+    .string()
+    .overwrite((value) => stripFormat(value.replace(/\r\n?/g, "\n")))
+    .trim()
+    .regex(/^[\P{Cc}\n\t]*$/u)
+    .refine((value) => [...value].length <= max)
+    .nullable()
+    .transform((value) => (value && isVisible(value) ? value : null));
+
+/** An address a browser may open: `http` or `https` only (FR-025). */
+export const webUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((value) => URL.canParse(value) && /^https?:$/.test(new URL(value).protocol))
+  // the encoded form holds no spaces or control characters
+  .transform((value) => new URL(value).href);

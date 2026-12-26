@@ -1,0 +1,166 @@
+import { z } from "zod";
+import { nameSchema, noteSchema, webUrlSchema } from "./text.js";
+
+export const titleMaxLength = 120;
+export const noteMaxLength = 1000;
+export const maxQuantity = 999;
+// what a Postgres integer holds
+export const maxPriceMinor = 2_147_483_647;
+
+const currencies = new Set(Intl.supportedValuesOf("currency"));
+
+/** Minor units with an ISO 4217 code (FR-020). */
+const priceSchema = z.strictObject({
+  minor: z.int().min(0).max(maxPriceMinor),
+  currency: z.string().refine((code) => currencies.has(code)),
+});
+
+const ids = (max: number) =>
+  z
+    .array(z.uuid())
+    .max(max)
+    .transform((values) => [...new Set(values)]);
+
+/** Who can read a list (US3). Only "selected" names people and groups. */
+const audienceSchema = z.discriminatedUnion("visibility", [
+  z.strictObject({ visibility: z.literal("private") }),
+  z
+    .strictObject({ visibility: z.literal("selected"), people: ids(1000), groups: ids(100) })
+    .refine(({ people, groups }) => people.length + groups.length > 0),
+  z.strictObject({ visibility: z.literal("connections") }),
+  z.strictObject({ visibility: z.literal("link") }),
+]);
+
+const listInput = {
+  title: nameSchema(titleMaxLength),
+  description: noteSchema(noteMaxLength),
+  audience: audienceSchema,
+};
+
+export const createWishlistSchema = z.strictObject({
+  ...listInput,
+  description: listInput.description.optional(),
+});
+
+const notEmpty = (value: object) => Object.keys(value).length > 0;
+
+export const updateWishlistSchema = z.strictObject(listInput).partial().refine(notEmpty);
+
+const itemInput = z.strictObject({
+  title: nameSchema(titleMaxLength),
+  url: webUrlSchema.nullable(),
+  imageUrl: webUrlSchema.nullable(),
+  price: priceSchema.nullable(),
+  note: noteSchema(noteMaxLength),
+  // 1 is wanted most
+  priority: z.int().min(1).max(3).nullable(),
+  quantity: z.int().min(1).max(maxQuantity),
+});
+
+export const createItemSchema = itemInput.partial().required({ title: true });
+
+/** `wishlistId` moves the item to another list of the same owner. */
+export const updateItemSchema = itemInput
+  .extend({ wishlistId: z.uuid() })
+  .partial()
+  .refine(notEmpty);
+
+/** Every item of the list, in the wanted order. */
+export const itemOrderSchema = z.strictObject({ itemIds: z.array(z.uuid()).max(200) });
+
+export const shareTokenSchema = z.strictObject({ token: z.string().min(1).max(200) });
+
+const cardFields = { displayName: z.string(), avatarUrl: z.url().nullable() };
+const personCardSchema = z.strictObject({ userId: z.uuid(), ...cardFields });
+const groupCardSchema = z.strictObject({ id: z.uuid(), name: z.string(), emoji: z.string() });
+
+/** The audience as its owner sees it: only who it reaches today. */
+const namedAudienceSchema = z.discriminatedUnion("visibility", [
+  z.strictObject({ visibility: z.literal("private") }),
+  z.strictObject({
+    visibility: z.literal("selected"),
+    people: z.array(personCardSchema),
+    groups: z.array(groupCardSchema),
+  }),
+  z.strictObject({ visibility: z.literal("connections") }),
+  z.strictObject({ visibility: z.literal("link") }),
+]);
+
+export const itemSchema = z.strictObject({
+  id: z.uuid(),
+  title: z.string(),
+  url: z.url().nullable(),
+  imageUrl: z.url().nullable(),
+  price: priceSchema.nullable(),
+  note: z.string().nullable(),
+  priority: z.int().nullable(),
+  quantity: z.int(),
+});
+
+const listFields = {
+  title: z.string(),
+  description: z.string().nullable(),
+  items: z.array(itemSchema),
+};
+
+/** What an owner gets. It has no place for claims or pledges, so none can leak (FR-002). */
+const ownWishlistSchema = z.strictObject({
+  role: z.literal("owner"),
+  id: z.uuid(),
+  ...listFields,
+  audience: namedAudienceSchema,
+});
+
+const readerWishlistSchema = z.strictObject({
+  role: z.literal("reader"),
+  id: z.uuid(),
+  ...listFields,
+  owner: personCardSchema,
+});
+
+/** A signed-out reader of a link, who never gets gifting state (FR-004). */
+const visitorWishlistSchema = z.strictObject({
+  role: z.literal("visitor"),
+  ...listFields,
+  owner: z.strictObject(cardFields),
+});
+
+export const wishlistSchema = z.discriminatedUnion("role", [
+  ownWishlistSchema,
+  readerWishlistSchema,
+]);
+
+export const sharedWishlistSchema = z.discriminatedUnion("role", [
+  ownWishlistSchema,
+  readerWishlistSchema,
+  visitorWishlistSchema,
+]);
+
+/** A list in someone's overview; `covers` are the first pictures in it. */
+export const wishlistSummarySchema = z.strictObject({
+  id: z.uuid(),
+  title: z.string(),
+  itemCount: z.int(),
+  covers: z.array(z.url()),
+});
+
+export const ownWishlistSummarySchema = wishlistSummarySchema.extend({
+  audience: namedAudienceSchema,
+});
+
+export type Price = z.infer<typeof priceSchema>;
+export type Audience = z.infer<typeof audienceSchema>;
+export type NamedAudience = z.infer<typeof namedAudienceSchema>;
+export type CreateWishlist = z.infer<typeof createWishlistSchema>;
+export type UpdateWishlist = z.infer<typeof updateWishlistSchema>;
+export type CreateItem = z.infer<typeof createItemSchema>;
+export type UpdateItem = z.infer<typeof updateItemSchema>;
+export type Item = z.infer<typeof itemSchema>;
+export type OwnWishlist = z.infer<typeof ownWishlistSchema>;
+export type ReaderWishlist = z.infer<typeof readerWishlistSchema>;
+export type VisitorWishlist = z.infer<typeof visitorWishlistSchema>;
+export type Wishlist = z.infer<typeof wishlistSchema>;
+export type SharedWishlist = z.infer<typeof sharedWishlistSchema>;
+export type WishlistSummary = z.infer<typeof wishlistSummarySchema>;
+export type OwnWishlistSummary = z.infer<typeof ownWishlistSummarySchema>;
+export type ShareToken = z.infer<typeof shareTokenSchema>;

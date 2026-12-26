@@ -6,6 +6,7 @@ import { canMergeGuest } from "../access/group-rules.js";
 import { TokenVerifier } from "../auth/token-verifier.js";
 import { GroupsService } from "../groups/groups.service.js";
 import { UsersService } from "../users/users.service.js";
+import { ListEndings } from "../wishlists/list-endings.js";
 import { AuthAdmin } from "./auth-admin.js";
 
 /** Ending an account: by its owner, by merging a guest away, or by cleanup. */
@@ -17,6 +18,7 @@ export class AccountService {
     private readonly database: Database,
     private readonly users: UsersService,
     private readonly groups: GroupsService,
+    private readonly lists: ListEndings,
     private readonly verifier: TokenVerifier,
     private readonly auth: AuthAdmin,
   ) {}
@@ -33,6 +35,7 @@ export class AccountService {
     const erased = await this.database.db.transaction(async (tx) => {
       await this.groups.lockPerson(tx, userId);
       if (!(await stillDue(tx))) return false;
+      await this.lists.release(tx, userId);
       await this.groups.release(tx, userId);
       await this.users.tombstone(tx, userId);
       return true;
@@ -41,7 +44,7 @@ export class AccountService {
     return erased;
   }
 
-  /** Moves a guest's memberships to an account and deletes the guest, in one step (US8.6). */
+  /** Moves a guest's memberships and lists to an account and deletes the guest, in one step (US8.6). */
   async mergeGuest(me: Me, guestToken: string): Promise<void> {
     const guest = await this.verifier.verify(guestToken);
     if (!guest?.isGuest) throw badRequest();
@@ -50,6 +53,7 @@ export class AccountService {
     await this.database.db.transaction(async (tx) => {
       await this.requireLiveGuest(tx, guest.id);
       await this.groups.hand(tx, guest.id, me.id);
+      await this.lists.hand(tx, guest.id, me.id);
       await this.users.tombstone(tx, guest.id);
     });
     await this.forget(guest.id);

@@ -38,11 +38,15 @@ const inListedGroup = (userId: string): SQL =>
     where listed.wishlist_id = ${wishlists.id} and mine.user_id = ${userId}
       and theirs.user_id = ${wishlists.ownerId})`;
 
-/** Opened the link while signed in. A guest also has to share a group with the owner (FR-015). */
-const holdsLink = ({ id, isGuest }: Viewer): SQL =>
+/** A guest gets access through a link only while they share a group with the owner (FR-015). */
+export const mayHoldLink = ({ id, isGuest }: Viewer): SQL =>
+  isGuest ? connectedTo(id, wishlists.ownerId) : sql`true`;
+
+/** Opened the link while signed in. */
+const holdsLink = (viewer: Viewer): SQL =>
   sql`exists (select 1 from link_grants as opened
-    where opened.wishlist_id = ${wishlists.id} and opened.user_id = ${id})
-    and ${isGuest ? connectedTo(id, wishlists.ownerId) : sql`true`}`;
+    where opened.wishlist_id = ${wishlists.id} and opened.user_id = ${viewer.id})
+    and ${mayHoldLink(viewer)}`;
 
 /**
  * Who can read a wishlist and its items (US3, FR-001). The rows of an audience count only
