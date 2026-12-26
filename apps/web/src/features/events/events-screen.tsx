@@ -7,6 +7,7 @@ import { Screen } from "../shell/screen.js";
 import { linkButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
+import { Section } from "../ui/section.js";
 import { Segments } from "../ui/segments.js";
 import { EmptyList } from "../wishlists/empty-list.js";
 import { isBehind } from "./day.js";
@@ -76,29 +77,21 @@ function EventRows({ events }: { events: EventSummary[] }) {
   );
 }
 
+/** What is ahead of the person, the nearest first. */
+export const nextEvents = (events: EventSummary[]) => inView(events, false);
+
 /** The nearest events on the home screen; it is the only way to the others. */
-export function NextEvents() {
+export function NextEvents({ events }: { events: EventSummary[] }) {
   const { t } = useTranslation();
-  const events = useEvents();
-  const next = inView(events.data ?? [], false);
 
   return (
-    <section aria-labelledby="next-events" className="mb-6">
-      <div className="mb-1 flex items-center justify-between gap-3">
-        <h2 id="next-events" className="text-title font-extrabold">
-          {t("event.title")}
-        </h2>
-        <Link
-          to="/events"
-          aria-label={t("event.all")}
-          className="flex min-h-11 min-w-11 items-center justify-center font-bold underline underline-offset-4"
-        >
-          {t("event.allShort")}
-        </Link>
-      </div>
-      <Failure error={events.error} onRetry={() => void events.refetch()} />
-      {events.data && next.length === 0 && <p className="text-muted">{t("event.noneAhead")}</p>}
-      <EventRows events={next.slice(0, shownOnHome)} />
-    </section>
+    <Section
+      id="next-events"
+      title={t("event.title")}
+      all={{ to: "/events", label: t("event.all") }}
+    >
+      {events.length === 0 && <p className="text-muted">{t("event.noneAhead")}</p>}
+      <EventRows events={events.slice(0, shownOnHome)} />
+    </Section>
   );
 }

@@ -1,13 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
 import { localSupabase } from "./local-supabase.js";
+import { homeTitle } from "./home-title.js";
 
 // T006 acceptance: US1 scenarios 2 and 4, a repeated registration confirmed after a reload,
 // and an unconfirmed email refused by the auth server itself.
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
-const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+const heading = (page: Page, name: string | RegExp) =>
+  page.getByRole("heading", { level: 1, name });
 
 async function signOut(page: Page) {
   await page.goto("/profile");
@@ -20,7 +22,7 @@ async function expectOnlyPassword(page: Page, email: string, wrong: string, righ
   await expect(page.getByRole("alert")).toHaveText("Пошта або пароль не підходять.");
   await page.getByLabel("Пароль").fill(right);
   await page.getByRole("button", { name: "Увійти", exact: true }).click();
-  await expect(heading(page, "Головна")).toBeVisible();
+  await expect(heading(page, homeTitle.uk)).toBeVisible();
 }
 
 // the token Cloudflare's always-pass test keys produce and accept
@@ -47,12 +49,12 @@ test.describe("US1.2: register, confirm by code, sign in, reset", () => {
     const code = await emailCode(email);
     expect(code).toMatch(/^\d{6}$/);
     await confirm(page, code);
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
 
     await signOut(page);
     await signIn(page, email, "first-password-1");
 
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
   });
 
   test("a forgotten password is reset by code and only the new one works", async ({ page }) => {
@@ -60,7 +62,7 @@ test.describe("US1.2: register, confirm by code, sign in, reset", () => {
     await page.goto("/");
     await register(page, email, "first-password-1");
     await confirm(page, await emailCode(email));
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
     await signOut(page);
 
     await page.getByRole("button", { name: "Увійти поштою" }).click();
@@ -73,7 +75,7 @@ test.describe("US1.2: register, confirm by code, sign in, reset", () => {
     await page.getByLabel("Код").fill(await emailCode(email, sentBefore));
     await page.getByLabel("Новий пароль").fill("third-password-3");
     await page.getByRole("button", { name: "Зберегти пароль" }).click();
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
 
     await signOut(page);
     await expectOnlyPassword(page, email, "first-password-1", "third-password-3");
@@ -122,7 +124,7 @@ test("registering twice and confirming after a reload leaves only the second pas
   // the password is not kept across a reload, so the code step asks for it again
   await page.getByLabel("Пароль").fill("second-password-2");
   await confirm(page, await emailCode(email, sentBefore));
-  await expect(heading(page, "Головна")).toBeVisible();
+  await expect(heading(page, homeTitle.uk)).toBeVisible();
 
   await signOut(page);
   await expectOnlyPassword(page, email, "first-password-1", "second-password-2");

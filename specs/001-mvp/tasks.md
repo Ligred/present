@@ -109,8 +109,12 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
   - Decided (all in US4.1, US6 and the edge cases): a draw that would tell the organizer a pair for certain is refused; among three people, or when somebody has only two people left to give to, pairs can be guessed, which is allowed after a warning; a change of who takes part, or any change of exclusions, asks for a redraw and never tells whether the pairs respect it; the person an event is for sees who comes, but neither budget nor pools; kind, group and person of an event are fixed.
   - Left for later: a pool of an event starts from what is typed there, not from a wish on a list (the API can do both); the link to a photo in the profile and the home screen of the design (birthdays, "I am giving", groups, close people) are in no task yet; toasts, confetti and other motion, and faces of people in lists, are still not in the app.
 
-## Phase 7: link preview and release (PR 7)
+## Phase 7: home screen, link preview and release (PR 7)
 
+- [ ] T064 [M] Home screen of the design (US2.4, spec "Home", FR-016, SC-005); it was in the design and in no task until 2026-12-26
+  - AC: an e2e journey sees the nearest birthday with its count of free wishes and opens that list; marks a gift bought from Home; opens a pool, an event, a group and a person; each person is shown once. Someone in no group sees how to start, a guest no way to create a group.
+  - AC: only existing reads are used, each already behind `access`, so Home can tell nobody more than the other screens: whoever is given to sees nothing of it on their own Home, a pool's recipient sees no pool, the pairs of a draw are not mentioned, and a birthday shows only to connections.
+  - CHECK: `vp run web#test -- closest && vp run e2e -- home && echo HOME OK` EXPECT: `HOME OK`
 - [ ] T060 [J] Link preview API (FR-030), tests for every blocked address class, redirect and DNS rebinding, a guest gets 403 (moved from T014) · CHECK: `vp run api#test -- link-preview && echo PREVIEW OK` EXPECT: `PREVIEW OK`
 - [ ] T061 [M] Paste-a-link in the item form (US7) · CHECK: `vp run e2e -- link-preview && echo E2E OK` EXPECT: `E2E OK`
 - [ ] T062 [M] "Waking up" state when the database is paused, sign-in included · CHECK: `vp run e2e -- paused && echo E2E OK` EXPECT: `E2E OK`

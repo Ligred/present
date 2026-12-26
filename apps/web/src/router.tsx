@@ -2,28 +2,24 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  Link,
   Outlet,
   redirect,
   useRouter,
 } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
 import { returnPath } from "./auth/return-path.js";
 import { hasSession } from "./auth/supabase.js";
-import { GuestNotice } from "./features/account/guest-notice.js";
 import { AuthScreen } from "./features/auth/auth-screen.js";
 import { EventScreen } from "./features/events/event-screen.js";
-import { EventsScreen, NextEvents } from "./features/events/events-screen.js";
+import { EventsScreen } from "./features/events/events-screen.js";
 import { NewEvent } from "./features/events/new-event.js";
 import { GiftsScreen } from "./features/gifting/gifts-screen.js";
 import { GroupScreen } from "./features/groups/group-screen.js";
 import { PeopleScreen } from "./features/groups/people-screen.js";
+import { HomeScreen } from "./features/home/home-screen.js";
 import { InviteScreen } from "./features/invite/invite-screen.js";
 import { PoolScreen } from "./features/pools/pool-screen.js";
 import { ProfileScreen } from "./features/profile/profile-screen.js";
-import { Icon } from "./features/shell/icons.js";
 import { NotFound } from "./features/shell/not-found.js";
-import { Screen } from "./features/shell/screen.js";
 import { Shell } from "./features/shell/shell.js";
 import { CreateScreen } from "./features/wishlists/create-screen.js";
 import { ListScreen } from "./features/wishlists/list-screen.js";
@@ -62,28 +58,6 @@ const appRoute = createRoute({
   component: Shell,
 });
 
-function Home() {
-  const { t } = useTranslation();
-  return (
-    <Screen
-      title={t("home.title")}
-      action={
-        <Link
-          to="/profile"
-          aria-label={t("nav.profile")}
-          className="flex size-11 items-center justify-center rounded-pill bg-soft"
-        >
-          <Icon name="profile" />
-        </Link>
-      }
-    >
-      <GuestNotice />
-      <NextEvents />
-      <p className="text-muted">{t("home.empty")}</p>
-    </Screen>
-  );
-}
-
 const page = <Path extends string>(path: Path, component: () => React.ReactNode) =>
   createRoute({ getParentRoute: () => appRoute, path, component });
 
@@ -104,7 +78,7 @@ const eventsRoute = createRoute({
 });
 
 const appRoutes = appRoute.addChildren([
-  page("/", Home),
+  page("/", HomeScreen),
   page("/lists", ListsScreen),
   page("/lists/$listId", ListScreen),
   page("/new", CreateScreen),

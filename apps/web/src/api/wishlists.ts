@@ -26,10 +26,12 @@ export const useListsOf = (userId: string) =>
       wishlistSummarySchema.array().parse(await api("GET", `people/${userId}/wishlists`)),
   });
 
-export const useList = (id: string) =>
+/** Nothing is asked while it is not known which list. */
+export const useList = (id: string | undefined) =>
   useQuery({
     queryKey: ["wishlist", id],
     queryFn: async () => wishlistSchema.parse(await api("GET", `wishlists/${id}`)),
+    enabled: id !== undefined,
     retry: false,
   });
 

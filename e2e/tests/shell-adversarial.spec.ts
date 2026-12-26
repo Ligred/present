@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { homeTitle } from "./home-title.js";
 
 const tabs = [
-  { link: "Головна", path: "/", title: "Головна" },
+  { link: "Головна", path: "/", title: homeTitle.uk },
   { link: "Списки", path: "/lists", title: "Списки" },
   { link: "Додати", path: "/new", title: "Додати" },
   { link: "Дарую", path: "/gifting", title: "Я дарую" },
@@ -12,7 +13,8 @@ const screens = ["/", "/lists", "/new", "/gifting", "/people", "/profile", "/not
 const keyLike = /\b(?:nav|home|lists|add|gifting|people|profile|offline|notFound)\.[A-Za-z]+\b/;
 
 const nav = (page: Page) => page.getByRole("navigation");
-const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+const heading = (page: Page, name: string | RegExp) =>
+  page.getByRole("heading", { level: 1, name });
 const isApi = (url: URL) => url.pathname === "/api" || url.pathname.startsWith("/api/");
 
 function storeBeforeLoad(page: Page, values: Record<string, string>) {
@@ -74,7 +76,7 @@ test.describe("corrupted stored theme, dark system", () => {
     await storeBeforeLoad(page, { "present.theme": "midnight" });
     await page.goto("/");
 
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(14, 14, 16)");
   });
 });
@@ -87,7 +89,7 @@ test.describe("corrupted stored language, English browser", () => {
       await storeBeforeLoad(page, { "present.lang": stored });
       await page.goto("/");
 
-      await expect(heading(page, "Home")).toBeVisible();
+      await expect(heading(page, homeTitle.en)).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await expect(nav(page)).toHaveAttribute("aria-label", "Main menu");
     });
@@ -102,7 +104,7 @@ test.describe("corrupted stored language, Ukrainian browser", () => {
       await storeBeforeLoad(page, { "present.lang": stored });
       await page.goto("/");
 
-      await expect(heading(page, "Головна")).toBeVisible();
+      await expect(heading(page, homeTitle.uk)).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", "uk");
     });
   }
@@ -176,7 +178,7 @@ test.describe("connection lost in English", () => {
     await context.setOffline(true);
     await expect(heading(page, "No connection")).toBeVisible();
     await context.setOffline(false);
-    await expect(heading(page, "Home")).toBeVisible();
+    await expect(heading(page, homeTitle.en)).toBeVisible();
   });
 });
 
@@ -318,7 +320,7 @@ test.describe("deep links", () => {
 
       await expect(heading(page, "Нічого немає")).toBeVisible();
       await page.getByRole("link", { name: "На головну" }).click();
-      await expect(heading(page, "Головна")).toBeVisible();
+      await expect(heading(page, homeTitle.uk)).toBeVisible();
       expect(dialogs).toEqual([]);
     });
   }
@@ -344,7 +346,7 @@ test.describe("keyboard only", () => {
     page,
   }) => {
     await page.goto("/");
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
     const first = nav(page).getByRole("link", { name: "Головна" });
 
     for (let presses = 0; presses < 10; presses++) {

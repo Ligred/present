@@ -99,6 +99,15 @@ A listed person must still be a connection, and a listed group counts only while
 
 Questions to a list owner without revealing the asker, web push and email notifications, managed profiles for children and pets, uploading photos, sign-in without a password by email code, inviting by email from inside the app, native mobile apps, browser extension, any payment or affiliate feature.
 
+### Home
+
+Home answers "what comes next, and what do I still have to do". It shows, to someone who is in it anyway, and each person once:
+
+1. The nearest birthday among the reader's connections when it is at most 60 days away: whose, when, how many wishes their first readable list has and how many are still free, with up to three pictures. It leads to that list.
+2. "You are giving": up to six of the reader's own claims and open pools, not bought ones first. Bought gifts that left their list are in the past and not here.
+3. The three nearest events; up to six groups; four more people, the nearest birthday first.
+4. For someone in no group: how to start (a group, a first wish). A guest sees the same Home without anything to create groups with, and the reminder of US8.7.
+
 ## Requirements
 
 ### Access and surprise (the rules that must never break)

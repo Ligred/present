@@ -50,7 +50,7 @@ export function GiftsScreen() {
 }
 
 /** Bought, and its owner took it off the list: most likely they have it already. */
-const isGiven = ({ state, claim }: Gift) => state === "removed" && claim.status === "bought";
+export const isGiven = ({ state, claim }: Gift) => state === "removed" && claim.status === "bought";
 
 function MyGifts() {
   const { t } = useTranslation();
@@ -127,7 +127,8 @@ function PastGifts() {
   );
 }
 
-const nameOf = (gift: Gift) => (gift.state === "closed" ? undefined : gift.owner?.displayName);
+export const nameOf = (gift: Gift) =>
+  gift.state === "closed" ? undefined : gift.owner?.displayName;
 
 function GiftRow({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => void }) {
   const { t } = useTranslation();
@@ -185,7 +186,7 @@ function GiftWords({ gift }: { gift: Gift }) {
   );
 }
 
-function GiftDetails({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => void }) {
+export function GiftDetails({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => void }) {
   const { t } = useTranslation();
   const { change, ...actions } = useClaim(gift.itemId, gift.claim, onGone);
 
