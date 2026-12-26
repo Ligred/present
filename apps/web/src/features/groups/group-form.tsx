@@ -35,12 +35,13 @@ function IconChoice({
         {shown.map(({ emoji, name }) => (
           <label
             key={emoji}
-            className="flex size-12 cursor-pointer items-center justify-center rounded-button bg-soft text-heading has-checked:ring-3 has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-4"
+            className="relative flex size-12 items-center justify-center rounded-button bg-soft text-heading has-checked:ring-3 has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-4"
           >
             <input
               type="radio"
               name="icon"
-              className="sr-only"
+              // over the icon and unseen, so a press anywhere on it is a press on the choice
+              className="absolute inset-0 cursor-pointer opacity-0"
               aria-label={t(name)}
               checked={emoji === value}
               onChange={() => onChange(emoji)}
