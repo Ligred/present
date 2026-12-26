@@ -1,7 +1,8 @@
 import { expect, test, type Page, type Response } from "@playwright/test";
+import { homeTitle } from "./home-title.js";
 
 const screens = [
-  { path: "/", uk: "Головна", en: "Home", tab: "Home" },
+  { path: "/", uk: homeTitle.uk, en: homeTitle.en, tab: "Home" },
   { path: "/lists", uk: "Списки", en: "Lists", tab: "Lists" },
   { path: "/new", uk: "Додати", en: "Add", tab: "Add" },
   { path: "/gifting", uk: "Я дарую", en: "I am giving", tab: "Giving" },
@@ -17,7 +18,8 @@ type Manifest = {
 };
 
 const nav = (page: Page) => page.getByRole("navigation");
-const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+const heading = (page: Page, name: string | RegExp) =>
+  page.getByRole("heading", { level: 1, name });
 const html = (page: Page) => page.locator("html");
 const themeColor = (page: Page) => page.locator('meta[name="theme-color"]');
 
@@ -285,7 +287,7 @@ test.describe("navigation in English", () => {
 
     await page.getByRole("link", { name: "Go home" }).click();
     await expect(page).toHaveURL("/");
-    await expect(heading(page, "Home")).toBeVisible();
+    await expect(heading(page, homeTitle.en)).toBeVisible();
   });
 });
 
@@ -307,6 +309,6 @@ test.describe("routes by address", () => {
     await expect(heading(page, "Профіль")).toBeVisible();
 
     await page.goBack();
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
   });
 });

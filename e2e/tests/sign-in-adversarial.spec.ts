@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
+import { homeTitle } from "./home-title.js";
 
 test.use({ locale: "uk-UA" });
 
-const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+const heading = (page: Page, name: string | RegExp) =>
+  page.getByRole("heading", { level: 1, name });
 const wrongCode = "Код не підійшов або застарів.";
 
 const hostileReturns = [
@@ -54,7 +56,7 @@ test.describe("signed out", () => {
 
     await signIn(page, seeded.email, seeded.password);
 
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
     expect(new URL(page.url()).origin).toBe(new URL(baseURL ?? "").origin);
     expect(dialogs).toEqual([]);
   });
@@ -74,7 +76,7 @@ test.describe("signed out", () => {
     await expect(page.getByRole("alert")).toHaveText(wrongCode);
     await expect(heading(page, "Код із листа")).toBeVisible();
     await confirm(page, await emailCode(second));
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
   });
 
   test("a code replaced by a newer one is refused", async ({ page }) => {
@@ -95,7 +97,7 @@ test.describe("signed out", () => {
 
     await expect(page.getByRole("alert")).toHaveText(wrongCode);
     await confirm(page, newCode);
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
   });
 
   test("a wrong code several times in a row is refused each time", async ({ page }) => {
@@ -110,6 +112,6 @@ test.describe("signed out", () => {
       await expect(heading(page, "Код із листа")).toBeVisible();
     }
     await confirm(page, code);
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
   });
 });

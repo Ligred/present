@@ -1,6 +1,7 @@
-import { Catch, NotFoundException, type ArgumentsHost } from "@nestjs/common";
+import { Catch, Logger, NotFoundException, type ArgumentsHost } from "@nestjs/common";
 import { BaseExceptionFilter } from "@nestjs/core";
-import { notFound } from "./http.js";
+import { whyUnreachable } from "./database/unreachable.js";
+import { asleep, notFound } from "./http.js";
 
 interface Response {
   setHeader(name: string, value: string): void;
@@ -24,8 +25,18 @@ const isUnknownRoute = (exception: unknown) =>
  */
 @Catch()
 export class NoStoreExceptionFilter extends BaseExceptionFilter {
+  private readonly logger = new Logger(NoStoreExceptionFilter.name);
+
   override catch(exception: unknown, host: ArgumentsHost): void {
     forbidStoring(host.switchToHttp().getResponse<Response>());
-    super.catch(isUnknownRoute(exception) ? notFound() : exception, host);
+    super.catch(this.answerFor(exception), host);
+  }
+
+  private answerFor(exception: unknown): unknown {
+    if (isUnknownRoute(exception)) return notFound();
+    const why = whyUnreachable(exception);
+    if (!why) return exception;
+    this.logger.error(`the sign-in server or the database is unreachable: ${why}`);
+    return asleep();
   }
 }

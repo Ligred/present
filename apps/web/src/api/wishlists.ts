@@ -1,5 +1,6 @@
 import {
   itemSchema,
+  linkPreviewSchema,
   ownWishlistSummarySchema,
   sharedWishlistSchema,
   shareTokenSchema,
@@ -8,9 +9,10 @@ import {
   type CreateItem,
   type CreateWishlist,
 } from "@present/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useChange } from "./change.js";
 import { api } from "./client.js";
+import { untilAwake } from "./query-client.js";
 
 export const useMyLists = () =>
   useQuery({
@@ -26,10 +28,12 @@ export const useListsOf = (userId: string) =>
       wishlistSummarySchema.array().parse(await api("GET", `people/${userId}/wishlists`)),
   });
 
-export const useList = (id: string) =>
+/** Nothing is asked while it is not known which list. */
+export const useList = (id: string | undefined) =>
   useQuery({
     queryKey: ["wishlist", id],
     queryFn: async () => wishlistSchema.parse(await api("GET", `wishlists/${id}`)),
+    enabled: id !== undefined,
     retry: false,
   });
 
@@ -39,7 +43,7 @@ export const useShared = (token: string, session: boolean | undefined) =>
     queryKey: ["shared", token, session],
     queryFn: async () => sharedWishlistSchema.parse(await api("POST", "shared", { token })),
     enabled: token !== "" && session !== undefined,
-    retry: false,
+    ...untilAwake,
   });
 
 export const useShareToken = (listId: string) =>
@@ -62,4 +66,11 @@ export const useAddItem = () =>
     const listId = typeof list === "string" ? list : (await createList(list)).id;
     itemSchema.parse(await api("POST", `wishlists/${listId}/items`, item));
     return listId;
+  });
+
+/** What the page of a shop says about the product on it. Nothing is changed, so nothing is re-read. */
+export const usePreviewLink = () =>
+  useMutation({
+    mutationFn: async (url: string) =>
+      linkPreviewSchema.parse(await api("POST", "link-preview", { url })),
   });

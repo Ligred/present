@@ -19,10 +19,12 @@
     "restore-drill": "scripts/restore-drill.sh"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
     "@playwright/test": "catalog:",
     "cspell": "catalog:",
     "fallow": "catalog:",
     "knip": "catalog:",
+    "lighthouse": "catalog:",
     "supabase": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"

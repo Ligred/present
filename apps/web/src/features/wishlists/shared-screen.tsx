@@ -29,16 +29,13 @@ export function SharedScreen() {
     const leave = () => setSigningIn(false);
     return <AuthScreen onSignedIn={leave} onBack={leave} />;
   }
-  const dead = shared.error instanceof ApiError && shared.error.status === 404;
+  const error = shared.error ?? shared.failureReason;
+  const dead = error instanceof ApiError && error.status === 404;
   if (!token || dead) return <DeadLink />;
   if (!shared.data) {
     return (
       <Page>
-        {shared.error ? (
-          <Failure error={shared.error} onRetry={() => void shared.refetch()} />
-        ) : (
-          <Loading />
-        )}
+        {error ? <Failure error={error} onRetry={() => void shared.refetch()} /> : <Loading />}
       </Page>
     );
   }

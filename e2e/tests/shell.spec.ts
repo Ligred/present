@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { homeTitle } from "./home-title.js";
 
 const tabs = [
   { link: "Головна", path: "/" },
@@ -10,7 +11,8 @@ const tabs = [
 ];
 
 const nav = (page: Page) => page.getByRole("navigation");
-const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
+const heading = (page: Page, name: string | RegExp) =>
+  page.getByRole("heading", { level: 1, name });
 
 async function controlledByServiceWorker(page: Page) {
   await page.goto("/");
@@ -41,7 +43,7 @@ test.describe("shell in Ukrainian", () => {
     await page.goto("/nothing-here");
     await expect(heading(page, "Нічого немає")).toBeVisible();
     await page.getByRole("link", { name: "На головну" }).click();
-    await expect(heading(page, "Головна")).toBeVisible();
+    await expect(heading(page, homeTitle.uk)).toBeVisible();
   });
 
   test("tab targets are at least 44px", async ({ page }) => {
@@ -83,7 +85,7 @@ test.describe("shell defaults", () => {
 
   test("follows the browser language and the system theme", async ({ page }) => {
     await page.goto("/");
-    await expect(heading(page, "Home")).toBeVisible();
+    await expect(heading(page, homeTitle.en)).toBeVisible();
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(14, 14, 16)");
   });
 });

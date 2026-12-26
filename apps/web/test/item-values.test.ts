@@ -1,6 +1,15 @@
 import { createItemSchema, itemSchema } from "@present/contracts";
 import { describe, expect, it } from "vite-plus/test";
-import { emptyItem, shopName, toForm, toItem } from "../src/features/wishlists/item-values.js";
+import {
+  emptyItem,
+  fillIn,
+  isSame,
+  nothingSaid,
+  nothingFilled,
+  shopName,
+  toForm,
+  toItem,
+} from "../src/features/wishlists/item-values.js";
 
 const typed = (values: Partial<typeof emptyItem>) =>
   toItem({ ...emptyItem, title: "Чашка", ...values });
@@ -48,5 +57,58 @@ describe("the item form", () => {
     const { id: _, ...values } = item;
     expect(toItem(toForm(item))).toEqual({ item: values });
     expect(shopName(item.url ?? "")).toBe("shop.example.test");
+  });
+});
+
+describe("filling in from a link (US7)", () => {
+  const page = {
+    title: "Чашка ручної роботи",
+    imageUrl: "https://img.example.test/cup.jpg",
+    price: { minor: 65050, currency: "EUR" },
+  };
+
+  it("fills what is empty and leaves what was typed", () => {
+    expect(fillIn(emptyItem, nothingFilled, page).form).toEqual({
+      ...emptyItem,
+      title: "Чашка ручної роботи",
+      imageUrl: "https://img.example.test/cup.jpg",
+      price: "650.50",
+      currency: "EUR",
+    });
+    const typed = { ...emptyItem, title: "Моя чашка", price: "700" };
+    // the currency stays with the price it was typed for
+    expect(fillIn(typed, nothingFilled, page).form).toEqual({
+      ...typed,
+      imageUrl: "https://img.example.test/cup.jpg",
+    });
+  });
+
+  it("replaces what an earlier link said, also with nothing", () => {
+    const first = fillIn({ ...emptyItem, note: "Синя" }, nothingFilled, page);
+    const edited = { ...first.form, title: "Чашка" };
+    const second = { title: "Книга", imageUrl: null, price: null };
+    expect(fillIn(edited, first.said, second).form).toEqual({
+      ...emptyItem,
+      note: "Синя",
+      title: "Чашка",
+      currency: "EUR",
+    });
+  });
+
+  it("takes back what it said when the next link cannot be read", () => {
+    const first = fillIn(emptyItem, nothingFilled, page);
+    const edited = { ...first.form, title: "Моя чашка", url: "https://other.example.test/" };
+    expect(fillIn(edited, first.said, nothingSaid).form).toMatchObject({
+      title: "Моя чашка",
+      imageUrl: "",
+      price: "",
+    });
+  });
+
+  it("can tell that a page brought nothing new", () => {
+    const { form, said } = fillIn(emptyItem, nothingFilled, page);
+    expect(isSame(form, emptyItem)).toBe(false);
+    expect(isSame(fillIn(form, said, page).form, form)).toBe(true);
+    expect(isSame(fillIn(form, nothingFilled, nothingSaid).form, form)).toBe(true);
   });
 });

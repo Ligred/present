@@ -1,4 +1,4 @@
-import type { AuthError } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type AuthError } from "@supabase/supabase-js";
 
 export type FormStep = "signIn" | "register" | "confirm" | "forgot" | "reset";
 export type Step = "welcome" | FormStep;
@@ -22,8 +22,13 @@ const errorKeys = {
   over_email_send_rate_limit: "auth.errors.tooMany",
 } as const;
 
+/** No answer, or one from in front of the server. A 500 is about the request, such as a mail. */
+const isAsleep = (error: AuthError) =>
+  isAuthRetryableFetchError(error) && navigator.onLine && error.status !== 500;
+
 /** Translation key for an auth server error; never its raw message. */
 export function errorKey(error: AuthError) {
+  if (isAsleep(error)) return "auth.errors.asleep" as const;
   return errorKeys[error.code as keyof typeof errorKeys] ?? "auth.errors.generic";
 }
 

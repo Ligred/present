@@ -23,12 +23,13 @@ export function InviteScreen() {
   // a code step survives a reload, so the sign-in it belongs to is shown again
   const [signingIn, setSigningIn] = useState(() => loadPending().step !== "welcome");
 
-  const dead = preview.error instanceof ApiError && preview.error.status === 404;
+  const error = preview.error ?? preview.failureReason;
+  const dead = error instanceof ApiError && error.status === 404;
   if (!token || dead) return <DeadInvite />;
-  if (preview.error) {
+  if (error) {
     return (
       <Card>
-        <Failure error={preview.error} onRetry={() => void preview.refetch()} />
+        <Failure error={error} onRetry={() => void preview.refetch()} />
       </Card>
     );
   }

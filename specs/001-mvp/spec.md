@@ -99,6 +99,15 @@ A listed person must still be a connection, and a listed group counts only while
 
 Questions to a list owner without revealing the asker, web push and email notifications, managed profiles for children and pets, uploading photos, sign-in without a password by email code, inviting by email from inside the app, native mobile apps, browser extension, any payment or affiliate feature.
 
+### Home
+
+Home answers "what comes next, and what do I still have to do". It shows, to someone who is in it anyway, and each person once:
+
+1. The nearest birthday among the reader's connections when it is at most 60 days away: whose, when, how many wishes their first readable list with something on it has and how many are still free, with up to three pictures. It leads to that list.
+2. "You are giving": up to six of the reader's own claims and open pools, not bought ones first; a wish that its owner took back says so. Bought gifts that left their list are in the past and not here.
+3. The three nearest events; up to six groups; four more people, the nearest birthday first.
+4. For someone who has nobody here yet: how to start (a group, then an invite to it, and a first wish). A guest without a group is told to ask for a new invite. A guest sees the same Home without anything to create groups with, and the reminder of US8.7.
+
 ## Requirements
 
 ### Access and surprise (the rules that must never break)
@@ -160,7 +169,7 @@ Questions to a list owner without revealing the asker, web push and email notifi
 - The same person reachable through several groups and the people list: shown once.
 - Event in the past: read-only, grouped under "Past". It is past once its day is over everywhere on Earth. A cancelled one stays among the others until its day has gone where the reader is, marked as cancelled.
 - "Past" in Giving holds finished pools and gifts that were bought and then taken off their list.
-- The free database is paused: the app shows a "waking up, try again shortly" state, not a blank screen.
+- The free database is paused: the app shows a "waking up, try again shortly" state, not a blank screen, asks again by itself and goes on where it was, with nothing typed lost. Nobody is signed out by it. A project that Supabase has paused for a week without use wakes only when its owner restores it; the daily health check keeps it from getting there.
 
 ## Assumptions (change any of them before development starts)
 

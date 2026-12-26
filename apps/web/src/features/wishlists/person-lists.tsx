@@ -1,5 +1,6 @@
 import { getRouteApi, Navigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { isAsleep } from "../../api/client.js";
 import { usePeople } from "../../api/groups.js";
 import { useListsOf } from "../../api/wishlists.js";
 import { StartPool, usePoolRecipient } from "../pools/start-pool.js";
@@ -8,10 +9,11 @@ import { Screen } from "../shell/screen.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { EmptyList } from "./empty-list.js";
+import { firstToOpen } from "./first-list.js";
 
 const route = getRouteApi("/app/people/$userId");
 
-/** Leads to a person's first readable list, which links to their others. */
+/** Leads to the first of a person's lists with something on it, which links to their others. */
 export function PersonLists() {
   const { t } = useTranslation();
   const { userId } = route.useParams();
@@ -19,11 +21,13 @@ export function PersonLists() {
   const people = usePeople();
   const recipient = usePoolRecipient(userId);
   // a remembered list may have been closed since, so only a fresh answer leads anywhere
-  const first = lists.isFetchedAfterMount && !lists.error ? lists.data?.[0] : undefined;
+  const first =
+    lists.isFetchedAfterMount && !lists.error ? firstToOpen(lists.data ?? []) : undefined;
   if (first) return <Navigate to="/lists/$listId" params={{ listId: first.id }} replace />;
 
   const error = lists.error ?? people.error;
-  if (error) {
+  // while the server sleeps, what was read stays, and a half-written form with it
+  if (error && !(isAsleep(error) && lists.data && people.data)) {
     const retry = () => {
       void lists.refetch();
       void people.refetch();

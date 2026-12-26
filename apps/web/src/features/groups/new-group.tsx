@@ -9,7 +9,10 @@ import { GroupForm } from "./group-form.js";
 export function NewGroup({ trigger, className }: { trigger: ReactNode; className: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const create = useCreateGroup();
+  // the first group takes away the invitation to make one, and this sheet with it
+  const create = useCreateGroup(
+    (group) => void router.navigate({ to: "/groups/$groupId", params: { groupId: group.id } }),
+  );
 
   return (
     <Sheet trigger={trigger} className={className} title={t("people.newGroup")}>
@@ -19,12 +22,7 @@ export function NewGroup({ trigger, className }: { trigger: ReactNode; className
             initial={{ name: "", emoji: "" }}
             submit={t("group.create")}
             busy={create.isPending}
-            onSubmit={(values) =>
-              create.mutate(values, {
-                onSuccess: (group) =>
-                  void router.navigate({ to: "/groups/$groupId", params: { groupId: group.id } }),
-              })
-            }
+            onSubmit={(values) => create.mutate(values)}
           />
           <Failure error={create.error} />
         </>

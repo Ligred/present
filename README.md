@@ -2,7 +2,7 @@
 
 Wishlists for family and friends that keep the surprise: private lists, groups, group gifts and Secret Santa. Mobile-first PWA.
 
-**Status:** in development. Sign-in, groups, guests, wishlists, reserving gifts, group gifts, events and Secret Santa work; link preview and the release are next.
+**Status:** in development. Sign-in, groups, guests, wishlists, reserving gifts, group gifts, events and Secret Santa work, and a wish can be filled in from a shop's link. What is left before the first release: the accounts ([docs/SETUP.md](docs/SETUP.md)), the first deploy and the [release check](docs/RELEASE_CHECK.md).
 
 - [Specification](specs/001-mvp/spec.md), [plan](specs/001-mvp/plan.md), [tasks](specs/001-mvp/tasks.md)
 - [Development pipeline](docs/DEVELOPMENT_PIPELINE.md), [task protocol](docs/AGENT_TASK_PROTOCOL.md)

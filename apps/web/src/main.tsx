@@ -1,7 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { createQueryClient } from "./api/query-client.js";
 import { supabase } from "./auth/supabase.js";
 import { initI18n } from "./i18n/index.js";
 import { router } from "./router.js";
@@ -15,7 +16,7 @@ applyTheme(storedTheme());
 followSystemTheme();
 await initI18n();
 
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
 supabase.auth.onAuthStateChange((event) => {
   if (event !== "SIGNED_OUT") return;
   // nothing of the previous person stays in memory (FR-042)

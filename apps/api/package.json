@@ -18,6 +18,7 @@
     "@nestjs/platform-express": "catalog:",
     "@present/contracts": "workspace:*",
     "drizzle-orm": "catalog:",
+    "htmlparser2": "catalog:",
     "jose": "catalog:",
     "postgres": "catalog:",
     "reflect-metadata": "catalog:",

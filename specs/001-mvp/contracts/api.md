@@ -2,7 +2,7 @@
 
 Base path `/api`. JSON. `Authorization: Bearer <Supabase access token>` unless marked public. Request and response schemas live in `packages/contracts`.
 Sign-in, registration, confirmation codes and password reset go from the web app to Supabase Auth directly; the API only verifies the resulting token. A guest calling an endpoint closed to guests gets `403`.
-Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client translates `code`. `400` invalid, `401` no session, `403` readable but not allowed, `404` missing or not readable, `409` conflict, `429` limited.
+Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client translates `code`. `400` invalid, `401` no session, `403` readable but not allowed, `404` missing or not readable, `409` conflict, `429` limited, `503` `DATABASE_UNAVAILABLE` while the database or the sign-in server does not answer.
 
 | Method and path | Does |
 | --- | --- |
@@ -31,4 +31,4 @@ Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client trans
 | POST /events/:id/participants; DELETE /events/:id/participants/:userId; PUT /events/:id/rsvp | organizer; invitees are the organizer's connections, `409` `EVENT_FULL` over 100; the answer is the caller's own, `403` for the person it is for |
 | PUT /events/:id/exclusions; POST /events/:id/draw | organizer; at most 900 exclusions, each one way; draw returns no pairings; `again: true` replaces pairs that still hold, else `409` `ALREADY_DRAWN`; `409` `DRAW_TOO_FEW`, `DRAW_IMPOSSIBLE`, `DRAW_PREDICTABLE`, `NOT_SANTA` |
 | GET /events/:id/my-giftee | own assignment only, with the giftee's lists that the caller can read anyway; null while there is none |
-| POST /link-preview | `{url}` to `{title?, imageUrl?, priceMinor?, currency?}` |
+| POST /link-preview | `{url}` to `{title, imageUrl, price}`, each null when the page does not say it; never for a guest; `422` `PREVIEW_UNAVAILABLE` for every address that is refused, slow or says nothing, `429` after 20 in ten minutes |
