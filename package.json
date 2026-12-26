@@ -13,6 +13,9 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset && vp run api#db:migrate",
     "db:stop": "supabase stop",
+    "db:migrate": "vp run api#db:migrate",
+    "local-env": "node scripts/local-env.mjs",
+    "demo-data": "node --env-file=.env scripts/demo-data.mjs",
     "restore-drill": "scripts/restore-drill.sh"
   },
   "devDependencies": {

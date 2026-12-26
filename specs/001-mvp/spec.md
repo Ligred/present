@@ -64,7 +64,7 @@ A listed person must still be a connection, and a listed group counts only while
 
 ### US4 (P1) Claims that stay a surprise
 
-1. **Given** a reader who is not the owner, **when** they claim an item, **then** other readers see only that it is taken, and the owner sees nothing. A claimer may choose to show their name (off by default); it is shown only to readers who share a group with them, and never to participants of a drawn Secret Santa on the giftee's lists.
+1. **Given** a reader who is not the owner, **when** they claim an item, **then** other readers see only that it is taken, and the owner sees nothing. A claimer may choose to show their name (off by default); it is shown only to readers who share a group with them, and never to participants of a drawn Secret Santa on the giftee's lists. On the list of someone in a drawn Secret Santa, everyone who was in that draw sees no giver's name at all, and nobody sees the name of a giver who was in it. This holds also after someone leaves or the event is cancelled, for whatever was claimed up to its day.
 2. **Given** an item with quantity 1 already claimed, **when** a second person claims it (also at the same moment), **then** exactly one claim succeeds and the other is told it is taken.
 3. **Given** a claimer, **then** "My gifts" lists their claims and pledges and they can mark them bought or cancel.
 4. **Given** the owner removes a claimed item, **then** claimers still see it in "My gifts", marked "no longer on the list".
@@ -79,10 +79,14 @@ A listed person must still be a connection, and a listed group counts only while
 ### US6 (P2) Events and Secret Santa
 
 1. **Given** a user, **when** they create an event (title, date, optional group (required if a guest takes part), optional budget, optional person it is for), **then** invited people (the organizer's connections) see it and can accept or decline; the organizer can remove a participant, and a participant who stops being a connection stays listed. Pools can be started inside an event for its person; that person never sees them.
-2. **Given** a Secret Santa with at least 3 accepted participants, **when** the organizer draws, **then** everyone gets exactly one giftee, nobody gets themselves, and exclusions are respected.
+   - The person it is for sees the event and who comes, but neither its budget nor any pool, and is never invited. It may be the organizer.
+   - An event of a group is for its members only: whoever leaves the group is out of it. An event whose organizer is out of it, or deletes their account, is cancelled. When the group is deleted, its events go on without a group and without guests.
+   - The kind of event, its group and its person stay as they were created; name, date and budget can change. A pool in an event is for its person, in the group of the event, and is started by someone in the event.
+2. **Given** a Secret Santa with at least 3 accepted participants, **when** the organizer draws, **then** everyone gets exactly one giftee, nobody gets themselves, and exclusions are respected. Every possible draw is as likely as any other, and nothing of an earlier draw matters.
 3. **Given** a draw, **then** each participant sees only their own giftee. No screen or API response shows anyone else's pairing, the organizer included.
-4. **Given** exclusions that make a draw impossible, **then** the organizer is told so and nothing changes.
-After a draw, changing participants, answers or exclusions asks the organizer to redraw; a redraw replaces all pairings. Exclusions are visible to the organizer only.
+4. **Given** exclusions that make a draw impossible, **then** the organizer is told so and nothing changes. The same when they leave someone a single possible giftee: the organizer, who wrote them, would know that pair.
+
+   After a draw, a change of who has accepted, or of the exclusions, asks the organizer to redraw; a redraw replaces all pairings. Until then the pairs of whoever dropped out are gone and the others keep seeing their giftee, with a word to wait. The organizer is asked to redraw after any change of exclusions, whether or not the pairs respect it, because to tell would give a pair away. Exclusions are visible to the organizer only.
 
 5. **Given** a giftee, **then** their Santa sees the lists that the giftee has already made visible to that Santa. Being drawn grants no extra access.
 
@@ -116,7 +120,7 @@ Questions to a list owner without revealing the asker, web push and email notifi
 - **FR-016** A birthday is optional and stored as day and month only. It is shown only to the user and their connections, never to signed-out readers or link holders who are not connections. A 29 February birthday counts as 28 February in other years.
 - **FR-014** A guest with no activity for 90 days, or removed from their last group, is deleted as in FR-012.
 - **FR-011** A group has exactly one owner. The owner transfers ownership before leaving, or deletes the group. Any registered member invites; an invite is revoked by its creator or an admin. Admins remove members but not the owner or other admins; only the owner changes roles.
-- **FR-012** A user can delete their account. Their lists and items are removed; claimers of those items keep a "My gifts" entry with the title and "no longer on the list". Their claims are released, their pledges removed, pools they are the recipient of are cancelled, pools they organize follow FR-008, events they organize are cancelled, and a drawn event they took part in asks for a redraw. Groups they own pass to the longest-standing admin, else registered member, else are deleted (never to a guest). The auth user is deleted with a server-only key, and tokens of a deleted user are rejected (tombstone). Deleting a list behaves like deleting its items.
+- **FR-012** A user can delete their account. Their lists and items are removed; claimers of those items keep a "My gifts" entry with the title and "no longer on the list". Their claims are released, their pledges removed, pools they are the recipient of are cancelled, pools they organize follow FR-008, events they organize are cancelled, an event for them goes on without a person, and a drawn event they took part in asks for a redraw, unless it is past. Groups they own pass to the longest-standing admin, else registered member, else are deleted (never to a guest). The auth user is deleted with a server-only key, and tokens of a deleted user are rejected (tombstone). Deleting a list behaves like deleting its items.
 
 ### Wishlists and items
 
@@ -154,7 +158,8 @@ Questions to a list owner without revealing the asker, web push and email notifi
 - Removing someone from a group while they have a pledge: the pledge stays, they lose access, the organizer sees them marked "left".
 - Secret Santa participant leaves after the draw: the organizer is told a redraw is needed; a redraw replaces all pairings.
 - The same person reachable through several groups and the people list: shown once.
-- Event in the past: read-only, grouped under "Past".
+- Event in the past: read-only, grouped under "Past". It is past once its day is over everywhere on Earth. A cancelled one stays among the others until then, marked as cancelled.
+- "Past" in Giving holds finished pools and gifts that were bought and then taken off their list.
 - The free database is paused: the app shows a "waking up, try again shortly" state, not a blank screen.
 
 ## Assumptions (change any of them before development starts)
