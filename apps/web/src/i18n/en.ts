@@ -27,6 +27,7 @@ export const en: Translation = {
       weakPassword: "The password needs at least 8 characters.",
       captcha: "The check did not pass. Try again.",
       tooMany: "Too many attempts. Wait a little.",
+      asleep: "The server is waking up. Wait a few seconds and try again.",
       generic: "Something went wrong. Try again.",
     },
   },
@@ -41,6 +42,7 @@ export const en: Translation = {
     all: "All",
   },
   errors: {
+    asleep: "The server is waking up. Wait a few seconds and try again.",
     generic: "Something went wrong. Try again.",
     tooMany: "Too many attempts. Wait a little.",
     groupLimit: "You have reached the group limit.",
@@ -606,6 +608,11 @@ export const en: Translation = {
   offline: {
     title: "No connection",
     body: "Check your internet. Everything comes back as soon as you are online.",
+  },
+  waking: {
+    title: "Waking up",
+    body: "The server was asleep. Give it a few seconds.",
+    long: "The server is still asleep. Try a little later: everything shows up by itself once it answers.",
   },
   notFound: { title: "Nothing here", body: "This page does not exist.", home: "Go home" },
 };

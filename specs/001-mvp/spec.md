@@ -169,7 +169,7 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 - The same person reachable through several groups and the people list: shown once.
 - Event in the past: read-only, grouped under "Past". It is past once its day is over everywhere on Earth. A cancelled one stays among the others until its day has gone where the reader is, marked as cancelled.
 - "Past" in Giving holds finished pools and gifts that were bought and then taken off their list.
-- The free database is paused: the app shows a "waking up, try again shortly" state, not a blank screen.
+- The free database is paused: the app shows a "waking up, try again shortly" state, not a blank screen, asks again by itself and goes on where it was, with nothing typed lost. Nobody is signed out by it. A project that Supabase has paused for a week without use wakes only when its owner restores it; the daily health check keeps it from getting there.
 
 ## Assumptions (change any of them before development starts)
 

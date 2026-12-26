@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { createRemoteJWKSet, errors, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { z } from "zod";
+import { asleep } from "../../http.js";
 import type { Caller } from "./caller.js";
 import { tokenName } from "./token-name.js";
 
@@ -36,6 +37,13 @@ function httpsUrl(value: unknown): string | null {
   return url.protocol === "https:" ? url.href : null;
 }
 
+/**
+ * A key server that is slow, or answers something else than keys, gives errors of the same family
+ * as a bad token does. Nothing is known of the token then, so nobody may be signed out by it.
+ */
+const isAboutKeys = ({ code }: errors.JOSEError) =>
+  ["ERR_JWKS_TIMEOUT", "ERR_JWKS_INVALID", "ERR_JOSE_GENERIC"].includes(code);
+
 @Injectable()
 export class TokenVerifier {
   constructor(@Inject(TOKEN_KEYS) private readonly keys: JWTVerifyGetKey) {}
@@ -61,9 +69,9 @@ export class TokenVerifier {
         avatarUrl: httpsUrl(metadata.avatar_url),
       };
     } catch (error) {
-      // a key server that cannot be reached is our failure, not a bad token
-      if (error instanceof errors.JOSEError && !(error instanceof errors.JWKSTimeout)) return null;
-      throw error;
+      if (!(error instanceof errors.JOSEError)) throw error;
+      if (isAboutKeys(error)) throw asleep();
+      return null;
     }
   }
 }

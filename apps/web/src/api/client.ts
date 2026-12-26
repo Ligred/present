@@ -1,4 +1,4 @@
-import { supabase } from "../auth/supabase.js";
+import { readSession, supabase } from "../auth/supabase.js";
 
 /** A refusal from the API; `code` is what gets translated. */
 export class ApiError extends Error {
@@ -10,9 +10,14 @@ export class ApiError extends Error {
   }
 }
 
+/** The server is there but what it needs is not: on the free plan the database can be asleep. */
+export const isAsleep = (error: unknown): boolean =>
+  error instanceof ApiError && [502, 503, 504].includes(error.status);
+
 async function headers(body: unknown): Promise<HeadersInit> {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
+  const session = await readSession();
+  if (session === "asleep") throw new ApiError(503, "DATABASE_UNAVAILABLE");
+  const token = session?.access_token;
   return {
     ...(token && { authorization: `Bearer ${token}` }),
     ...(body !== undefined && { "content-type": "application/json" }),

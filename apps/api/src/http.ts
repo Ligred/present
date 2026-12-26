@@ -5,9 +5,11 @@ import {
   HttpException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
   type PipeTransform,
 } from "@nestjs/common";
+import type { DatabaseUnavailable } from "@present/contracts";
 import { z } from "zod";
 
 export const notFound = () => new NotFoundException({ code: "NOT_FOUND", message: "Not found" });
@@ -19,6 +21,12 @@ export const forbidden = (code = "FORBIDDEN", message = "Not allowed") =>
   new ForbiddenException({ code, message });
 export const tooMany = () =>
   new HttpException({ code: "RATE_LIMITED", message: "Too many attempts" }, 429);
+/** The database or the sign-in server does not answer: on the free plan it can be asleep. */
+export const asleep = () =>
+  new ServiceUnavailableException({
+    code: "DATABASE_UNAVAILABLE",
+    message: "Database is unavailable",
+  } satisfies DatabaseUnavailable);
 export const conflict = (code: string, message: string) => new ConflictException({ code, message });
 
 /** A body checked against its contract, or 400. */

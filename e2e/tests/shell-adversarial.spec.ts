@@ -400,8 +400,12 @@ test.describe("every visible string is translated", () => {
     test("no English text or raw key on any screen", async ({ page, context }) => {
       for (const path of screens) {
         await page.goto(path);
-        // the language picker names English in English
-        const text = (await screenText(page)).replace("English", "");
+        // the language picker names English in English; Home greets the person by their own name
+        // and shows its first letter
+        const text = (await screenText(page))
+          .replace("English", "")
+          .replace("Alice Test", "")
+          .replace(/^A$/m, "");
         expect(text, path).not.toMatch(/[A-Za-z]/);
       }
 

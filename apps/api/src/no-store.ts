@@ -1,6 +1,7 @@
-import { Catch, NotFoundException, type ArgumentsHost } from "@nestjs/common";
+import { Catch, Logger, NotFoundException, type ArgumentsHost } from "@nestjs/common";
 import { BaseExceptionFilter } from "@nestjs/core";
-import { notFound } from "./http.js";
+import { isUnreachable } from "./database/unreachable.js";
+import { asleep, notFound } from "./http.js";
 
 interface Response {
   setHeader(name: string, value: string): void;
@@ -24,8 +25,18 @@ const isUnknownRoute = (exception: unknown) =>
  */
 @Catch()
 export class NoStoreExceptionFilter extends BaseExceptionFilter {
+  private readonly logger = new Logger(NoStoreExceptionFilter.name);
+
   override catch(exception: unknown, host: ArgumentsHost): void {
     forbidStoring(host.switchToHttp().getResponse<Response>());
-    super.catch(isUnknownRoute(exception) ? notFound() : exception, host);
+    super.catch(this.answerFor(exception), host);
+  }
+
+  private answerFor(exception: unknown): unknown {
+    if (isUnknownRoute(exception)) return notFound();
+    if (!isUnreachable(exception)) return exception;
+    // the driver error can carry the connection string, so it is not logged or returned
+    this.logger.error("database is unreachable");
+    return asleep();
   }
 }

@@ -2,7 +2,7 @@
 
 Base path `/api`. JSON. `Authorization: Bearer <Supabase access token>` unless marked public. Request and response schemas live in `packages/contracts`.
 Sign-in, registration, confirmation codes and password reset go from the web app to Supabase Auth directly; the API only verifies the resulting token. A guest calling an endpoint closed to guests gets `403`.
-Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client translates `code`. `400` invalid, `401` no session, `403` readable but not allowed, `404` missing or not readable, `409` conflict, `429` limited.
+Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client translates `code`. `400` invalid, `401` no session, `403` readable but not allowed, `404` missing or not readable, `409` conflict, `429` limited, `503` `DATABASE_UNAVAILABLE` while the database or the sign-in server does not answer.
 
 | Method and path | Does |
 | --- | --- |
