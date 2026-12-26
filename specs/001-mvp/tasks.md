@@ -3,6 +3,10 @@
 Run every task through [the pipeline](../../docs/DEVELOPMENT_PIPELINE.md). One task, one commit `Tnnn: <title>`; one pull request per phase. `[J]` judgment, `[M]` mechanical, `[O]` owner does it by hand, `[P]` may run in parallel.
 Tasks in a phase run in order unless marked `[P]`. Every agent task also passes the **standard gate**: `vp check && vp run -r test && vp run knip && vp run fallow && echo STANDARD OK` (available from T001).
 
+**Exceptions to the pipeline**
+
+- 2026-12-26: all roles run in the cloud from phase 3, where the latest Sonnet is not offered, so the Developer is the latest Opus. The reviewer, the tester and the product checker are separate agents. The owner asked for cloud-only work, one tester and a product check per batch.
+
 ## Phase 0: owner setup (needed by T003 and T006)
 
 - [ ] T000 [O] Create the accounts
@@ -72,9 +76,10 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 3: wishlists (PR 3)
 
-- [ ] T020 [J] Visibility predicate for all four options, former members and guests included, and the access matrix test (FR-001, SC-003) · CHECK: `vp run api#test:integration -- access-matrix && echo MATRIX OK` EXPECT: `MATRIX OK`
+- [ ] T020 [J] Visibility predicate for all four options, former members and guests included, and the access matrix test (FR-001, SC-003); reviewed first · CHECK: `vp run api#test:integration -- access-matrix && echo MATRIX OK` EXPECT: `MATRIX OK`
 - [ ] T021 [J] Lists and items API, share links, link grants, signed-out view (FR-004, FR-006, FR-020 to FR-022), a guest gets 403 on share-link routes and on `link` visibility (moved from T014) · CHECK: `vp run api#test:integration -- wishlists && echo LISTS OK` EXPECT: `LISTS OK`
 - [ ] T022 [M] List, item and audience picker screens (US3) · CHECK: `vp run e2e -- wishlists && echo E2E OK` EXPECT: `E2E OK`
+- [ ] T023 [M] Phase 2 leftovers: `erase` checks the profile is still live; the cleanup test exercises `stillAbandoned` itself; no linter warnings about the unused `softButton` import and `owner` variable · CHECK: `vp check && vp run api#test:integration -- guests && echo FOLLOWUP3 OK` EXPECT: `FOLLOWUP3 OK`
 
 ## Phase 4: claims (PR 4). First usable release
 
