@@ -36,19 +36,32 @@ export async function startApi() {
   };
   const pair = await generateKeyPair("ES256");
   const jwk: JWK = { ...(await exportJWK(pair.publicKey)), kid: "k1", alg: "ES256" };
-  const module = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(TOKEN_KEYS)
-    .useValue(createLocalJWKSet({ keys: [jwk] }))
-    .overrideProvider(AuthAdmin)
-    .useValue(auth)
-    .compile();
-  const app: INestApplication = module.createNestApplication({ logger: false });
-  app.setGlobalPrefix("api");
-  await app.listen(0, "127.0.0.1");
-  const base = await app.getUrl();
+  const keys = createLocalJWKSet({ keys: [jwk] });
 
-  async function call(method: string, path: string, who?: Person, body?: unknown) {
-    const response = await fetch(`${base}/api/${path}`, {
+  async function serve() {
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(TOKEN_KEYS)
+      .useValue(keys)
+      .overrideProvider(AuthAdmin)
+      .useValue(auth)
+      .compile();
+    const app: INestApplication = module.createNestApplication({ logger: false });
+    app.setGlobalPrefix("api");
+    await app.listen(0, "127.0.0.1");
+    return { app, base: await app.getUrl() };
+  }
+  // one connection each, like serverless instances, so only calls to different ones can race
+  const servers = [await serve()];
+  const [{ app, base }] = servers as [Awaited<ReturnType<typeof serve>>];
+
+  async function send(
+    at: string,
+    method: string,
+    path: string,
+    who: Person | undefined,
+    body: unknown,
+  ) {
+    const response = await fetch(`${at}/api/${path}`, {
       method,
       headers: {
         ...(who && { authorization: `Bearer ${who.token}` }),
@@ -57,7 +70,23 @@ export async function startApi() {
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
     const text = await response.text();
-    return { status: response.status, body: text ? (JSON.parse(text) as any) : undefined };
+    return {
+      status: response.status,
+      headers: Object.fromEntries(response.headers),
+      body: text ? (JSON.parse(text) as any) : undefined,
+    };
+  }
+
+  const call = (method: string, path: string, who?: Person, body?: unknown) =>
+    send(base, method, path, who, body);
+
+  /** Starts more servers on the same database and returns a `call` for each of all of them. */
+  async function instances(count: number) {
+    while (servers.length < count) servers.push(await serve());
+    return servers.map(
+      (server) => (method: string, path: string, who?: Person, body?: unknown) =>
+        send(server.base, method, path, who, body),
+    );
   }
 
   /** Someone with a token and, after this first request, a profile. */
@@ -78,10 +107,11 @@ export async function startApi() {
     sql: testDatabase.sql,
     app,
     call,
+    instances,
     auth,
     person,
     async stop() {
-      await app.close();
+      for (const server of servers) await server.app.close();
       await testDatabase.drop();
     },
   };

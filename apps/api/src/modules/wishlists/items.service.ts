@@ -4,6 +4,7 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import { conflict, notFound } from "../../http.js";
 import type { Viewer } from "../access/predicates.js";
+import { ClaimEndings } from "../gifting/claim-endings.js";
 import { lockOwnList, lockOwnLists } from "./owned-lists.js";
 import { items } from "./wishlists.schema.js";
 
@@ -13,7 +14,7 @@ const itemsPerList = 200;
 const listed = () => isNull(items.removedAt);
 const inList = (listId: string) => and(eq(items.wishlistId, listId), listed());
 
-const toItem = (row: typeof items.$inferSelect): Item => ({
+export const toItem = (row: typeof items.$inferSelect): Item => ({
   id: row.id,
   title: row.title,
   url: row.url,
@@ -38,7 +39,10 @@ const toColumns = <Values extends Partial<CreateItem>>({ price, ...values }: Val
 
 @Injectable()
 export class ItemsService {
-  constructor(private readonly database: Database) {}
+  constructor(
+    private readonly database: Database,
+    private readonly claims: ClaimEndings,
+  ) {}
 
   /** The items of lists the caller may read, each list in its owner's order. */
   async of(listIds: string[]): Promise<Map<string, Item[]>> {
@@ -79,6 +83,7 @@ export class ItemsService {
         ? await tx.update(items).set(columns).where(own).returning()
         : await tx.select().from(items).where(own);
       if (!row) throw notFound();
+      if (moves) await this.claims.afterListChange(tx, target);
       return toItem(row);
     });
   }

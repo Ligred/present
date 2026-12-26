@@ -5,6 +5,7 @@ import { Database, type Transaction } from "../../database/database.js";
 import { conflict, forbidden, unauthenticated } from "../../http.js";
 import { canShareByLink } from "../access/list-rules.js";
 import { mayHoldLink, sharedByLink, type Viewer } from "../access/predicates.js";
+import { ClaimEndings } from "../gifting/claim-endings.js";
 import { GroupsService } from "../groups/groups.service.js";
 import { lockOwnList } from "./owned-lists.js";
 import { ShareTokens } from "./share-tokens.js";
@@ -21,6 +22,7 @@ export class ShareLinks {
     private readonly database: Database,
     private readonly tokens: ShareTokens,
     private readonly groups: GroupsService,
+    private readonly claims: ClaimEndings,
   ) {}
 
   /** The same link each time, so the owner can copy it again. */
@@ -36,7 +38,9 @@ export class ShareLinks {
   async reset(me: Viewer, listId: string): Promise<ShareToken> {
     return this.database.db.transaction(async (tx) => {
       await this.lockShared(tx, me, listId);
-      return { token: await this.renew(tx, listId) };
+      const token = await this.renew(tx, listId);
+      await this.claims.afterListChange(tx, listId);
+      return { token };
     });
   }
 

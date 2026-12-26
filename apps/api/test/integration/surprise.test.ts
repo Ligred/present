@@ -1,0 +1,290 @@
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { startApi, type Person } from "./api-app.js";
+
+// SC-002: no route, read or written by a list's owner, answers differently because of claims.
+// Pools join when they exist (T040). A route added to the API fails here until it has a call.
+
+let api: Awaited<ReturnType<typeof startApi>>;
+
+beforeAll(async () => {
+  api = await startApi();
+}, 60_000);
+afterAll(() => api?.stop());
+
+type Answer = Awaited<ReturnType<typeof api.call>>;
+type Values = Record<string, unknown>;
+
+const everyone = { visibility: "connections" };
+const byLink = { visibility: "link" };
+const wish = { title: "Чашка", quantity: 2, price: { minor: 65000, currency: "UAH" } };
+
+const join = (groupId: string, { id }: Person) => api.sql`
+  insert into group_members (group_id, user_id, role) values (${groupId}, ${id}, 'member')`;
+
+const made = async (who: Person, path: string, body: object) =>
+  (await api.call("POST", path, who, body)).body.id as string;
+
+/** An owner whose friends can read two lists: one through the group, one through its link. */
+async function build() {
+  const owner = await api.person("Оля");
+  const friend = await api.person("Андрій");
+  const other = await api.person("Ірина");
+  const guest = await api.person("Дід", { guest: true });
+  const extraGuest = await api.person("Гість", { guest: true });
+  const groupId = await made(owner, "groups", { name: "Сім’я", emoji: "🏠" });
+  const spareGroup = await made(owner, "groups", { name: "Друзі", emoji: "🎈" });
+  for (const member of [friend, other, guest]) await join(groupId, member);
+  for (const member of [friend, other]) await join(spareGroup, member);
+  await join(spareGroup, extraGuest);
+
+  const listId = await made(owner, "wishlists", { title: "Мої бажання", audience: everyone });
+  const linkList = await made(owner, "wishlists", { title: "Для дому", audience: byLink });
+  const spareList = await made(owner, "wishlists", { title: "Старий", audience: everyone });
+  const guestList = await made(extraGuest, "wishlists", { title: "Гостя", audience: everyone });
+  const { token } = (await api.call("GET", `wishlists/${linkList}/share-link`, owner)).body;
+  for (const who of [friend, other]) await api.call("POST", "shared", who, { token });
+  const invite = await api.call("POST", `groups/${groupId}/invites`, owner, {});
+
+  const inList: string[] = [];
+  for (const title of ["Перше", "Друге", "Третє", "Четверте"]) {
+    inList.push(await made(owner, `wishlists/${listId}/items`, { ...wish, title }));
+  }
+  const [first, second, third, removed] = inList as [string, string, string, string];
+  const linked = await made(owner, `wishlists/${linkList}/items`, wish);
+  const spare = await made(owner, `wishlists/${spareList}/items`, wish);
+  const guests = await made(extraGuest, `wishlists/${guestList}/items`, wish);
+  const items = { first, second, third, removed, linked, spare, guests };
+  return {
+    owner,
+    friend,
+    other,
+    guest,
+    extraGuest,
+    groupId,
+    spareGroup,
+    listId,
+    linkList,
+    spareList,
+    items,
+    token,
+    inviteId: invite.body.id,
+    inviteToken: invite.body.token,
+  };
+}
+type World = Awaited<ReturnType<typeof build>>;
+
+/** Every kind of claim there is, on every item. */
+async function claimEverything({ friend, other, guest, items }: World) {
+  const claim = async (who: Person, itemId: string, values: Values = {}) => {
+    const whole = { quantity: 1, showName: false, status: "reserved", ...values };
+    const { status } = await api.call("PUT", `items/${itemId}/claim`, who, whole);
+    expect(status).toBe(204);
+  };
+  await claim(friend, items.first, { showName: true });
+  await claim(guest, items.first, { status: "bought" });
+  await claim(other, items.second, { quantity: 2, status: "bought", showName: true });
+  await claim(friend, items.third, { quantity: 2 });
+  await claim(friend, items.removed);
+  await claim(other, items.linked);
+  await claim(friend, items.spare, { quantity: 2 });
+  await claim(friend, items.guests);
+}
+
+type Call = (world: World) => [path: string, body?: object];
+
+/** What the owner asks, by route, in an order in which later calls still find their object. */
+const routes: Record<string, Call[]> = {
+  "GET /api/health": [() => ["health"]],
+  "GET /api/health/db": [() => ["health/db"]],
+  "GET /api/maintenance/cleanup": [() => ["maintenance/cleanup"]],
+  "GET /api/me": [() => ["me"]],
+  "PATCH /api/me": [() => ["me", { birthday: { day: 3, month: 1 } }]],
+  "GET /api/me/gifts": [() => ["me/gifts"]],
+  "GET /api/people": [() => ["people"]],
+  "GET /api/people/:userId/wishlists": [
+    ({ owner }) => [`people/${owner.id}/wishlists`],
+    ({ friend }) => [`people/${friend.id}/wishlists`],
+  ],
+  "GET /api/groups": [() => ["groups"]],
+  "POST /api/groups": [() => ["groups", { name: "Нова", emoji: "🌿" }]],
+  "GET /api/groups/:id": [({ groupId }) => [`groups/${groupId}`]],
+  "PATCH /api/groups/:id": [({ groupId }) => [`groups/${groupId}`, { name: "Родина" }]],
+  "GET /api/groups/:id/invites": [({ groupId }) => [`groups/${groupId}/invites`]],
+  "POST /api/groups/:id/invites": [({ groupId }) => [`groups/${groupId}/invites`, {}]],
+  "POST /api/invites/preview": [({ inviteToken }) => ["invites/preview", { token: inviteToken }]],
+  "POST /api/invites/accept": [({ inviteToken }) => ["invites/accept", { token: inviteToken }]],
+  "DELETE /api/invites/:id": [({ inviteId }) => [`invites/${inviteId}`]],
+  "GET /api/wishlists": [() => ["wishlists"]],
+  "POST /api/wishlists": [() => ["wishlists", { title: "Новий", audience: everyone }]],
+  "GET /api/wishlists/:id": [
+    ({ listId }) => [`wishlists/${listId}`],
+    ({ linkList }) => [`wishlists/${linkList}`],
+  ],
+  "POST /api/shared": [({ token }) => ["shared", { token }]],
+  "PUT /api/items/:id/claim": [
+    ...(["first", "second", "third", "removed", "linked"] as const).map(
+      (name): Call =>
+        ({ items }) => [
+          `items/${items[name]}/claim`,
+          { quantity: 1, showName: false, status: "reserved" },
+        ],
+    ),
+    ({ items }) => [`items/${items.first}/claim`, { quantity: 0 }],
+  ],
+  "DELETE /api/items/:id/claim": [
+    ({ items }) => [`items/${items.first}/claim`],
+    ({ items }) => [`items/${items.removed}/claim`],
+  ],
+  "PUT /api/wishlists/:id/item-order": [
+    ({ listId, items }) => [
+      `wishlists/${listId}/item-order`,
+      { itemIds: [items.third, items.second, items.first] },
+    ],
+  ],
+  "POST /api/wishlists/:id/items": [({ listId }) => [`wishlists/${listId}/items`, wish]],
+  "PATCH /api/items/:id": [
+    ({ items }) => [`items/${items.third}`, { quantity: 1 }],
+    ({ items }) => [`items/${items.first}`, { title: "Інша назва", note: "Синя" }],
+    // a list that only link readers can open, so claims end; and a removed item
+    ({ items, linkList }) => [`items/${items.second}`, { wishlistId: linkList }],
+    ({ items }) => [`items/${items.removed}`, { quantity: 1 }],
+  ],
+  "DELETE /api/items/:id": [
+    ({ items }) => [`items/${items.first}`],
+    ({ items }) => [`items/${items.first}`],
+  ],
+  "GET /api/wishlists/:id/share-link": [
+    ({ linkList }) => [`wishlists/${linkList}/share-link`],
+    ({ listId }) => [`wishlists/${listId}/share-link`],
+  ],
+  "POST /api/wishlists/:id/share-link/reset": [
+    ({ linkList }) => [`wishlists/${linkList}/share-link/reset`],
+  ],
+  "PATCH /api/wishlists/:id": [
+    ({ listId }) => [`wishlists/${listId}`, { audience: { visibility: "private" } }],
+    ({ listId, friend }) => [
+      `wishlists/${listId}`,
+      { audience: { visibility: "selected", people: [friend.id], groups: [] } },
+    ],
+  ],
+  "DELETE /api/wishlists/:id": [({ spareList }) => [`wishlists/${spareList}`]],
+  "PATCH /api/groups/:id/members/:userId": [
+    ({ groupId, other }) => [`groups/${groupId}/members/${other.id}`, { role: "admin" }],
+  ],
+  "DELETE /api/groups/:id/members/:userId": [
+    ({ groupId, friend }) => [`groups/${groupId}/members/${friend.id}`],
+  ],
+  "POST /api/groups/:id/transfer": [
+    ({ groupId, other }) => [`groups/${groupId}/transfer`, { userId: other.id }],
+  ],
+  "POST /api/me/merge-guest": [
+    ({ extraGuest }) => ["me/merge-guest", { guestToken: extraGuest.token }],
+  ],
+  "DELETE /api/groups/:id": [({ spareGroup }) => [`groups/${spareGroup}`]],
+  "DELETE /api/me": [() => ["me"]],
+};
+
+/** Calls the owner is refused: their own claim, a removed item, no link, a deleted account. */
+const meantToFail =
+  /maintenance|items\/:id\/claim #|PATCH .+items\/:id #3$|DELETE .+items\/:id #1$|GET .+share-link #1|\/me #0, then/;
+
+/** Runs every call as the owner. Reads are repeated after each change, so a trace it leaves shows. */
+async function walk(world: World) {
+  const { owner } = world;
+  const said: Record<string, unknown> = {};
+  const note = (name: string, answer: Answer) => {
+    const { date: _date, etag: _etag, ...headers } = answer.headers;
+    said[name] = { ...answer, headers };
+  };
+  for (const [route, calls] of Object.entries(routes)) {
+    const [method = "", path = ""] = route.split(" ");
+    for (const [index, call] of calls.entries()) {
+      const [address, body] = call(world);
+      const name = `${method} ${path} #${index}`;
+      note(name, await api.call(method, address, owner, body));
+      if (method === "GET") continue;
+      for (const read of ["wishlists", `wishlists/${world.listId}`, "me/gifts", "people"]) {
+        note(`${name}, then ${read}`, await api.call("GET", read, owner));
+      }
+    }
+  }
+  return anonymous(said);
+}
+
+/** Ids, tokens and times differ between two worlds: each becomes the order it first appears in. */
+function anonymous(said: unknown): Record<string, unknown> {
+  const names = new Map<string, string>();
+  const text = JSON.stringify(said).replace(
+    /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|(?<=")[\w-]{43}(?=")|\d{4}-\d\d-\d\dT[\d:.]+Z/g,
+    (value) => {
+      if (!names.has(value)) names.set(value, `<${names.size}>`);
+      return names.get(value) ?? "";
+    },
+  );
+  return JSON.parse(text) as Record<string, unknown>;
+}
+
+describe("the surprise (FR-002, SC-002)", () => {
+  it("has a call for every route of the API", () => {
+    const { router } = api.app.getHttpAdapter().getInstance() as {
+      router: { stack: { route?: { path: string; methods: Record<string, boolean> } }[] };
+    };
+    // the middleware for every address is a route of its own there
+    const named = router.stack.flatMap(({ route }) =>
+      route && route.path !== "/api" ? route : [],
+    );
+    const existing = named.flatMap(({ path, methods }) =>
+      Object.keys(methods).map((method) => `${method.toUpperCase()} ${path}`),
+    );
+
+    expect(existing.length).toBeGreaterThan(30);
+    expect(Object.keys(routes).toSorted()).toEqual([...new Set(existing)].toSorted());
+  });
+
+  it("answers the owner of claimed wishes exactly as the owner of free ones", async () => {
+    const [free, claimed] = [await build(), await build()];
+    await claimEverything(claimed);
+    for (const { owner, items } of [free, claimed]) {
+      await api.call("DELETE", `items/${items.removed}`, owner);
+    }
+
+    const expected = await walk(free);
+    const answers = await walk(claimed);
+
+    const { count } = (await api.sql`select count(*)::int as count from claims`)[0] ?? {};
+    expect(count).toBeGreaterThan(0);
+    for (const [name, answer] of Object.entries(answers)) {
+      expect(answer, name).toEqual(expected[name]);
+    }
+    // the calls themselves worked, so equal answers are not two equal refusals
+    const refused = Object.entries(expected)
+      .filter(([name, answer]) => (answer as Answer).status >= 400 && !meantToFail.test(name))
+      .map(([name]) => name);
+    expect(refused).toEqual([]);
+  }, 60_000);
+
+  it("keeps every byte of the owner’s reads, the ETag too, before and after claims", async () => {
+    const world = await build();
+    const reads = Object.entries(routes).flatMap(([route, calls]) =>
+      route.startsWith("GET ") ? calls : [],
+    );
+    const all = async () => {
+      const answers = [];
+      for (const call of reads) {
+        const { status, headers, body } = await api.call("GET", call(world)[0], world.owner);
+        answers.push({ status, headers: { ...headers, date: "" }, body });
+      }
+      return answers;
+    };
+    const before = await all();
+
+    await claimEverything(world);
+    expect(await all()).toEqual(before);
+    for (const who of [world.friend, world.other, world.guest]) {
+      for (const itemId of Object.values(world.items)) {
+        await api.call("DELETE", `items/${itemId}/claim`, who);
+      }
+    }
+    expect(await all()).toEqual(before);
+  });
+});

@@ -1,7 +1,9 @@
 import { Module } from "@nestjs/common";
+import { ClaimsModule } from "../gifting/claims.module.js";
 import { GroupsModule } from "../groups/groups.module.js";
 import { UsersModule } from "../users/users.module.js";
 import { Audiences } from "./audiences.js";
+import { ItemHolds } from "./item-holds.js";
 import { ItemsController } from "./items.controller.js";
 import { ItemsService } from "./items.service.js";
 import { ListEndings } from "./list-endings.js";
@@ -13,11 +15,12 @@ import { WishlistsController } from "./wishlists.controller.js";
 import { WishlistsService } from "./wishlists.service.js";
 
 @Module({
-  imports: [GroupsModule, UsersModule],
+  imports: [ClaimsModule, GroupsModule, UsersModule],
   controllers: [WishlistsController, ItemsController, SharedController],
   providers: [
     WishlistsService,
     ItemsService,
+    ItemHolds,
     Audiences,
     ShareLinks,
     SharedLists,
@@ -25,6 +28,6 @@ import { WishlistsService } from "./wishlists.service.js";
     ShareTokens,
     { provide: SHARE_ENV, useFactory: () => process.env },
   ],
-  exports: [ListEndings],
+  exports: [ItemHolds, ListEndings],
 })
 export class WishlistsModule {}

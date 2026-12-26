@@ -290,10 +290,12 @@ describe("items (US3.2, FR-020, FR-021, FR-025)", () => {
       { title: "Чашка", url: null, imageUrl: null, price: null, note: null, quantity: 1 },
       { title: "Плед", price: { minor: 1, currency: "JPY" }, note: "рядок\nрядок", quantity: 999 },
     ]);
-    expect((await opened(link, reader))?.items).toEqual(items);
+    // a signed-in reader also gets the gifting state (US4), a visitor never does (FR-004)
+    const free = items.map((each) => ({ ...each, left: each.quantity, mine: null, givers: [] }));
+    expect((await opened(link, reader))?.items).toEqual(free);
     expect((await opened(link))?.items).toEqual(items);
     const seen = wishlistSchema.parse((await api.call("GET", `wishlists/${id}`, reader)).body);
-    expect(seen.items).toEqual(items);
+    expect(seen.items).toEqual(free);
   });
 
   it("refuse what is over a limit or no web address, and change nothing", async () => {

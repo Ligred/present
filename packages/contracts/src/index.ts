@@ -44,13 +44,20 @@ export {
   type Invite,
   type InvitePreview,
 } from "./invites.js";
+export { maxPriceMinor, maxQuantity } from "./values.js";
+export {
+  claimSchema,
+  giftSchema,
+  putClaimSchema,
+  type Claim,
+  type Gift,
+  type PutClaim,
+} from "./gifting.js";
 export {
   createItemSchema,
   createWishlistSchema,
   itemOrderSchema,
   itemSchema,
-  maxPriceMinor,
-  maxQuantity,
   noteMaxLength,
   ownWishlistSummarySchema,
   sharedWishlistSchema,
@@ -68,6 +75,8 @@ export {
   type OwnWishlist,
   type OwnWishlistSummary,
   type Price,
+  type ReaderAudience,
+  type ReaderItem,
   type ReaderWishlist,
   type SharedWishlist,
   type ShareToken,

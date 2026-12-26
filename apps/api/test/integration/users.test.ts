@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { Database } from "../../src/database/database.js";
+import { ClaimEndings } from "../../src/modules/gifting/claim-endings.js";
 import { GroupsService } from "../../src/modules/groups/groups.service.js";
 import { UsersService } from "../../src/modules/users/users.service.js";
 import { createTestDatabase } from "./test-database.js";
@@ -66,7 +67,7 @@ describe("users", () => {
   });
 
   it("knows whether a person belongs to any group", async () => {
-    const groups = new GroupsService(database);
+    const groups = new GroupsService(database, new ClaimEndings());
     const person = caller();
     await users.signIn(person);
     expect(await groups.hasMembership(person.id)).toBe(false);

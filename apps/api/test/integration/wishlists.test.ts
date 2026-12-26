@@ -84,7 +84,7 @@ describe("wishlists", () => {
       owner: { userId: owner.id, displayName: "Оля", avatarUrl: null },
       items: [wish],
     });
-    expect(read.body).not.toHaveProperty("audience");
+    expect(read.body.audience).toEqual(everyone);
   });
 
   it("names whom a selected list reaches today, and drops who left", async () => {

@@ -4,6 +4,7 @@ import { Database, type Transaction } from "../../database/database.js";
 import { badRequest, forbidden } from "../../http.js";
 import { canMergeGuest } from "../access/group-rules.js";
 import { TokenVerifier } from "../auth/token-verifier.js";
+import { ClaimEndings } from "../gifting/claim-endings.js";
 import { GroupsService } from "../groups/groups.service.js";
 import { UsersService } from "../users/users.service.js";
 import { ListEndings } from "../wishlists/list-endings.js";
@@ -19,6 +20,7 @@ export class AccountService {
     private readonly users: UsersService,
     private readonly groups: GroupsService,
     private readonly lists: ListEndings,
+    private readonly claims: ClaimEndings,
     private readonly verifier: TokenVerifier,
     private readonly auth: AuthAdmin,
   ) {}
@@ -38,16 +40,18 @@ export class AccountService {
       await this.lists.lock(tx, [userId]);
       if (!(await stillDue(tx))) return false;
       await this.lists.release(tx, userId);
-      await this.groups.release(tx, userId);
+      const left = await this.groups.release(tx, userId);
       await this.users.tombstone(tx, userId);
       await this.lists.forget(tx, userId);
+      await this.claims.forget(tx, userId);
+      await this.claims.afterLeaving(tx, left);
       return true;
     });
     if (erased) await this.forget(userId);
     return erased;
   }
 
-  /** Moves a guest's memberships and lists to an account and deletes the guest, in one step (US8.6). */
+  /** Moves a guest's memberships, lists and claims to an account and deletes the guest, in one step (US8.6). */
   async mergeGuest(me: Me, guestToken: string): Promise<void> {
     const guest = await this.verifier.verify(guestToken);
     if (!guest?.isGuest) throw badRequest();
@@ -63,6 +67,7 @@ export class AccountService {
       await this.groups.hand(tx, guest.id, me.id);
       await this.lists.hand(tx, guest.id, me.id);
       await this.users.tombstone(tx, guest.id);
+      await this.claims.hand(tx, guest.id, me.id);
     });
     await this.forget(guest.id);
   }

@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { Audience, NamedAudience } from "@present/contracts";
+import type { Audience, NamedAudience, ReaderAudience } from "@present/contracts";
 import { eq, inArray } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import { badRequest } from "../../http.js";
@@ -66,6 +66,22 @@ export class Audiences {
           : { visibility },
       ]),
     );
+  }
+
+  /**
+   * The same for a reader (US3.3): only their own groups by name. Of anyone else they learn
+   * that there are others, not who the owner chose.
+   */
+  async asSeenBy(readerId: string, audience: NamedAudience): Promise<ReaderAudience> {
+    if (audience.visibility !== "selected") {
+      return { visibility: audience.visibility === "link" ? "link" : "connections" };
+    }
+    const mine = new Set((await this.groups.list(readerId)).map((group) => group.id));
+    const groups = audience.groups.filter((group) => mine.has(group.id));
+    const others =
+      groups.length < audience.groups.length ||
+      audience.people.some((person) => person.userId !== readerId);
+    return { visibility: "selected", groups, others };
   }
 
   private async names(ownerId: string, listIds: string[]) {
