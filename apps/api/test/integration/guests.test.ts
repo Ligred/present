@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { Database } from "../../src/database/database.js";
 import { AccountService } from "../../src/modules/account/account.service.js";
+import { CleanupService } from "../../src/modules/account/cleanup.service.js";
 import { UsersService } from "../../src/modules/users/users.service.js";
 import { startApi, type Person } from "./api-app.js";
 
@@ -217,12 +218,31 @@ describe("review follow-ups", () => {
     expect((await profile(who))?.display_name).toBeNull();
   });
 
-  it("keeps a guest that stopped being abandoned before cleanup reached them", async () => {
+  it("keeps a guest that came back after cleanup had listed them", async () => {
     const { guest, id } = await family();
+    await age(guest, 91);
+    const users = api.app.get(UsersService);
+    const read = users.liveGuests.bind(users);
+    // the list still says "abandoned" while the row no longer does
+    const listing = vi.spyOn(users, "liveGuests").mockImplementationOnce((async () => {
+      const stale = await read();
+      await age(guest, 0);
+      return stale;
+    }) as unknown as typeof read);
+
+    await api.app.get(CleanupService).run();
+
+    expect(listing).toHaveBeenCalledOnce();
+    expect(await memberships(guest)).toEqual({ [id]: "member" });
+    expect((await profile(guest))?.deleted_at).toBeNull();
+  });
+
+  it("erases a person once, however many deletions wait for them", async () => {
+    const who = await api.person("Оля");
     const account = api.app.get(AccountService);
 
-    expect(await account.erase(guest.id, async () => false)).toBe(false);
-    expect(await memberships(guest)).toEqual({ [id]: "member" });
+    expect(await account.erase(who.id)).toBe(true);
+    expect(await account.erase(who.id)).toBe(false);
   });
 
   it("answers a refused cleanup call like a route that is not there", async () => {

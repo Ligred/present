@@ -104,6 +104,10 @@ export class UsersService {
       .where(and(eq(profiles.id, id), isNull(profiles.deletedAt)));
   }
 
+  async isLive(tx: Transaction, id: string): Promise<boolean> {
+    return (await tx.$count(profiles, and(eq(profiles.id, id), isNull(profiles.deletedAt)))) > 0;
+  }
+
   liveGuests() {
     return this.database.db.select(activity).from(profiles).where(liveGuest());
   }

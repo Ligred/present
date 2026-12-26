@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateInvite, useGroupAction, useInvites } from "../../api/groups.js";
 import { Field, primaryButton } from "../auth/field.js";
-import { row, softButton } from "../ui/buttons.js";
+import { row } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";

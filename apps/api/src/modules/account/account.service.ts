@@ -25,11 +25,12 @@ export class AccountService {
 
   /**
    * Removes a person's data, leaves a tombstone and deletes the auth user (FR-012).
-   * `stillDue` is asked under the person's lock; when it says no, nothing happens.
+   * `stillDue` is asked under the person's lock; when it says no, nothing happens. By default
+   * that is when they were deleted or merged away while the request waited.
    */
   async erase(
     userId: string,
-    stillDue: (tx: Transaction) => Promise<boolean> = async () => true,
+    stillDue: (tx: Transaction) => Promise<boolean> = (tx) => this.users.isLive(tx, userId),
   ): Promise<boolean> {
     this.auth.ensureConfigured();
     const erased = await this.database.db.transaction(async (tx) => {

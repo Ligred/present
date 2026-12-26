@@ -145,7 +145,7 @@ describe("expiry, use limit and revoking (FR-006)", () => {
   });
 
   it("stops a revoked invite at once; revoking again changes nothing", async () => {
-    const { id, owner } = await family();
+    const { id } = await family();
     const [admin, member] = [await api.person("Bo"), await api.person("Cy")];
     await join(id, admin, "admin");
     await join(id, member);
