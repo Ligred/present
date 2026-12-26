@@ -17,12 +17,24 @@ export async function signUp(page: Page, name: string) {
   await expect(page.getByLabel("Код", { exact: true })).toHaveCount(0);
 }
 
-/** Another person in their own browser profile. */
+let visitors = 0;
+
+/**
+ * Another person in their own browser profile and at their own address, because opening
+ * invites is limited per address.
+ */
 export async function visitor(browser: Browser) {
   const context = await browser.newContext({
     locale: "uk-UA",
     storageState: { cookies: [], origins: [] },
   });
+  visitors += 1;
+  const address = `10.0.${process.pid % 256}.${visitors % 256}`;
+  await context.route("**/api/invites/preview", (route) =>
+    route.continue({
+      headers: { ...route.request().headers(), "x-vercel-forwarded-for": address },
+    }),
+  );
   return context.newPage();
 }
 

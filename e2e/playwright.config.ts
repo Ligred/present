@@ -35,6 +35,8 @@ export default defineConfig({
         DATABASE_URL: supabase.databaseUrl,
         // seals share links on the throwaway local database
         APP_ENCRYPTION_KEY: Buffer.alloc(32, "local").toString("base64"),
+        // believes the address that a visitor of a test comes from, as on Vercel
+        VERCEL: "1",
       },
       reuseExistingServer: false,
     },

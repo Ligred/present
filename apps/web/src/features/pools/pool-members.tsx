@@ -1,4 +1,5 @@
 import type { Pool } from "@present/contracts";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
 import { row, softButton } from "../ui/buttons.js";
@@ -90,7 +91,7 @@ function Received({ poolId, member }: { poolId: string; member: Member }) {
   const { t } = useTranslation();
   const action = useAction();
   // shown at once, so the tick does not jump back while the answer is on its way
-  const received = action.isPending ? !member.received : member.received;
+  const [asked, setAsked] = useState<boolean>();
   const label = t("pool.received");
 
   return (
@@ -100,15 +101,20 @@ function Received({ poolId, member }: { poolId: string; member: Member }) {
           type="checkbox"
           className="size-5 shrink-0 accent-ink"
           aria-label={`${label}: ${member.displayName}`}
-          checked={received}
+          checked={asked ?? member.received}
           disabled={action.isPending}
-          onChange={() =>
-            action.mutate({
-              method: "PUT",
-              path: `pools/${poolId}/members/${member.userId}/received`,
-              body: { received: !member.received },
-            })
-          }
+          onChange={() => {
+            const received = !member.received;
+            setAsked(received);
+            action.mutate(
+              {
+                method: "PUT",
+                path: `pools/${poolId}/members/${member.userId}/received`,
+                body: { received },
+              },
+              { onSettled: () => setAsked(undefined) },
+            );
+          }}
         />
         {label}
       </label>

@@ -13,6 +13,9 @@ import {
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
+// three people sign up in each of these journeys
+test.describe.configure({ timeout: 90_000 });
+
 const confirmWith = (page: Page, name: string) =>
   page.getByRole("alertdialog").getByRole("button", { name, exact: true }).click();
 const meter = (page: Page) => page.getByRole("meter", { name: "Зібрано" });
