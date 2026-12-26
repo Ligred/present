@@ -84,7 +84,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 ## Phase 4: claims (PR 4). First usable release
 
 - [ ] T030 [J] Claims API with row lock (US4, FR-002, FR-005, FR-022, FR-023), route-enumerating surprise test (SC-002), race test (SC-004), claimer name rules, guest link access (FR-015), merge and deletion of claims, claims released when a claimer leaves or is removed from the group (FR-005), also when an item moves to a list the claimer cannot read; "no longer on the list" looks at the list and the item · CHECK: `vp run api#test:integration -- claims surprise && echo CLAIMS OK` EXPECT: `CLAIMS OK`
-- [ ] T031 [M] Claim controls and "My gifts" · CHECK: `vp run e2e -- claims && echo E2E OK` EXPECT: `E2E OK`
+- [ ] T031 [M] Claim controls and "My gifts"; a friend's list also says that the owner will not learn who takes what, and decide whether readers see the audience (US3.3) · CHECK: `vp run e2e -- claims && echo E2E OK` EXPECT: `E2E OK`
 - [ ] T033 [J] Scheduled health check and encrypted database dump with a tested restore, before the first real users
   - AC: a dump from preview is restored into an empty database and the row counts match.
   - CHECK: `vp run restore-drill && echo RESTORE OK` EXPECT: `RESTORE OK`

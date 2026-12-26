@@ -81,6 +81,11 @@ export function AudienceForm({
         ) : (
           <Failure error={groups.error ?? people.error} />
         ))}
+      {initial.visibility === "link" && visibility !== "link" && (
+        <p role="status" className="mb-4 font-bold">
+          {t("audience.linkEnds")}
+        </p>
+      )}
       <button type="submit" className={primaryButton} disabled={busy || nobody}>
         {submit}
       </button>

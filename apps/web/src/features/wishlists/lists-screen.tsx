@@ -20,7 +20,7 @@ export function ListsScreen() {
       title={t("lists.title")}
       action={<NewList trigger={t("list.new")} className={softButton} />}
     >
-      <Failure error={lists.error} />
+      <Failure error={lists.error} onRetry={() => void lists.refetch()} />
       {lists.isPending && <Loading />}
       {lists.data?.length === 0 && (
         <EmptyList title={t("lists.empty")} body={t("lists.emptyHint")} />

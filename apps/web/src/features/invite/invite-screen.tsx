@@ -23,7 +23,10 @@ export function InviteScreen() {
 
   if (!token || preview.isError) return <DeadInvite error={preview.error} />;
   if (!preview.data) return null;
-  if (signingIn) return <AuthScreen onSignedIn={() => setSigningIn(false)} />;
+  if (signingIn) {
+    const leave = () => setSigningIn(false);
+    return <AuthScreen onSignedIn={leave} onBack={leave} />;
+  }
   return (
     <Invitation
       token={token}

@@ -21,13 +21,19 @@ export function PersonLists() {
   if (first) return <Navigate to="/lists/$listId" params={{ listId: first.id }} replace />;
 
   const error = lists.error ?? people.error;
-  if (error) return <Failure error={error} />;
+  if (error) {
+    const retry = () => {
+      void lists.refetch();
+      void people.refetch();
+    };
+    return <Failure error={error} onRetry={retry} />;
+  }
   if (!lists.isFetchedAfterMount || !people.data) return <Loading />;
   const person = people.data.find((each) => each.userId === userId);
   if (!person) return <NotFound />;
   return (
     <Screen title={t("list.of", { name: person.displayName })} back="/people">
-      <EmptyList title={t("list.noWishes")} body={t("list.noWishesHint")} />
+      <EmptyList title={t("list.noneOpen")} body={t("list.noneOpenHint")} />
     </Screen>
   );
 }

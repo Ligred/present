@@ -1,5 +1,5 @@
 import type { VisitorWishlist } from "@present/contracts";
-import { Navigate, useLocation } from "@tanstack/react-router";
+import { Link, Navigate, useLocation } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/client.js";
@@ -8,6 +8,7 @@ import { useSession } from "../../auth/use-session.js";
 import { AuthScreen } from "../auth/auth-screen.js";
 import { primaryButton } from "../auth/field.js";
 import { loadPending } from "../auth/flow.js";
+import { linkButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { EmptyList } from "./empty-list.js";
@@ -24,11 +25,22 @@ export function SharedScreen() {
   // a code step survives a reload, so the sign-in it belongs to is shown again
   const [signingIn, setSigningIn] = useState(() => loadPending().step !== "welcome");
 
-  if (signingIn && session === false) return <AuthScreen onSignedIn={() => setSigningIn(false)} />;
+  if (signingIn && session === false) {
+    const leave = () => setSigningIn(false);
+    return <AuthScreen onSignedIn={leave} onBack={leave} />;
+  }
   const dead = shared.error instanceof ApiError && shared.error.status === 404;
   if (!token || dead) return <DeadLink />;
   if (!shared.data) {
-    return <Page>{shared.error ? <Failure error={shared.error} /> : <Loading />}</Page>;
+    return (
+      <Page>
+        {shared.error ? (
+          <Failure error={shared.error} onRetry={() => void shared.refetch()} />
+        ) : (
+          <Loading />
+        )}
+      </Page>
+    );
   }
   // whoever can come back without the link reads the list inside the app
   if (shared.data.role !== "visitor") {
@@ -51,12 +63,19 @@ function VisitorList({
   onSignIn: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
-  const signIn = onSignIn && (
+  const signIn = onSignIn ? (
     <>
       <p className="mb-3 text-muted">{t("shared.signInHint")}</p>
       <button type="button" className={primaryButton} onClick={onSignIn}>
         {t("shared.signIn")}
       </button>
+    </>
+  ) : (
+    <>
+      <p className="mb-3 text-muted">{t("shared.needAccount")}</p>
+      <Link to="/profile" className={linkButton}>
+        {t("account.keep")}
+      </Link>
     </>
   );
 
@@ -77,7 +96,7 @@ function VisitorList({
           <EmptyList title={t("list.noWishes")} body={t("list.noWishesHint")} />
         )}
       </div>
-      {signIn && <div className="mx-auto max-w-sm text-center">{signIn}</div>}
+      <div className="mx-auto max-w-sm text-center">{signIn}</div>
     </Page>
   );
 }
@@ -91,7 +110,10 @@ function DeadLink() {
       <p role="alert" className="font-bold">
         {t("shared.invalid")}
       </p>
-      <p className="text-muted">{t("shared.askAgain")}</p>
+      <p className="mb-6 text-muted">{t("shared.askAgain")}</p>
+      <Link to="/" className={linkButton}>
+        {t("notFound.home")}
+      </Link>
     </Page>
   );
 }

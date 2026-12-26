@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { Me, UpdateMe } from "@present/contracts";
-import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import { unauthenticated } from "../../http.js";
 import type { Caller } from "../auth/caller.js";
@@ -110,6 +110,16 @@ export class UsersService {
 
   liveGuests() {
     return this.database.db.select(activity).from(profiles).where(liveGuest());
+  }
+
+  /** Until the transaction ends nobody can add a row that names one of these people. */
+  async lockProfiles(tx: Transaction, ids: string[]): Promise<void> {
+    await tx
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(inArray(profiles.id, ids))
+      .orderBy(asc(profiles.id))
+      .for("update");
   }
 
   /** One live guest, locked so no request can record activity until the transaction ends. */

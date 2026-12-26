@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useGroups } from "../../api/groups.js";
 import { useAddItem, useMyLists } from "../../api/wishlists.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
@@ -31,13 +32,16 @@ function Form({ listId, close }: { listId: string | undefined; close: () => void
   const router = useRouter();
   const lists = useMyLists();
   const add = useAddItem();
+  const alone = useGroups().data?.length === 0;
   if (!lists.data) return <Failure error={lists.error} />;
   const first = { title: t("list.first"), audience: { visibility: "connections" as const } };
 
   return (
     <>
       {lists.data.length === 0 && (
-        <p className="mb-4 text-muted">{t("list.firstHint", { name: first.title })}</p>
+        <p className="mb-4 text-muted">
+          {t(alone ? "list.firstHintAlone" : "list.firstHint", { name: first.title })}
+        </p>
       )}
       <ItemForm
         initial={emptyItem}

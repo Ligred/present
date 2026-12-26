@@ -9,6 +9,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, fieldClass, primaryButton, someText, TextArea } from "../auth/field.js";
 import { Choice } from "../ui/choice.js";
+import { useAudienceWords } from "./audience-words.js";
 import {
   photoAddress,
   toItem,
@@ -29,7 +30,7 @@ export function ItemForm({
   onSubmit,
 }: {
   initial: Form;
-  /** The person's lists, to choose where the item goes. */
+  /** The person's lists, to choose where the item goes and to see who reads it there. */
   lists: OwnWishlistSummary[];
   listId: string | undefined;
   submit: string;
@@ -62,9 +63,7 @@ export function ItemForm({
     >
       {/* always there, so the form does not move under a finger when a photo appears */}
       <Photo url={preview} className="h-40 rounded-photo" />
-      {lists.length > 1 && (
-        <ListSelect lists={lists} value={target ?? lists[0]?.id} onChange={setTarget} />
-      )}
+      <ListSelect lists={lists} value={target ?? lists[0]?.id} onChange={setTarget} />
       <Field
         label={t("item.title")}
         pattern={someText}
@@ -139,22 +138,32 @@ function ListSelect({
   onChange: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const words = useAudienceWords();
+  const chosen = lists.find((list) => list.id === value);
+  if (!chosen) return null;
 
   return (
-    <label className="block">
-      <span className="mb-1 block text-small font-bold">{t("item.list")}</span>
-      <select
-        className={fieldClass}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {lists.map((list) => (
-          <option key={list.id} value={list.id}>
-            {list.title}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div>
+      {lists.length > 1 ? (
+        <label className="block">
+          <span className="mb-1 block text-small font-bold">{t("item.list")}</span>
+          <select
+            className={fieldClass}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          >
+            {lists.map((list) => (
+              <option key={list.id} value={list.id}>
+                {list.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <p className="font-bold break-words">{chosen.title}</p>
+      )}
+      <p className="mt-1 text-small break-words text-muted">{words(chosen.audience)}</p>
+    </div>
   );
 }
 

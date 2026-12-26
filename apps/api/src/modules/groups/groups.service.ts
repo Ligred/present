@@ -126,6 +126,13 @@ export class GroupsService {
    * longest-standing admin, else registered member, else is deleted; never to a guest.
    */
   async release(tx: Transaction, userId: string): Promise<void> {
+    // all their groups before their role is read, so a transfer to them cannot slip between
+    await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(memberOf(userId, groups.id))
+      .orderBy(asc(groups.id))
+      .for("no key update");
     const owned = await tx
       .select({ groupId: groupMembers.groupId })
       .from(groupMembers)

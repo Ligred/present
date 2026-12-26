@@ -26,7 +26,7 @@ import { ListsScreen } from "./features/wishlists/lists-screen.js";
 import { PersonLists } from "./features/wishlists/person-lists.js";
 import { SharedScreen } from "./features/wishlists/shared-screen.js";
 
-const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFound });
+const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: () => <NotFound /> });
 
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -102,7 +102,7 @@ const appRoutes = appRoute.addChildren([
   page("/groups/$groupId", GroupScreen),
   page("/profile", ProfileScreen),
   // any other address stays inside the shell, so it keeps the tab bar and the offline state
-  page("/$", NotFound),
+  page("/$", () => <NotFound />),
 ]);
 // open to everyone: a visitor sees which group invites them before signing in
 const inviteRoute = createRoute({

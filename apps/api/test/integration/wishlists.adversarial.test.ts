@@ -930,6 +930,60 @@ describe("an account that ends while it is used", () => {
     );
   });
 
+  it("is refused in an audience when the deletion came first (FR-012)", async () => {
+    const [owner, leaver] = [await api.person("Owner"), await api.person("Leaver")];
+    await group(owner, leaver);
+    const id = await list(owner);
+
+    const { ended } = await whileHeld(
+      (tx) => tx`select 1 from profiles where id = ${leaver.id} for update`,
+      [
+        calling(1, "DELETE", "me", leaver),
+        calling(2, "PATCH", `wishlists/${id}`, owner, { audience: chosen([leaver]) }),
+      ],
+    );
+
+    expect(ended).toEqual([204, 400]);
+    expect(await api.sql`select 1 from wishlist_people where user_id = ${leaver.id}`).toHaveLength(
+      0,
+    );
+  });
+
+  it("leaves an owner in a group that was just given to it (FR-011)", async () => {
+    const [owner, heir, third] = [
+      await api.person("Owner"),
+      await api.person("Heir"),
+      await api.person("Third"),
+    ];
+    const family = await group(owner, heir, third);
+
+    const { ended } = await whileHeld(
+      (tx) => tx`select 1 from groups where id = ${family} for update`,
+      [
+        calling(1, "POST", `groups/${family}/transfer`, owner, { userId: heir.id }),
+        calling(2, "DELETE", "me", heir),
+      ],
+    );
+
+    // the new owner may be gone before the answer is read back
+    expect(ended).toEqual([expect.toSatisfy((status: number) => status < 500), 204]);
+    const roles = await api.sql`select user_id, role from group_members
+      where group_id = ${family} and role = 'owner'`;
+    expect(roles.map((row) => row.user_id)).toEqual([owner.id]);
+  });
+
+  it("does not collide with another member of the same groups who ends theirs", async () => {
+    const [owner, member] = [await api.person("Owner"), await api.person("Member")];
+    const both = [await group(owner, member), await group(owner, member)].toSorted();
+
+    const { ended } = await whileHeld(
+      (tx) => tx`select 1 from groups where id = ${both[0] ?? ""} for update`,
+      [calling(1, "DELETE", "me", owner), calling(2, "DELETE", "me", member)],
+    );
+
+    expect(ended).toEqual([204, 204]);
+  });
+
   it("does not collide with a friend who saves a list shared with it and its group", async () => {
     const [owner, leaver] = [await api.person("Owner"), await api.person("Leaver")];
     const family = await group(leaver, owner);
@@ -1033,6 +1087,40 @@ describe("a guest merged while lists change (US8.6)", () => {
     expect(ended).toEqual([204]);
     expect(await grantsOf(account)).toEqual([id]);
     expect(await grantsOf(guest)).toEqual([]);
+  });
+
+  it("brings back no access the owner is taking away", async () => {
+    const { owner, account, guest, merge } = await withGuest();
+    const linked = await list(owner, byLink);
+    await open(await linkOf(owner, linked), guest);
+    const named = await list(owner, chosen([guest]));
+
+    const { ended } = await whileHeld(
+      async (tx) => {
+        await tx`select 1 from wishlists where id in (${linked}, ${named}) for update`;
+        await tx`delete from link_grants where wishlist_id = ${linked}`;
+        await tx`delete from wishlist_people where wishlist_id = ${named}`;
+      },
+      [merge(1)],
+    );
+
+    expect(ended).toEqual([204]);
+    expect(await grantsOf(account)).toEqual([]);
+    expect(await api.sql`select 1 from wishlist_people where user_id = ${account.id}`).toHaveLength(
+      0,
+    );
+  });
+
+  it("does not block a friend's list that names the guest again", async () => {
+    const { owner, guest, merge } = await withGuest();
+    const id = await list(owner, chosen([guest]));
+
+    const { ended } = await whileHeld(
+      (tx) => tx`select 1 from wishlist_people where wishlist_id = ${id} for update`,
+      [merge(1), calling(2, "PATCH", `wishlists/${id}`, owner, { audience: chosen([guest]) })],
+    );
+
+    expect(ended).toEqual([204, 400]);
   });
 
   it("does not block a list the account is making for that same guest", async () => {

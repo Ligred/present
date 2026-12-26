@@ -36,6 +36,7 @@ export const en: Translation = {
     back: "Back",
     optional: "Optional",
     loading: "Loading",
+    retry: "Try again",
   },
   errors: {
     generic: "Something went wrong. Try again.",
@@ -70,6 +71,8 @@ export const en: Translation = {
     new: "New list",
     first: "My wishes",
     firstHint: "The list “{{name}}” is made for you. All your groups will see it.",
+    firstHintAlone:
+      "The list “{{name}}” is made for you. Your groups will see it once you have some.",
     next: "Next: who sees it",
     create: "Create list",
     title: "Name",
@@ -88,12 +91,16 @@ export const en: Translation = {
     byLink: "You are here through a link.",
     noWishes: "No wishes yet",
     noWishesHint: "As soon as something is added, it appears here.",
+    noneOpen: "No lists open to you",
+    noneOpenHint: "As soon as a list is opened to you, it appears here.",
+    closed:
+      "The list may have been closed or deleted. If it came through a link, ask for a new one.",
   },
   audience: {
     title: "Who sees it",
     question: "Who sees the list",
     who: "Who exactly",
-    groupsCount: "A group counts while you are both in it.",
+    groupsCount: "People in a group see the list while you and they are both in it.",
     noGroups: "Create or join a group first: only people from your groups can be chosen.",
     private: "Only me",
     selected: "Chosen people and groups",
@@ -103,8 +110,10 @@ export const en: Translation = {
       private: "Nobody else will see it",
       selected: "Only the ones you tick",
       connections: "And everyone who joins later",
-      link: "Reading works without signing in",
+      link: "Reading works without signing in. Your groups see the list only after opening the link.",
     },
+    linkEnds:
+      "The link will stop working. If you open the list by link again, it will be a new one.",
     group: "the group “{{name}}”",
     more: "{{total}} more",
     now: {
@@ -150,7 +159,7 @@ export const en: Translation = {
     question: "Open the list to anyone with the link?",
     warning:
       "Then everyone who has the link can read it, even without signing in. Whoever saw the list before sees it again only after opening the link.",
-    open: "Open it",
+    open: "Make it available",
     hint: "Whoever has the link can read. To take a gift, they need to sign in.",
     link: "Link",
     copy: "Copy",
@@ -164,6 +173,7 @@ export const en: Translation = {
     signIn: "Sign in",
     signInHint: "Sign in to take a gift. We will bring you back to this list.",
     invalid: "This link does not work",
+    needAccount: "To take a gift, you need an account.",
     askAgain: "Ask the list’s owner for a new link.",
   },
   invite: {
@@ -196,7 +206,7 @@ export const en: Translation = {
     sendCode: "Send code",
     google: "Add Google",
     exists: "That account already exists.",
-    existsHint: "Sign in to it and the guest’s groups move there. The guest is deleted.",
+    existsHint: "Sign in to it and the guest’s groups and lists move there. The guest is deleted.",
     merge: "Sign in and move",
     mergeGoogle: "Sign in with Google and move",
     delete: "Delete account",

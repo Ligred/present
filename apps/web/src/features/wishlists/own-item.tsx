@@ -1,4 +1,5 @@
 import type { Item, OwnWishlist } from "@present/contracts";
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
@@ -46,6 +47,7 @@ export function OwnItem({ list, item }: { list: OwnWishlist; item: Item }) {
 
 function EditItem({ list, item, close }: { list: OwnWishlist; item: Item; close: () => void }) {
   const { t } = useTranslation();
+  const router = useRouter();
   const lists = useMyLists();
   const save = useAction();
 
@@ -64,7 +66,15 @@ function EditItem({ list, item, close }: { list: OwnWishlist; item: Item; close:
               path: `items/${item.id}`,
               body: { ...values, ...(target !== list.id && { wishlistId: target }) },
             },
-            { onSuccess: close },
+            {
+              onSuccess: () => {
+                close();
+                // a wish that moved is shown where it went
+                if (target && target !== list.id) {
+                  void router.navigate({ to: "/lists/$listId", params: { listId: target } });
+                }
+              },
+            },
           )
         }
       />

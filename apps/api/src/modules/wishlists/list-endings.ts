@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
 import type { Transaction } from "../../database/database.js";
 import { items, linkGrants, wishlistPeople, wishlists } from "./wishlists.schema.js";
 import { activeListsOf, listsPerUser, tooManyLists } from "./wishlists.service.js";
@@ -53,26 +53,25 @@ export class ListEndings {
     for (const table of audiences) await tx.delete(table).where(eq(table.userId, userId));
   }
 
-  /** Gives a guest's lists, and the lists shared with them, to an account (US8.6). */
+  /**
+   * Gives a guest's lists, and the lists shared with them, to an account (US8.6). Both
+   * profiles are locked by now, so no row that names either can appear meanwhile.
+   */
   async hand(tx: Transaction, guestId: string, accountId: string): Promise<void> {
     await tx.update(wishlists).set({ ownerId: accountId }).where(eq(wishlists.ownerId, guestId));
     if ((await tx.$count(wishlists, activeListsOf(accountId))) > listsPerUser) {
       throw tooManyLists();
     }
     for (const table of audiences) {
+      const already = tx
+        .select({ id: table.wishlistId })
+        .from(table)
+        .where(eq(table.userId, accountId));
+      // rows are changed, not copied: one that the owner is deleting now must not come back
       await tx
-        .insert(table)
-        .select(
-          tx
-            .select({
-              wishlistId: table.wishlistId,
-              userId: sql<string>`${accountId}::uuid`.as("user_id"),
-              createdAt: table.createdAt,
-            })
-            .from(table)
-            .where(eq(table.userId, guestId)),
-        )
-        .onConflictDoNothing();
+        .update(table)
+        .set({ userId: accountId })
+        .where(and(eq(table.userId, guestId), notInArray(table.wishlistId, already)));
       await tx.delete(table).where(eq(table.userId, guestId));
       // nobody is a reader of their own list
       await tx
