@@ -52,7 +52,7 @@ test("a guest is told that links are read only with an account, and saves by han
   await page.goto("/people");
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill("Сім’я");
-  await page.getByLabel("Значок").fill("🏠");
+  await page.getByRole("radio", { name: "Дім" }).check();
   await button(page, "Створити групу").click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
@@ -61,7 +61,7 @@ test("a guest is told that links are read only with an account, and saves by han
   await button(guest, "Продовжити як гість").click();
   await guest.getByLabel("Ім’я").fill("Дід Василь");
   await button(guest, "Приєднатися").click();
-  await expect(heading(guest, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(guest, "🏡 Сім’я")).toBeVisible();
 
   await newList(guest, "Мої бажання");
   await button(guest, "Додати бажання").click();

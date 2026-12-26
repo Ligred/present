@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { nameSchema } from "./text.js";
+import { nameSchema, webUrlSchema } from "./text.js";
 
 const daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -25,6 +25,8 @@ export const meSchema = z.strictObject({
 export const updateMeSchema = z
   .strictObject({
     displayName: nameSchema(displayNameMaxLength),
+    // other people's browsers load it, on a page that is itself https
+    avatarUrl: webUrlSchema.refine((url) => url.startsWith("https:")).nullable(),
     birthday: birthdaySchema.nullable(),
     locale: localeSchema,
   })

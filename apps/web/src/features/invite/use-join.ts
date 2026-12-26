@@ -10,7 +10,11 @@ export function useJoin(token: string) {
       { token, name },
       {
         onSuccess: (group) =>
-          void router.navigate({ to: "/groups/$groupId", params: { groupId: group.id } }),
+          void router.navigate({
+            to: "/groups/$groupId",
+            params: { groupId: group.id },
+            replace: true,
+          }),
       },
     );
   return { join, busy: accept.isPending, error: accept.error };

@@ -30,7 +30,7 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 
 ### US2 (P1) Groups
 
-1. **Given** a user, **when** they create a group (name, emoji), **then** they are its owner.
+1. **Given** a user, **when** they create a group (a name and one of five ready icons), **then** they are its owner.
 2. **Given** any registered member, **when** they create an invite link, **then** anyone who opens it can join with Google, by registering or signing in with email, or as a guest, until it expires (default 7 days), reaches its use limit, or is revoked.
 3. **Given** an owner, **when** they remove a member or change a role, **then** access changes on the next request.
 4. **Given** a member of several groups, **then** Home and People show each group separately and each person once.
@@ -43,7 +43,7 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 4. **Given** a guest, **then** they cannot create groups, events or gift pools, invite people, hold the admin or owner role, use the "anyone with the link" visibility or share links, or use link preview. Members see them marked "guest".
 5. **Given** a guest, **when** they add Google or email and password, **then** the same account becomes a full one and keeps everything.
 6. **Given** a guest whose Google account or email already belongs to another account, **when** they sign in to that account and confirm, **then** the guest's memberships, lists, reservations, pledges and event places move to it in one step and the guest account is deleted. No invite is needed. If both hold a claim or pledge on the same thing, the account's own is kept, except that money a pool's organizer already has is never lost: it counts instead of a pledge that was not handed over, and two received amounts are added; if both are in one drawn event, it asks for a redraw. A failed sign-in changes nothing.
-7. **Given** a guest, **then** the app says that access lives only in this browser and offers to create an account.
+7. **Given** a guest, **then** the app says that access lives only in this browser and offers to create an account. The step with the code from the letter shows the address, survives a reload, and offers a new code and another address.
 
 ### US3 (P1) Wishlists, items and visibility
 
@@ -126,6 +126,7 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 - **FR-010** Three ways in: Google, email with password (confirmed by code, at least 8 characters), and guest (only through a valid invite). Auth forms, registration and guest entry are protected by CAPTCHA.
 - **FR-013** A guest session that belongs to no group can do nothing but accept an invite and delete itself. Every guest restriction of US8 is enforced by the API, not by the screens.
 - **FR-015** An event or pool that includes a guest MUST be bound to a group, and everyone in it must be a member of that group. A guest who does not share a current group with a list owner gets no link grant and no claim state; this is checked on every read and claim. Guests are skipped when a pool passes to a new organizer (FR-008).
+- **FR-017** A person's photo comes from Google or from a link they give in their profile (`https` only); without one their first letter stands for it.
 - **FR-016** A birthday is optional and stored as day and month only. It is shown only to the user and their connections, never to signed-out readers or link holders who are not connections. A 29 February birthday counts as 28 February in other years.
 - **FR-014** A guest with no activity for 90 days, or removed from their last group, is deleted as in FR-012.
 - **FR-011** A group has exactly one owner. The owner transfers ownership before leaving, or deletes the group. Any registered member invites; an invite is revoked by its creator or an admin. Admins remove members but not the owner or other admins; only the owner changes roles.
@@ -148,7 +149,7 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 
 - **FR-040** Ukrainian and English from the first screen; no user-facing text outside the translation files.
 - **FR-041** Designed for 360–430 px first; usable to 1440 px.
-- **FR-042** Installable PWA; the app shell loads offline and shows an offline state. No offline editing, and no personal data in the service worker cache; API responses send `Cache-Control: no-store` and the query cache is cleared on sign-out.
+- **FR-042** Installable PWA; the app shell loads offline and shows an offline state; what was being typed comes back with the connection. No offline editing, and no personal data in the service worker cache; API responses send `Cache-Control: no-store` and the query cache is cleared on sign-out.
 - **FR-043** WCAG 2.2 AA: contrast, keyboard, focus, names, targets of at least 44 px, reduced motion.
 - **FR-044** Light and dark themes.
 

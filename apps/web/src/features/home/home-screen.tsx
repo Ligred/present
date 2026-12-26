@@ -14,6 +14,7 @@ import { daysUntil } from "../events/day.js";
 import { NextEvents, nextEvents } from "../events/events-screen.js";
 import { InviteSheet } from "../groups/invite-sheet.js";
 import { NewGroup } from "../groups/new-group.js";
+import { mayRevoke } from "../groups/permissions.js";
 import { PersonLine } from "../groups/person-line.js";
 import { Screen } from "../shell/screen.js";
 import { Avatar } from "../ui/avatar.js";
@@ -150,7 +151,7 @@ function Start({
   return (
     <EmptyList title={t("home.start")} body={t(group ? "home.inviteHint" : "home.startHint")}>
       {group ? (
-        <InviteSheet groupId={group.id} />
+        <InviteSheet groupId={group.id} mayRevoke={mayRevoke(me.id, group.role)} />
       ) : (
         <NewGroup trigger={t("group.create")} className={linkButton} />
       )}

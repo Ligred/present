@@ -67,6 +67,14 @@ export const en: Translation = {
   group: {
     name: "Name",
     emoji: "Sign",
+    icons: {
+      home: "Home",
+      studies: "Studies",
+      work: "Work",
+      party: "Party",
+      sport: "Sport",
+      own: "The present one",
+    },
     create: "Create group",
     save: "Save",
     settings: "Group settings",
@@ -224,6 +232,9 @@ export const en: Translation = {
     link: "Link",
     copy: "Copy",
     copied: "Copied",
+    share: "Share",
+    forOne: "For one person only",
+    forOneHint: "It works once.",
     active: "Active invitations",
     until: "Works until {{date}} · joined: {{uses}}",
     revoke: "Revoke",
@@ -244,6 +255,7 @@ export const en: Translation = {
     keep: "Keep your access",
     newPassword: "New password",
     sendCode: "Send code",
+    otherEmail: "Another email",
     google: "Add Google",
     exists: "That account already exists.",
     existsHint:
@@ -598,6 +610,7 @@ export const en: Translation = {
     birthdayHint: "Optional, without the year. Only people in your groups see it.",
     birthdayHalf: "Choose both the day and the month.",
     birthdayNever: "There is no such date.",
+    photoWrong: "A link to a photo that begins with https is needed.",
     saveFailed: "Could not save.",
     clearBirthday: "Remove the date",
     signOut: "Sign out",
@@ -612,7 +625,7 @@ export const en: Translation = {
   },
   offline: {
     title: "No connection",
-    body: "Check your internet. Everything comes back as soon as you are online.",
+    body: "Check your internet. Nothing is lost: everything comes back as soon as you are online.",
   },
   waking: {
     title: "Waking up",

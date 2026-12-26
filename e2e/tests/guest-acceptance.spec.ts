@@ -93,7 +93,7 @@ const call = (
   });
 
 async function newGroup(request: APIRequestContext, owner: Person) {
-  const response = await call(request, "POST", "groups", owner, { name: "Сім’я", emoji: "🏠" });
+  const response = await call(request, "POST", "groups", owner, { name: "Сім’я", emoji: "🏡" });
   expect(response.status()).toBe(201);
   return ((await response.json()) as { id: string }).id;
 }
@@ -248,7 +248,7 @@ test("a guest sees the group and its people, and no administration", async ({ pa
   await page.getByLabel("Ім’я").fill("Гість Петро");
   await button(page, "Приєднатися").click();
 
-  await expect(heading(page, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(page, "🏡 Сім’я")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Оля" })).toContainText("Власник");
   await expect(page.getByRole("listitem").filter({ hasText: "Петро" })).toContainText("гість");
   await expect(button(page, "Налаштування групи")).toHaveCount(0);

@@ -32,9 +32,9 @@ async function createGroup(page: Page, name: string) {
   await page.goto("/people");
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill(name);
-  await page.getByLabel("Значок").fill("🏠");
+  await page.getByRole("radio", { name: "Дім" }).check();
   await button(page, "Створити групу").click();
-  await expect(heading(page, `🏠 ${name}`)).toBeVisible();
+  await expect(heading(page, `🏡 ${name}`)).toBeVisible();
 }
 
 async function inviteLink(page: Page) {
@@ -48,7 +48,7 @@ async function inviteLink(page: Page) {
 async function joinBy(page: Page, link: string, group: string) {
   await page.goto(link);
   await button(page, "Приєднатися").click();
-  await expect(heading(page, `🏠 ${group}`)).toBeVisible();
+  await expect(heading(page, `🏡 ${group}`)).toBeVisible();
 }
 
 test("an existing account signs in from the invitation and joins; a member reopens it", async ({
@@ -69,7 +69,7 @@ test("an existing account signs in from the invitation and joins; a member reope
   await signIn(friend, email, password);
   await expect(friend).toHaveURL(link);
   await button(friend, "Приєднатися").click();
-  await expect(heading(friend, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(friend, "🏡 Сім’я")).toBeVisible();
   await expect(row(friend, "Андрій")).toContainText("Учасник");
 
   // members who open the link again only open the group, and use no place
@@ -113,9 +113,9 @@ test("a new role reaches the member on their next request", async ({ page, brows
   await button(friend, "Налаштування групи").click();
   await friend.getByLabel("Назва").fill("Сусіди");
   await button(friend, "Зберегти").click();
-  await expect(heading(friend, "🏠 Сусіди")).toBeVisible();
+  await expect(heading(friend, "🏡 Сусіди")).toBeVisible();
   await page.reload();
-  await expect(heading(page, "🏠 Сусіди")).toBeVisible();
+  await expect(heading(page, "🏡 Сусіди")).toBeVisible();
 
   await button(page, "Дії: Андрій").click();
   await button(page, "Зробити учасником").click();

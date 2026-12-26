@@ -116,9 +116,11 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await second.reload();
   await expect(second.getByText("Подарунок куплено.")).toBeVisible();
   await expect(button(second, "Змінити мій внесок")).toHaveCount(0);
+  // back to where they came from
   await second.getByRole("link", { name: "Назад" }).click();
+  await expect(second).toHaveURL(/\/lists\//);
   // a finished pool is among what is over
-  await expect(second).toHaveURL(/\/gifting\?tab=past$/);
+  await second.goto("/gifting?tab=past");
   await expect(second.getByRole("link", { name: /Камера.*Отримувач: Оля.*куплено/ })).toBeVisible();
   await expectNoViolations(second);
   await picture(second, "pools-list");
@@ -150,7 +152,7 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
   await button(third, "Продовжити як гість").click();
   await third.getByLabel("Ім’я").fill("Дід Василь");
   await button(third, "Приєднатися").click();
-  await expect(heading(third, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(third, "🏡 Сім’я")).toBeVisible();
   await page.goto("/lists");
   await page.getByRole("link", { name: /Мої бажання/ }).click();
   await addWish(page, "Камера");
@@ -164,7 +166,7 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
     .getByLabel("Група")
     .selectOption({ label: "Без групи (гості не зможуть брати участь)" });
   await expect(dialog(first).getByRole("checkbox")).toHaveCount(1);
-  await first.getByLabel("Група").selectOption({ label: "🏠 Сім’я" });
+  await first.getByLabel("Група").selectOption({ label: "🏡 Сім’я" });
   await dialog(first)
     .getByRole("checkbox", { name: /Дід Василь/ })
     .check();

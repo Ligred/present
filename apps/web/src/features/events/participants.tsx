@@ -1,6 +1,7 @@
 import type { EventDetails } from "@present/contracts";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
+import { Avatar } from "../ui/avatar.js";
 import { row, softButton } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
@@ -27,6 +28,7 @@ export function Participants({ event, myId }: { event: EventDetails; myId: strin
       <ul ref={list} tabIndex={-1} className="mb-4 outline-none">
         {participants.map((person) => (
           <li key={person.userId} className={row}>
+            <Avatar person={person} className="size-11" />
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 font-bold break-words">
                 {person.userId === myId

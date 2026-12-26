@@ -50,7 +50,7 @@ test.describe("in Ukrainian", () => {
     await host.goto("/people");
     await button(host, "Нова група").click();
     await host.getByLabel("Назва").fill("Сім’я");
-    await host.getByLabel("Значок").fill("🏠");
+    await host.getByRole("radio", { name: "Дім" }).check();
     await button(host, "Створити групу").click();
     await button(host, "Запросити").click();
     await button(host, "Створити посилання").click();
@@ -59,7 +59,7 @@ test.describe("in Ukrainian", () => {
     await button(guest, "Продовжити як гість").click();
     await guest.getByLabel("Ім’я").fill("Гість Петро");
     await button(guest, "Приєднатися").click();
-    await expect(heading(guest, "🏠 Сім’я")).toBeVisible();
+    await expect(heading(guest, "🏡 Сім’я")).toBeVisible();
 
     const choices = dialog(guest).getByRole("radio");
     const link = dialog(guest).getByRole("radio", { name: "Усі, хто має посилання" });

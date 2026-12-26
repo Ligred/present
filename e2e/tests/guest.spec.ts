@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { confirm, emailCode, newEmail, register } from "./account.js";
+import { confirm, emailCode, newEmail, register, signIn } from "./account.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -33,9 +33,9 @@ async function invitation(browser: Browser) {
   await owner.goto("/people");
   await button(owner, "Нова група").click();
   await owner.getByLabel("Назва").fill("Сім’я");
-  await owner.getByLabel("Значок").fill("🏠");
+  await owner.getByRole("radio", { name: "Дім" }).check();
   await button(owner, "Створити групу").click();
-  await expect(heading(owner, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(owner, "🏡 Сім’я")).toBeVisible();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
   const link = await owner.getByLabel("Посилання").inputValue();
@@ -47,7 +47,7 @@ async function joinAsGuest(page: Page, link: string) {
   await button(page, "Продовжити як гість").click();
   await page.getByLabel("Ім’я").fill("Гість Петро");
   await button(page, "Приєднатися").click();
-  await expect(heading(page, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(page, "🏡 Сім’я")).toBeVisible();
 }
 
 const mine = (page: Page) => page.getByRole("listitem").filter({ hasText: "Гість Петро" });
@@ -76,6 +76,45 @@ test("a guest joins by link, adds an email and keeps the membership", async ({ b
   await expect(button(guest, "Запросити")).toBeVisible();
   await owner.reload();
   await expect(mine(owner)).not.toContainText("гість");
+});
+
+test("a guest who waits for the code can go on after a reload, a new code or a typo", async ({
+  browser,
+}) => {
+  const { link } = await invitation(browser);
+  const guest = await fresh(browser);
+  await joinAsGuest(guest, link);
+  await guest.goto("/profile");
+  await guest.getByLabel("Пошта").fill(newEmail());
+  await guest.getByLabel("Новий пароль").fill(password);
+  await button(guest, "Надіслати код").click();
+  await expect(codeField(guest)).toBeVisible();
+  await button(guest, "Інша пошта").click();
+
+  const email = newEmail();
+  await guest.getByLabel("Пошта").fill(email);
+  await button(guest, "Надіслати код").click();
+  await expect(guest.getByText(`Надіслали 6 цифр на ${email}.`)).toBeVisible();
+  await emailCode(email);
+  await guest.reload();
+  await expect(guest.getByText(`Надіслали 6 цифр на ${email}.`)).toBeVisible();
+  expect((await new AxeBuilder({ page: guest }).analyze()).violations).toEqual([]);
+
+  // the local auth server waits a second between two letters
+  await guest.waitForTimeout(1500);
+  const asked = Date.now();
+  await button(guest, "Надіслати новий код").click();
+  await expect(guest.getByText("Надіслали новий код.")).toBeVisible();
+  await codeField(guest).fill(await emailCode(email, asked));
+  // it was never stored, so it is asked for again
+  await guest.getByLabel("Новий пароль").fill(password);
+  await button(guest, "Підтвердити").click();
+  await expect(guest.getByRole("heading", { name: "Зберегти доступ" })).toHaveCount(0);
+
+  const later = await fresh(browser);
+  await later.goto("/");
+  await signIn(later, email, password);
+  await expect(later.getByRole("navigation")).toBeVisible();
 });
 
 test("a guest merges into an existing account, and a wrong password changes nothing", async ({
@@ -130,6 +169,6 @@ test("a guest deletes the account and is gone from the group", async ({ browser 
 
   await expect(button(guest, "Увійти поштою")).toBeVisible();
   await owner.reload();
-  await expect(heading(owner, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(owner, "🏡 Сім’я")).toBeVisible();
   await expect(mine(owner)).toHaveCount(0);
 });

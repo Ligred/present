@@ -130,6 +130,7 @@ function NamePicker({
           <Tick
             key={person.userId}
             label={person.displayName}
+            face={person}
             checked={names.people.includes(person.userId)}
             onChange={() => onChange({ ...names, people: toggled(names.people, person.userId) })}
           />

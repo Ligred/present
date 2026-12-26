@@ -7,6 +7,7 @@ import {
   personSchema,
   type AcceptInvite,
   type CreateGroup,
+  type CreateInvite,
   type GroupSummary,
 } from "@present/contracts";
 import { useQuery } from "@tanstack/react-query";
@@ -61,6 +62,6 @@ export const useAcceptInvite = () =>
   );
 
 export const useCreateInvite = (groupId: string) =>
-  useChange(async () =>
-    createdInviteSchema.parse(await api("POST", `groups/${groupId}/invites`, {})),
+  useChange(async (options: Pick<CreateInvite, "maxUses">) =>
+    createdInviteSchema.parse(await api("POST", `groups/${groupId}/invites`, options)),
   );

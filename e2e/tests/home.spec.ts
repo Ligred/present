@@ -69,7 +69,7 @@ test("home leads to the nearest birthday, the gifts, the groups and the people",
   await picture(first, "home-giving");
 
   await part(first, "Групи").getByRole("link", { name: /Сім’я/ }).click();
-  await expect(heading(first, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(first, "🏡 Сім’я")).toBeVisible();
 
   // the person it is for learns nothing from her own home
   await owner.goto("/");
@@ -88,9 +88,9 @@ test("home in no group says how to start", async ({ page }) => {
   await picture(page, "home-empty");
   await button(page, "Створити групу").click();
   await page.getByLabel("Назва").fill("Сім’я");
-  await page.getByLabel("Значок").fill("🏠");
+  await page.getByRole("radio", { name: "Дім" }).check();
   await dialog(page).getByRole("button", { name: "Створити групу" }).click();
-  await expect(heading(page, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(page, "🏡 Сім’я")).toBeVisible();
 
   // still alone, so the next step is here too
   await page.goto("/");
@@ -105,7 +105,7 @@ test("a guest’s home has their group and no way to make another", async ({ pag
   await page.goto("/people");
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill("Сім’я");
-  await page.getByLabel("Значок").fill("🏠");
+  await page.getByRole("radio", { name: "Дім" }).check();
   await button(page, "Створити групу").click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
@@ -114,7 +114,7 @@ test("a guest’s home has their group and no way to make another", async ({ pag
   await button(guest, "Продовжити як гість").click();
   await guest.getByLabel("Ім’я").fill("Дід Василь");
   await button(guest, "Приєднатися").click();
-  await expect(heading(guest, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(guest, "🏡 Сім’я")).toBeVisible();
 
   await guest.goto("/");
   await expect(heading(guest, "Привіт, Дід Василь")).toBeVisible();
