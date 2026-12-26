@@ -12,6 +12,9 @@ import { returnPath } from "./auth/return-path.js";
 import { hasSession } from "./auth/supabase.js";
 import { GuestNotice } from "./features/account/guest-notice.js";
 import { AuthScreen } from "./features/auth/auth-screen.js";
+import { EventScreen } from "./features/events/event-screen.js";
+import { EventsScreen, NextEvents } from "./features/events/events-screen.js";
+import { NewEvent } from "./features/events/new-event.js";
 import { GiftsScreen } from "./features/gifting/gifts-screen.js";
 import { GroupScreen } from "./features/groups/group-screen.js";
 import { PeopleScreen } from "./features/groups/people-screen.js";
@@ -75,6 +78,7 @@ function Home() {
       }
     >
       <GuestNotice />
+      <NextEvents />
       <p className="text-muted">{t("home.empty")}</p>
     </Screen>
   );
@@ -86,9 +90,17 @@ const page = <Path extends string>(path: Path, component: () => React.ReactNode)
 const giftingRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/gifting",
-  validateSearch: (search: Record<string, unknown>): { tab?: "together" } =>
-    search.tab === "together" ? { tab: "together" } : {},
+  validateSearch: ({ tab }: Record<string, unknown>): { tab?: "together" | "past" } =>
+    tab === "together" || tab === "past" ? { tab } : {},
   component: GiftsScreen,
+});
+
+const eventsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/events",
+  validateSearch: ({ tab }: Record<string, unknown>): { tab?: "past" } =>
+    tab === "past" ? { tab } : {},
+  component: EventsScreen,
 });
 
 const appRoutes = appRoute.addChildren([
@@ -98,6 +110,9 @@ const appRoutes = appRoute.addChildren([
   page("/new", CreateScreen),
   giftingRoute,
   page("/pools/$poolId", PoolScreen),
+  eventsRoute,
+  page("/events/new", NewEvent),
+  page("/events/$eventId", EventScreen),
   page("/people", PeopleScreen),
   page("/people/$userId", PersonLists),
   page("/groups/$groupId", GroupScreen),

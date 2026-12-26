@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { Transaction } from "../../database/database.js";
 import { canReadList } from "../access/predicates.js";
+import { eventsAround, forgetInEvents, handEvents, settleEvents } from "../events/event-endings.js";
 import { profiles } from "../users/users.schema.js";
 import { items, wishlists } from "../wishlists/wishlists.schema.js";
 import { claims } from "./gifting.schema.js";
@@ -13,7 +14,7 @@ const claimsAround = (userIds: string[]): SQL =>
   sql`(${among(sql`${claims.userId}`, userIds)} or ${among(sql`${wishlists.ownerId}`, userIds)})`;
 
 /**
- * What happens to claims and pools when access changes or an account ends (FR-005, FR-008,
+ * What happens to claims, pools and events when access changes or an account ends (FR-005, FR-008,
  * FR-012). Every method takes a turn, so it is the last thing a transaction waits for.
  */
 @Injectable()
@@ -34,17 +35,25 @@ export class ClaimEndings {
     await takeTurn(tx);
     await this.settle(tx, claimsAround(userIds));
     await settlePools(tx, poolsAround(userIds));
+    await settleEvents(tx, eventsAround(userIds));
   }
 
-  /** Every claim and pledge of a person who is being deleted; `others` lost a group with them. */
+  /**
+   * Every claim, pledge and place in an event of a person who is being deleted; `others` lost a
+   * group with them.
+   */
   async forget(tx: Transaction, userId: string, others: string[] = []): Promise<void> {
     await takeTurn(tx);
     await tx.delete(claims).where(eq(claims.userId, userId));
     await this.settle(tx, claimsAround(others));
     await forgetInPools(tx, userId, others);
+    await forgetInEvents(tx, userId, others);
   }
 
-  /** A guest's claims and pledges pass to an account; where both have one, the account's stays (US8.6). */
+  /**
+   * A guest's claims, pledges and places in events pass to an account; where both have one, the
+   * account's stays (US8.6).
+   */
   async hand(tx: Transaction, guestId: string, accountId: string): Promise<void> {
     await takeTurn(tx);
     const already = tx
@@ -73,6 +82,7 @@ export class ClaimEndings {
         and ${profiles.id} = ${accountId} and ${claims.userId} = ${guestId}`);
     await this.settle(tx, claimsAround([accountId]));
     await handPools(tx, guestId, accountId);
+    await handEvents(tx, guestId, accountId);
   }
 
   /**

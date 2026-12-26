@@ -39,7 +39,7 @@ function OnePool({ pool, myId }: { pool: Pool; myId: string }) {
   return (
     <Screen
       title={pool.title}
-      back="/gifting"
+      back={{ to: "/gifting", search: { tab: open ? "together" : "past" } }}
       action={organizing && open ? <PoolMenu pool={pool} myId={myId} /> : undefined}
     >
       <div className="lg:grid lg:grid-cols-2 lg:gap-10">
@@ -49,6 +49,7 @@ function OnePool({ pool, myId }: { pool: Pool; myId: string }) {
           <PoolProgress pool={pool} />
           <PoolOver pool={pool} />
           <WishLinks pool={pool} />
+          <EventLink event={pool.event} />
           {open && <MyPledge pool={pool} myId={myId} organizing={organizing} />}
           {organizing && <Bought pool={pool} />}
         </div>
@@ -107,6 +108,21 @@ function PoolOver({ pool: { status, wish } }: { pool: Pool }) {
 }
 
 const textLink = "flex min-h-11 items-center font-bold underline underline-offset-4";
+
+/** The event it is part of, for whoever is invited there too. */
+function EventLink({ event }: Pick<Pool, "event">) {
+  const { t } = useTranslation();
+
+  return event ? (
+    <Link
+      to="/events/$eventId"
+      params={{ eventId: event.id }}
+      className={`${textLink} mb-2 break-words`}
+    >
+      {t("pool.event", { title: event.title })}
+    </Link>
+  ) : null;
+}
 
 /** Where the wish is, while it is on its list. */
 function WishLinks({ pool: { status, wish } }: { pool: Pool }) {

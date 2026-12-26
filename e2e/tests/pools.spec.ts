@@ -117,7 +117,8 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await expect(second.getByText("Подарунок куплено.")).toBeVisible();
   await expect(button(second, "Змінити мій внесок")).toHaveCount(0);
   await second.getByRole("link", { name: "Назад" }).click();
-  await expect(second).toHaveURL(/\/gifting\?tab=together$/);
+  // a finished pool is among what is over
+  await expect(second).toHaveURL(/\/gifting\?tab=past$/);
   await expect(second.getByRole("link", { name: /Камера.*Отримувач: Оля.*куплено/ })).toBeVisible();
   await expectNoViolations(second);
   await picture(second, "pools-list");
@@ -277,7 +278,7 @@ test("a part of the wish goes while a pool is being started: it is said, and wha
 
   await button(first, "Почати збір").click();
   await expect(dialog(first).getByRole("alert")).toHaveText(
-    "Щойно це взяв хтось інший. Обери інший подарунок.",
+    "Щойно хтось узяв це, повністю або частково. Подивись, чи щось лишилося.",
   );
   await expect(button(first, "Почати збір")).toHaveCount(0);
   await button(first, "Подарую це").click();
@@ -308,4 +309,30 @@ test("a pledge under the wish to a pool that has just been bought is refused alo
   await button(second, sum("^Додати 300 ₴")).click();
   await expect(dialog(second).getByRole("alert")).toHaveText("Збір уже завершено або скасовано.");
   await expect(dialog(second)).toContainText("Подарунок куплено.");
+});
+
+test("a pledge by someone who was removed meanwhile says that the pool is closed to them", async ({
+  page,
+  browser,
+}) => {
+  const { first, second } = await party(page, browser);
+  await addWish(page, "Намет");
+  await openList(first);
+  await button(first, /Намет/).click();
+  await button(first, "Скинутися разом").click();
+  await first.getByLabel("Скільки треба").fill("300");
+  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await button(first, "Почати збір").click();
+  await expect(heading(first, "Намет")).toBeVisible();
+
+  await openList(second);
+  await button(second, /Намет/).click();
+  await expect(second.getByLabel("Сума, ₴")).toHaveValue("300");
+  await button(first, "Дії: Ірина").click();
+  await button(first, "Прибрати зі збору").click();
+  await confirmWith(first, "Прибрати зі збору");
+  await expect(button(first, "Дії: Ірина")).toHaveCount(0);
+  await button(second, sum("^Додати 300 ₴")).click();
+  await expect(dialog(second).getByRole("alert")).toHaveText("Цей збір тобі вже недоступний.");
+  await expect(second.getByLabel("Сума, ₴")).toHaveCount(0);
 });

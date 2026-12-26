@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import type { Claim, Item, ReaderItem } from "@present/contracts";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, not, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
-import { connectedTo, type Viewer } from "../access/predicates.js";
+import { connectedTo, hiddenBySanta, type Viewer } from "../access/predicates.js";
 import { profiles } from "../users/users.schema.js";
+import { items, wishlists } from "../wishlists/wishlists.schema.js";
 import { isOverbooked, leftOf } from "./claim-rules.js";
 import { claims } from "./gifting.schema.js";
 import { PoolStates } from "./pool-states.js";
@@ -25,8 +26,8 @@ export class ClaimStates {
     private readonly pools: PoolStates,
   ) {}
 
-  async asSeenBy(reader: Viewer, items: Item[]): Promise<ReaderItem[]> {
-    const ids = items.map((item) => item.id);
+  async asSeenBy(reader: Viewer, wishes: Item[]): Promise<ReaderItem[]> {
+    const ids = wishes.map((item) => item.id);
     if (!ids.length) return [];
     const own = await this.database.db
       .select()
@@ -35,7 +36,7 @@ export class ClaimStates {
     const claimed = await this.totals(ids);
     const givers = await this.named(reader.id, ids);
     const pools = await this.pools.onItems(reader, ids);
-    return items.map((item) => {
+    return wishes.map((item) => {
       const taken = claimed.get(item.id) ?? 0;
       const mine = own.find((claim) => claim.itemId === item.id);
       const pool = pools.get(item.id);
@@ -69,7 +70,7 @@ export class ClaimStates {
     return new Map(rows.map((row) => [row.itemId, row.claimed]));
   }
 
-  /** Givers who show their name, to someone who shares a group with them (US4.1). */
+  /** Givers who show their name, to who shares a group with them but no drawn Santa (US4.1). */
   private named(readerId: string, itemIds: string[]) {
     return this.database.db
       .select({
@@ -80,11 +81,14 @@ export class ClaimStates {
       })
       .from(claims)
       .innerJoin(profiles, eq(profiles.id, claims.userId))
+      .innerJoin(items, eq(items.id, claims.itemId))
+      .innerJoin(wishlists, eq(wishlists.id, items.wishlistId))
       .where(
         and(
           inArray(claims.itemId, itemIds),
           eq(claims.showName, true),
           connectedTo(readerId, claims.userId),
+          not(hiddenBySanta(readerId)),
         ),
       )
       .orderBy(asc(claims.createdAt), asc(claims.id));

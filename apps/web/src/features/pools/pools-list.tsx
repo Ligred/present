@@ -10,17 +10,18 @@ import { EmptyList } from "../wishlists/empty-list.js";
 import { Photo } from "../wishlists/photo.js";
 import { usePoolMoney } from "./pool-progress.js";
 
-/** Everything the person is buying together with others; the open pools come first. */
+/** What the person is buying together with others now; the finished pools are in the past. */
 export function PoolsList() {
   const { t } = useTranslation();
   const pools = usePools();
+  const open = pools.data?.filter((pool) => pool.status === "open");
   const me = useMe();
 
   return (
     <>
       <Failure error={pools.error} onRetry={() => void pools.refetch()} />
       {pools.isPending && <Loading />}
-      {pools.data?.length === 0 && (
+      {open?.length === 0 && (
         <EmptyList
           title={t("pool.none")}
           body={t(me.data?.isGuest ? "pool.noneGuest" : "pool.noneHint")}
@@ -31,7 +32,7 @@ export function PoolsList() {
         </EmptyList>
       )}
       <ul>
-        {pools.data?.map((pool) => (
+        {open?.map((pool) => (
           <li key={pool.id}>
             <PoolRow pool={pool} />
           </li>
@@ -41,7 +42,7 @@ export function PoolsList() {
   );
 }
 
-function PoolRow({ pool }: { pool: PoolSummary }) {
+export function PoolRow({ pool }: { pool: PoolSummary }) {
   const { t } = useTranslation();
   const money = usePoolMoney(pool);
   const words = [

@@ -27,6 +27,7 @@ export const events = pgTable(
     type: text({ enum: ["occasion", "secret_santa"] }).notNull(),
     title: text().notNull(),
     date: date().notNull(),
+    // checked when a transaction ends (0005_events.sql): whoever deletes the group unbinds it last
     groupId: uuid().references(() => groups.id),
     honoreeId: uuid().references(() => profiles.id),
     organizerId: userId(),
@@ -58,6 +59,8 @@ export const eventParticipants = pgTable(
     rsvp: text({ enum: ["invited", "yes", "no"] })
       .notNull()
       .default("invited"),
+    // out of the event after pairs were drawn: whose names lists hide depends on who was in it
+    leftAt: timestamptz(),
     createdAt: createdAt(),
   },
   (table) => [
@@ -67,15 +70,29 @@ export const eventParticipants = pgTable(
   ],
 ).enableRLS();
 
+// No reference to profiles in these two: everyone in them is in event_participants, which has one.
+// Checking it for a new pair would wait for a profile that someone in line for the turn holds.
+const participantId = () => uuid().notNull();
+
 export const santaExclusions = pgTable(
   "santa_exclusions",
-  { eventId: eventId(), giverId: userId(), receiverId: userId(), createdAt: createdAt() },
+  {
+    eventId: eventId(),
+    giverId: participantId(),
+    receiverId: participantId(),
+    createdAt: createdAt(),
+  },
   (table) => [primaryKey({ columns: [table.eventId, table.giverId, table.receiverId] })],
 ).enableRLS();
 
 export const santaAssignments = pgTable(
   "santa_assignments",
-  { eventId: eventId(), giverId: userId(), receiverId: userId(), createdAt: createdAt() },
+  {
+    eventId: eventId(),
+    giverId: participantId(),
+    receiverId: participantId(),
+    createdAt: createdAt(),
+  },
   (table) => [
     primaryKey({ columns: [table.eventId, table.giverId] }),
     unique("santa_assignments_receiver").on(table.eventId, table.receiverId),

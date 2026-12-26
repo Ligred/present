@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useMe } from "../../api/me.js";
 import { NewGroup } from "../groups/new-group.js";
@@ -24,7 +25,12 @@ export function CreateScreen() {
       <NewItem trigger={line(t("add.item"), t("add.itemHint"))} className={wide} />
       <NewList trigger={line(t("add.list"), t("add.listHint"))} className={wide} />
       {me.data && !me.data.isGuest && (
-        <NewGroup trigger={line(t("add.group"), t("add.groupHint"))} className={wide} />
+        <>
+          <Link to="/events/new" className={wide}>
+            {line(t("add.event"), t("add.eventHint"))}
+          </Link>
+          <NewGroup trigger={line(t("add.group"), t("add.groupHint"))} className={wide} />
+        </>
       )}
     </Screen>
   );

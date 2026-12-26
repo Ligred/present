@@ -28,6 +28,6 @@ import { WishlistsService } from "./wishlists.service.js";
     ShareTokens,
     { provide: SHARE_ENV, useFactory: () => process.env },
   ],
-  exports: [ItemHolds, ListEndings],
+  exports: [ItemHolds, ListEndings, WishlistsService],
 })
 export class WishlistsModule {}

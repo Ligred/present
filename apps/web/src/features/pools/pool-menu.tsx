@@ -11,7 +11,8 @@ import { Sheet } from "../ui/sheet.js";
 import { typedPrice } from "../wishlists/money.js";
 import { Step } from "../wishlists/step.js";
 import { AmountField, useAmount } from "./amount-field.js";
-import { hintFor, PoolPeople, shownAmong, usePoolCandidates } from "./pool-people.js";
+import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
+import { hintFor, usePoolCandidates } from "./pool-people.js";
 
 type StepName = "menu" | "target" | "invite";
 
@@ -105,12 +106,12 @@ function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
         action.mutate({ method: "POST", path: `pools/${pool.id}/members`, body: { people } });
       }}
     >
-      <PoolPeople
+      <PeopleChoice
         error={all.error}
         retry={all.retry}
         candidates={candidates}
-        hint={hintFor(wish !== null, groupId)}
-        nobody="pool.nobodyElse"
+        hint={t(hintFor(wish !== null, groupId))}
+        nobody={t("pool.nobodyElse")}
         chosen={people}
         onChange={setChosen}
       />

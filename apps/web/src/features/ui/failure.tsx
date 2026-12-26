@@ -16,6 +16,13 @@ const messages = {
   POOL_CLOSED: "errors.poolClosed",
   PLEDGE_RECEIVED: "errors.pledgeReceived",
   NO_PLEDGE: "errors.noPledge",
+  EVENT_DATE_PAST: "event.late",
+  EVENT_OVER: "errors.eventOver",
+  EVENT_FULL: "errors.eventFull",
+  ALREADY_DRAWN: "errors.alreadyDrawn",
+  DRAW_TOO_FEW: "santa.tooFew",
+  DRAW_IMPOSSIBLE: "errors.drawImpossible",
+  DRAW_PREDICTABLE: "errors.drawPredictable",
 } as const;
 
 const messageFor = (error: Error) =>

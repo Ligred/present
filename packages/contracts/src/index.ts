@@ -55,6 +55,24 @@ export {
   type PutClaim,
 } from "./gifting.js";
 export {
+  createEventSchema,
+  drawSchema,
+  eventPeopleLimit,
+  eventSchema,
+  eventSummarySchema,
+  gifteeSchema,
+  inviteToEventSchema,
+  putAnswerSchema,
+  putExclusionsSchema,
+  updateEventSchema,
+  type CreateEvent,
+  type EventDetails,
+  type EventSummary,
+  type Exclusion,
+  type Giftee,
+  type UpdateEvent,
+} from "./events.js";
+export {
   createPoolSchema,
   inviteToPoolSchema,
   poolInviteeSchema,

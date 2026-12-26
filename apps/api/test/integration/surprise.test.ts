@@ -62,6 +62,32 @@ async function build() {
   const spare = await made(owner, `wishlists/${spareList}/items`, wish);
   const guests = await made(extraGuest, `wishlists/${guestList}/items`, wish);
   const linkedPool = await made(owner, `wishlists/${linkList}/items`, wish);
+
+  const nextMonth = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const event = { type: "occasion", title: "Свято", date: nextMonth, budget: wish.price, groupId };
+  // one that a friend organizes for the owner, and the owner's own, a Secret Santa too
+  const party = await made(friend, "events", {
+    ...event,
+    honoreeId: owner.id,
+    people: [other.id, guest.id],
+  });
+  const ownParty = await made(owner, "events", {
+    ...event,
+    honoreeId: owner.id,
+    people: [friend.id, other.id],
+  });
+  const people = [friend.id, other.id, guest.id];
+  const santa = await made(owner, "events", {
+    title: "Санта",
+    date: nextMonth,
+    budget: null,
+    groupId,
+    type: "secret_santa",
+    people,
+  });
+  for (const who of [friend, other, guest]) {
+    await api.call("PUT", `events/${santa}/rsvp`, who, { answer: "yes" });
+  }
   const items = { first, second, third, removed, linked, spare, guests };
   const together = { pooled, moved, linked: linkedPool };
   return {
@@ -77,6 +103,9 @@ async function build() {
     spareList,
     items,
     together,
+    party,
+    ownParty,
+    santa,
     // of a pool that exists only where the owner gets one
     poolId: randomUUID() as string,
     token,
@@ -142,6 +171,9 @@ async function poolEverything(world: World) {
   await api.call("PATCH", `pools/${bought}`, other, { status: "bought" });
   const cancelled = await start(friend, forSomething);
   await api.call("PATCH", `pools/${cancelled}`, friend, { status: "cancelled" });
+  for (const eventId of [world.party, world.ownParty]) {
+    await start(friend, { ...forSomething, groupId, eventId });
+  }
 }
 
 type Call = (world: World) => [path: string, body?: object];
@@ -224,6 +256,50 @@ const routes: Record<string, Call[]> = {
     ({ poolId, friend }) => [`pools/${poolId}/members/${friend.id}`],
     ({ poolId, owner }) => [`pools/${poolId}/members/${owner.id}`],
   ],
+  "GET /api/events": [() => ["events"]],
+  "POST /api/events": [
+    ({ friend, groupId }) => [
+      "events",
+      {
+        type: "occasion",
+        title: "Їхнє свято",
+        date: "2090-01-01",
+        budget: null,
+        groupId,
+        honoreeId: friend.id,
+        people: [],
+      },
+    ],
+  ],
+  "GET /api/events/:id": [
+    ({ party }) => [`events/${party}`],
+    ({ ownParty }) => [`events/${ownParty}`],
+    ({ santa }) => [`events/${santa}`],
+  ],
+  "GET /api/events/:id/my-giftee": [({ party }) => [`events/${party}/my-giftee`]],
+  "PATCH /api/events/:id": [
+    ({ ownParty }) => [`events/${ownParty}`, { title: "Моє свято" }],
+    ({ party }) => [`events/${party}`, { title: "Чуже" }],
+  ],
+  "PUT /api/events/:id/rsvp": [
+    ({ santa }) => [`events/${santa}/rsvp`, { answer: "no" }],
+    ({ party }) => [`events/${party}/rsvp`, { answer: "yes" }],
+  ],
+  "POST /api/events/:id/participants": [
+    ({ ownParty, guest }) => [`events/${ownParty}/participants`, { people: [guest.id] }],
+  ],
+  "DELETE /api/events/:id/participants/:userId": [
+    ({ ownParty, other }) => [`events/${ownParty}/participants/${other.id}`],
+  ],
+  "PUT /api/events/:id/exclusions": [
+    ({ santa, owner }) => [
+      `events/${santa}/exclusions`,
+      { exclusions: [{ giverId: owner.id, receiverId: owner.id }] },
+    ],
+    ({ santa }) => [`events/${santa}/exclusions`, { exclusions: [] }],
+  ],
+  "POST /api/events/:id/draw": [({ santa }) => [`events/${santa}/draw`, { again: false }]],
+  "DELETE /api/events/:id": [({ ownParty }) => [`events/${ownParty}`]],
   "PUT /api/wishlists/:id/item-order": [
     ({ listId, items, together }) => [
       `wishlists/${listId}/item-order`,
@@ -280,7 +356,7 @@ const routes: Record<string, Call[]> = {
 
 /** Calls the owner is refused: giving to themselves, a removed item, no link, a deleted account. */
 const meantToFail =
-  /maintenance|items\/:id\/claim #|pool-invitees|POST .+pools #[12]$|pools\/:id|PATCH .+items\/:id #3$|DELETE .+items\/:id #1$|GET .+share-link #1|\/me #0, then/;
+  /maintenance|items\/:id\/claim #|pool-invitees|POST .+pools #[12]$|pools\/:id|PATCH .+items\/:id #3$|DELETE .+items\/:id #1$|(PATCH|PUT) .+events\/:id(\/rsvp)? #1$|exclusions #0$|GET .+share-link #1|\/me #0, then/;
 
 /** Runs every call as the owner. Reads are repeated after each change, so a trace it leaves shows. */
 async function walk(world: World) {
@@ -303,6 +379,9 @@ async function walk(world: World) {
         "me/gifts",
         "people",
         "pools",
+        "events",
+        `events/${world.party}`,
+        `events/${world.ownParty}`,
       ]) {
         note(`${name}, then ${read}`, await api.call("GET", read, owner));
       }

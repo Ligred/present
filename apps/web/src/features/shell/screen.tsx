@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BackLink } from "./back-link.js";
+import { BackLink, type Back } from "./back-link.js";
 
 export function Screen({
   title,
@@ -10,12 +10,12 @@ export function Screen({
   title: string;
   action?: ReactNode;
   /** The screen above this one, for a screen that is not a tab. */
-  back?: "/lists" | "/people" | "/gifting";
+  back?: Back;
   children: ReactNode;
 }) {
   return (
     <>
-      {back && <BackLink to={back} />}
+      {back && <BackLink back={back} />}
       <header className="mb-4 flex items-center justify-between gap-3">
         <h1 className="line-clamp-2 min-w-0 text-heading font-extrabold tracking-tight break-words">
           {title}

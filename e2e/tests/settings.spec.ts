@@ -1,0 +1,98 @@
+import { expect, test } from "@playwright/test";
+import {
+  addWish,
+  befriend,
+  button,
+  dialog,
+  expectNoViolations,
+  heading,
+  newList,
+  openList,
+  picture,
+  signUp,
+  visitor,
+} from "./people.js";
+
+test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
+test.describe.configure({ timeout: 90_000 });
+
+test("name, birthday, theme and language are kept, and others see the new name", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  await signUp(page, "Оля");
+  const friend = await visitor(browser);
+  await befriend(page, friend, "Андрій");
+
+  await page.goto("/profile");
+  await page.getByLabel("Ім’я").fill("Ольга");
+  // half a date, or one that no year has, is not lost without a word
+  await page.getByLabel("День", { exact: true }).selectOption("31");
+  await button(page, "Зберегти").click();
+  await expect(page.getByRole("alert")).toHaveText("Обери і день, і місяць.");
+  await page.getByLabel("Місяць").selectOption({ label: "лютий" });
+  await button(page, "Зберегти").click();
+  await expect(page.getByRole("alert")).toHaveText("Такої дати немає.");
+  await expectNoViolations(page);
+  await page.getByLabel("День", { exact: true }).selectOption("3");
+  await page.getByLabel("Місяць").selectOption({ label: "січень" });
+  await button(page, "Зберегти").click();
+  await expect(page.getByText("Збережено")).toBeVisible();
+  await page.getByRole("radio", { name: "Темна" }).check();
+  await expectNoViolations(page);
+  await picture(page, "settings-dark");
+  await page.getByRole("radio", { name: "English" }).check();
+  await expect(heading(page, "Profile")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel("Name")).toHaveValue("Ольга");
+  await expect(page.getByLabel("Day", { exact: true })).toHaveValue("3");
+  await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await friend.goto("/people");
+  await expect(friend.getByRole("link", { name: /Ольга.*3 січня/ })).toBeVisible();
+});
+
+test("a deleted account takes its lists with it, and does not sign in again (FR-012)", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  await signUp(page, "Оля");
+  const friend = await visitor(browser);
+  await befriend(page, friend, "Андрій");
+  await newList(page, "Мої бажання");
+  await addWish(page, "Чашка");
+  await openList(friend);
+  await button(friend, /Чашка/).click();
+  await button(friend, "Подарую це").click();
+  await button(friend, "Позначити купленим").click();
+  await expect(button(friend, "Скасувати позначку «куплено»")).toBeVisible();
+
+  await page.goto("/profile");
+  await button(page, "Видалити акаунт").click();
+  await expect(dialog(page)).toContainText("події, які ти організуєш, скасуються");
+  const final = button(page, "Видалити назавжди");
+  await page.getByLabel("Напиши «видалити», щоб підтвердити").fill("видали");
+  await expect(final).toBeDisabled();
+  await page.getByLabel("Напиши «видалити», щоб підтвердити").fill("Видалити");
+  await expectNoViolations(page);
+  await picture(page, "settings-delete");
+  await final.click();
+  await expect(button(page, "Увійти поштою")).toBeVisible();
+  await page.goto("/lists");
+  await expect(button(page, "Увійти поштою")).toBeVisible();
+
+  // the group passed on, and the bought gift stays among what is over, with its title only
+  await friend.goto("/people");
+  await expect(friend.getByRole("link", { name: /Сім’я/ })).toBeVisible();
+  await expect(friend.getByRole("link", { name: /Оля/ })).toHaveCount(0);
+  await friend.goto("/gifting?tab=past");
+  await expect(button(friend, /Чашка.*більше не в списку.*куплено/)).toBeVisible();
+  await expect(friend.getByText(/Оля/)).toHaveCount(0);
+  await expectNoViolations(friend);
+  await picture(friend, "gifts-past");
+  await friend.goto("/gifting");
+  await expect(heading(friend, "Поки нічого не взято", 2)).toBeVisible();
+});

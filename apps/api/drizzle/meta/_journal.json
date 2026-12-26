@@ -36,6 +36,13 @@
       "when": 1798288323403,
       "tag": "0004_pools",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798297500058,
+      "tag": "0005_events",
+      "breakpoints": true
     }
   ]
 }

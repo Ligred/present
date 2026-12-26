@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useClaim, useGifts } from "../../api/gifts.js";
 import { usePools } from "../../api/pools.js";
-import { PoolsList } from "../pools/pools-list.js";
+import { PoolRow, PoolsList } from "../pools/pools-list.js";
 import { Screen } from "../shell/screen.js";
 import { linkButton, row } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
@@ -21,12 +21,12 @@ import { BoughtButton, MyClaim, Overbooked } from "./giving.js";
 
 const route = getRouteApi("/app/gifting");
 
-/** "My gifts": what the person is getting alone, and together with others (US4.3). */
+/** "My gifts": what the person is getting alone, together with others, and what is over (US4.3). */
 export function GiftsScreen() {
   const { t } = useTranslation();
   const { tab = "mine" } = route.useSearch();
   const navigate = route.useNavigate();
-  const tabs = (["mine", "together"] as const).map((value) => ({
+  const tabs = (["mine", "together", "past"] as const).map((value) => ({
     value,
     label: t(`gifting.tabs.${value}`),
   }));
@@ -39,26 +39,32 @@ export function GiftsScreen() {
         options={tabs}
         value={tab}
         onChange={(next) =>
-          void navigate({ search: next === "together" ? { tab: next } : {}, replace: true })
+          void navigate({ search: next === "mine" ? {} : { tab: next }, replace: true })
         }
       />
-      {tab === "together" ? <PoolsList /> : <MyGifts />}
+      {tab === "mine" && <MyGifts />}
+      {tab === "together" && <PoolsList />}
+      {tab === "past" && <PastGifts />}
     </Screen>
   );
 }
 
+/** Bought, and its owner took it off the list: most likely they have it already. */
+const isGiven = ({ state, claim }: Gift) => state === "removed" && claim.status === "bought";
+
 function MyGifts() {
   const { t } = useTranslation();
   const gifts = useGifts();
+  const mine = gifts.data?.filter((gift) => !isGiven(gift));
   const open = usePools().data?.filter((pool) => pool.status === "open").length ?? 0;
   const [gone, setGone] = useState(false);
-  const list = useFocusAfterRemoval<HTMLUListElement>(gifts.data?.length);
+  const list = useFocusAfterRemoval<HTMLUListElement>(mine?.length);
 
   return (
     <>
       <Failure error={gifts.error} onRetry={() => void gifts.refetch()} />
       {gifts.isPending && <Loading />}
-      {gifts.data?.length === 0 && (
+      {mine?.length === 0 && (
         <EmptyList title={t("gifting.empty")} body={t("gifting.emptyHint")}>
           <Link to="/people" className={linkButton}>
             {t("gifting.toPeople")}
@@ -77,9 +83,43 @@ function MyGifts() {
       )}
       <WishGone shown={gone} />
       <ul ref={list} tabIndex={-1} className="outline-none">
-        {gifts.data?.map((gift) => (
+        {mine?.map((gift) => (
           <li key={gift.itemId}>
             <GiftRow gift={gift} onGone={setGone} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Pools that are over, and gifts that were bought and have gone from their list. */
+function PastGifts() {
+  const { t } = useTranslation();
+  const gifts = useGifts();
+  const pools = usePools();
+  const [gone, setGone] = useState(false);
+  const given = gifts.data?.filter(isGiven) ?? [];
+  const over = pools.data?.filter((pool) => pool.status !== "open") ?? [];
+  const list = useFocusAfterRemoval<HTMLUListElement>(gifts.data && given.length);
+  const isEmpty = gifts.data && pools.data && given.length + over.length === 0;
+
+  return (
+    <>
+      <Failure error={gifts.error} onRetry={() => void gifts.refetch()} />
+      <Failure error={pools.error} onRetry={() => void pools.refetch()} />
+      {(gifts.isPending || pools.isPending) && <Loading />}
+      {isEmpty && <EmptyList title={t("gifting.nonePast")} body={t("gifting.nonePastHint")} />}
+      <WishGone shown={gone} />
+      <ul ref={list} tabIndex={-1} className="outline-none">
+        {given.map((gift) => (
+          <li key={gift.itemId}>
+            <GiftRow gift={gift} onGone={setGone} />
+          </li>
+        ))}
+        {over.map((pool) => (
+          <li key={pool.id}>
+            <PoolRow pool={pool} />
           </li>
         ))}
       </ul>

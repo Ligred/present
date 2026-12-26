@@ -3,17 +3,18 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { Database } from "../../src/database/database.js";
 import {
+  canReadEvent,
   canReadList,
   canReadPool,
   sharedByLink,
   type Viewer,
 } from "../../src/modules/access/predicates.js";
+import { events } from "../../src/modules/events/events.schema.js";
 import { giftPools } from "../../src/modules/gifting/gifting.schema.js";
 import { wishlists } from "../../src/modules/wishlists/wishlists.schema.js";
 import { createTestDatabase } from "./test-database.js";
 
-// SC-003 for wishlists and pools: every visibility against everyone who could ask. Events add
-// their own rows when they exist (T051).
+// SC-003 for wishlists, pools and events: every visibility against everyone who could ask.
 
 type Visibility = "private" | "selected" | "connections" | "link";
 
@@ -340,5 +341,75 @@ describe("who can see a pool (FR-001, FR-003, FR-015, SC-003)", () => {
     for (const viewer of Object.values(everything.people)) {
       expect(await sees(viewer, onConnections)).toBe(false);
     }
+  });
+});
+
+describe("who can see an event (FR-001, FR-015, SC-003)", () => {
+  type People = Awaited<ReturnType<typeof world>>["people"];
+
+  /** For the list owner, organized by one of their connections, with everyone else invited or not. */
+  async function event(people: People, groupId: string | null, { invited }: { invited: boolean }) {
+    const id = randomUUID();
+    const { owner, outsideAudience: organizer, ...others } = people;
+    await testDatabase.sql`insert into events
+      (id, type, title, date, organizer_id, honoree_id, group_id)
+      values (${id}, 'occasion', 'E', '2030-01-01', ${organizer.id}, ${owner.id}, ${groupId})`;
+    for (const { id: userId } of invited ? Object.values(others) : []) {
+      await testDatabase.sql`insert into event_participants (event_id, user_id)
+        values (${id}, ${userId})`;
+    }
+    return id;
+  }
+
+  const sees = async (viewer: Viewer, eventId: string) =>
+    (await database.db.$count(events, and(eq(events.id, eventId), canReadEvent(viewer)))) === 1;
+
+  async function whoSees(where: "family" | "friends" | null, options = { invited: true }) {
+    const everything = await world();
+    const id = await event(everything.people, where && everything[where], options);
+    const names = [];
+    for (const [name, viewer] of Object.entries(everything.people)) {
+      if (await sees(viewer, id)) names.push(name);
+    }
+    return names.toSorted();
+  }
+
+  it("shows one without a group to everyone registered who is in it, connected or not", async () => {
+    expect(await whoSees(null)).toEqual([
+      "formerListed",
+      "formerMember",
+      "inListedGroup",
+      "linkHolder",
+      "listed",
+      "outsideAudience",
+      "owner",
+      "stranger",
+    ]);
+  });
+
+  it("shows one of a group only to its members, guests included", async () => {
+    expect(await whoSees("friends")).toEqual([
+      "connectedGuestLinkHolder",
+      "guestOfOtherGroup",
+      "listed",
+      "listedGuest",
+      "outsideAudience",
+      "owner",
+    ]);
+    // its organizer is not in that group
+    expect(await whoSees("family")).toEqual(["guestOfListedGroup", "inListedGroup", "owner"]);
+  });
+
+  it("shows one to nobody but its organizer and its person without an invitation", async () => {
+    expect(await whoSees("friends", { invited: false })).toEqual(["outsideAudience", "owner"]);
+    expect(await whoSees(null, { invited: false })).toEqual(["outsideAudience", "owner"]);
+  });
+
+  it("hides one from whoever is out of it", async () => {
+    const everything = await world();
+    const id = await event(everything.people, everything.friends, { invited: true });
+    expect(await sees(everything.people.listed, id)).toBe(true);
+    await testDatabase.sql`update event_participants set left_at = now()`;
+    expect(await sees(everything.people.listed, id)).toBe(false);
   });
 });
