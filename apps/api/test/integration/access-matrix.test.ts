@@ -77,6 +77,7 @@ const opens = async (tokenHash: string) =>
 async function world() {
   const owner = await person();
   const listed = await person();
+  const listedGuest = await person(true);
   const formerListed = await person();
   const inListedGroup = await person();
   const formerMember = await person();
@@ -93,6 +94,7 @@ async function world() {
   const friends = await group(
     owner,
     listed,
+    listedGuest,
     formerListed,
     outsideAudience,
     guestOfOtherGroup,
@@ -106,16 +108,26 @@ async function world() {
   for (const visibility of ["private", "selected", "connections", "link"] as const) {
     const id = await list(owner, visibility);
     await share(id, listed);
+    await share(id, listedGuest);
     await share(id, formerListed);
     await shareWithGroup(id, family);
-    for (const holder of [linkHolder, guestLinkHolder, connectedGuestLinkHolder]) {
+    // one guest holds a link and is in a group, but not in one of the owner's
+    for (const holder of [linkHolder, guestLinkHolder, connectedGuestLinkHolder, guestElsewhere]) {
       await grant(id, holder);
     }
     lists[visibility] = id;
   }
+  // the same owner's other lists name other people: an audience belongs to one list
+  for (const visibility of ["selected", "link"] as const) {
+    const other = await list(owner, visibility);
+    await share(other, outsideAudience);
+    await shareWithGroup(other, friends);
+    await grant(other, outsideAudience);
+  }
   const people = {
     owner,
     listed,
+    listedGuest,
     formerListed,
     inListedGroup,
     formerMember,
@@ -136,6 +148,7 @@ describe("who can read a wishlist (FR-001, SC-003)", () => {
   const matrix = {
     owner: [true, true, true, true],
     listed: [false, true, true, false],
+    listedGuest: [false, true, true, false],
     formerListed: [false, false, false, false],
     inListedGroup: [false, true, true, false],
     formerMember: [false, false, false, false],

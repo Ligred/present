@@ -9,7 +9,8 @@ export interface Viewer {
 }
 
 /**
- * Conditions for a query's WHERE, so what a person may not read is never loaded.
+ * Conditions for a query's WHERE, so what a person may not read is never loaded. Only there:
+ * as a selected field, drizzle drops the table's name and a column would match itself.
  * They are evaluated on every request, so losing a membership closes access at once.
  */
 export const memberOf = (userId: string, groupId: Column): SQL =>
