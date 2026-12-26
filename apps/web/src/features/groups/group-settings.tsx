@@ -1,7 +1,7 @@
 import type { Group } from "@present/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { useGroupAction } from "../../api/groups.js";
+import { useAction } from "../../api/change.js";
 import { softButton } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
@@ -11,15 +11,14 @@ import { GroupForm } from "./group-form.js";
 /** Leaves the screen of a group that is no longer the caller's. */
 function useGoodbye(method: string, path: string) {
   const router = useRouter();
-  const action = useGroupAction();
-  const run = () =>
-    action.mutate({ method, path }, { onSuccess: () => void router.navigate({ to: "/people" }) });
+  const action = useAction(() => void router.navigate({ to: "/people" }));
+  const run = () => action.mutate({ method, path });
   return { run, error: action.error };
 }
 
 export function GroupSettings({ group }: { group: Group }) {
   const { t } = useTranslation();
-  const action = useGroupAction();
+  const action = useAction();
 
   return (
     <Sheet trigger={t("group.settings")} className={softButton} title={t("group.settings")}>

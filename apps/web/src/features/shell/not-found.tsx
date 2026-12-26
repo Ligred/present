@@ -1,17 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { linkButton } from "../ui/buttons.js";
 import { Screen } from "./screen.js";
 
-export function NotFound() {
+export function NotFound({ body }: { body?: string }) {
   const { t } = useTranslation();
 
   return (
     <Screen title={t("notFound.title")}>
-      <p className="mb-4 text-muted">{t("notFound.body")}</p>
-      <Link
-        to="/"
-        className="inline-flex min-h-11 items-center rounded-button bg-ink px-5 font-bold text-bg"
-      >
+      <p className="mb-4 text-muted">{body ?? t("notFound.body")}</p>
+      <Link to="/" className={linkButton}>
         {t("notFound.home")}
       </Link>
     </Screen>

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { nextBirthday } from "./birthday.js";
 
-function BirthdayLine({ birthday }: { birthday: NonNullable<Person["birthday"]> }) {
+export function BirthdayLine({ birthday }: { birthday: NonNullable<Person["birthday"]> }) {
   const { t, i18n } = useTranslation();
   const { date, days } = nextBirthday(birthday);
   const format = new Intl.DateTimeFormat(i18n.language, {

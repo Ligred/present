@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { birthdaySchema } from "./me.js";
-import { nameSchema } from "./text.js";
+import { idSchema, nameSchema } from "./text.js";
 
 export const groupNameMaxLength = 120;
 
@@ -17,7 +17,7 @@ export const updateGroupSchema = createGroupSchema
 
 export const updateMemberSchema = z.strictObject({ role: z.enum(["admin", "member"]) });
 
-export const transferGroupSchema = z.strictObject({ userId: z.uuid() });
+export const transferGroupSchema = z.strictObject({ userId: idSchema });
 
 const groupFields = { id: z.uuid(), name: z.string(), emoji: z.string() };
 

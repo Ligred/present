@@ -3,6 +3,10 @@
 Run every task through [the pipeline](../../docs/DEVELOPMENT_PIPELINE.md). One task, one commit `Tnnn: <title>`; one pull request per phase. `[J]` judgment, `[M]` mechanical, `[O]` owner does it by hand, `[P]` may run in parallel.
 Tasks in a phase run in order unless marked `[P]`. Every agent task also passes the **standard gate**: `vp check && vp run -r test && vp run knip && vp run fallow && echo STANDARD OK` (available from T001).
 
+**Exceptions to the pipeline**
+
+- 2026-12-26: all roles run in the cloud from phase 3, where the latest Sonnet is not offered, so the Developer is the latest Opus. The reviewer, the tester and the product checker are separate agents. The owner asked for cloud-only work, one tester and a product check per batch.
+
 ## Phase 0: owner setup (needed by T003 and T006)
 
 - [ ] T000 [O] Create the accounts
@@ -46,7 +50,7 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 - [ ] T006 [J] Sign-in with Google and with email and password (register, confirm by code, reset), CAPTCHA, JWT guard, profile on first request, `/api/me`, optional birthday (US1.5, FR-016). Depends T003, T004, T005
   - AC: US1 1, 2 and 4; expired, wrong-issuer and unsigned tokens get 401; a guest token without a group gets 403 everywhere except `/me`; registering one email twice with different passwords and then confirming leaves only the second password working (if Supabase does not do this, set the password again after the code and end other sessions); Google sign-in over an unconfirmed registration is safe; a password reset ends other sessions; a direct sign-up without CAPTCHA against the hosted preview project is refused; an unconfirmed email cannot sign in.
   - CHECK: `vp run api#test -- auth && vp run e2e -- sign-in && echo AUTH OK` EXPECT: `AUTH OK`
-  - 2026-12-22: email sign-in, the JWT guard, the profile and `/api/me` passed code review and both testers against local Supabase (PR #4). Still open, after T000 and T003: Google sign-in and Google over an unconfirmed registration; CAPTCHA refusal on the hosted preview project; hosted projects sign tokens with ES256 or RS256; hosted SMTP sends the codes. Tick T006 when these pass.
+  - 2026-12-22: email sign-in, the JWT guard, the profile and `/api/me` passed code review and both testers against local Supabase (PR #4). Still open, after T000 and T003: Google sign-in and Google over an unconfirmed registration; CAPTCHA refusal on the hosted preview project; hosted projects sign tokens with ES256 or RS256; hosted SMTP sends the codes; Google sign-in on `/invite` and `/shared` must not put the token from the fragment into `redirectTo` (FR-006), so keep it in `sessionStorage` meanwhile. Tick T006 when these pass.
 
 ## Phase 2: groups (PR 2)
 
@@ -72,14 +76,16 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 3: wishlists (PR 3)
 
-- [ ] T020 [J] Visibility predicate for all four options, former members and guests included, and the access matrix test (FR-001, SC-003) · CHECK: `vp run api#test:integration -- access-matrix && echo MATRIX OK` EXPECT: `MATRIX OK`
-- [ ] T021 [J] Lists and items API, share links, link grants, signed-out view (FR-004, FR-006, FR-020 to FR-022), a guest gets 403 on share-link routes and on `link` visibility (moved from T014) · CHECK: `vp run api#test:integration -- wishlists && echo LISTS OK` EXPECT: `LISTS OK`
-- [ ] T022 [M] List, item and audience picker screens (US3) · CHECK: `vp run e2e -- wishlists && echo E2E OK` EXPECT: `E2E OK`
+- [x] T020 [J] Visibility predicate for all four options, former members and guests included, and the access matrix test (FR-001, SC-003); reviewed first · CHECK: `vp run api#test:integration -- access-matrix && echo MATRIX OK` EXPECT: `MATRIX OK`
+- [x] T021 [J] Lists and items API, share links, link grants, signed-out view (FR-004, FR-006, FR-020 to FR-022), a guest gets 403 on share-link routes and on `link` visibility (moved from T014) · CHECK: `vp run api#test:integration -- wishlists && echo LISTS OK` EXPECT: `LISTS OK`
+- [x] T022 [M] List, item and audience picker screens (US3) · CHECK: `vp run e2e -- wishlists && echo E2E OK` EXPECT: `E2E OK`
+- [x] T023 [M] Phase 2 leftovers: `erase` checks the profile is still live; the cleanup test exercises `stillAbandoned` itself; no linter warnings about the unused `softButton` import and `owner` variable · CHECK: `vp check && vp run api#test:integration -- guests && echo FOLLOWUP3 OK` EXPECT: `FOLLOWUP3 OK`
+- 2026-12-26: T020 to T023 passed code review, one tester and the product check of the whole batch (PR #7). Still open: signing in with Google on `/shared` (needs T000, as T006), and the visitor's words about taking a gift are ahead of the feature until T031.
 
 ## Phase 4: claims (PR 4). First usable release
 
-- [ ] T030 [J] Claims API with row lock (US4, FR-002, FR-005, FR-022, FR-023), route-enumerating surprise test (SC-002), race test (SC-004), claimer name rules, guest link access (FR-015), merge and deletion of claims, claims released when a claimer leaves or is removed from the group (FR-005) · CHECK: `vp run api#test:integration -- claims surprise && echo CLAIMS OK` EXPECT: `CLAIMS OK`
-- [ ] T031 [M] Claim controls and "My gifts" · CHECK: `vp run e2e -- claims && echo E2E OK` EXPECT: `E2E OK`
+- [ ] T030 [J] Claims API with row lock (US4, FR-002, FR-005, FR-022, FR-023), route-enumerating surprise test (SC-002), race test (SC-004), claimer name rules, guest link access (FR-015), merge and deletion of claims, claims released when a claimer leaves or is removed from the group (FR-005), also when an item moves to a list the claimer cannot read; "no longer on the list" looks at the list and the item · CHECK: `vp run api#test:integration -- claims surprise && echo CLAIMS OK` EXPECT: `CLAIMS OK`
+- [ ] T031 [M] Claim controls and "My gifts"; a friend's list also says that the owner will not learn who takes what, and decide whether readers see the audience (US3.3) · CHECK: `vp run e2e -- claims && echo E2E OK` EXPECT: `E2E OK`
 - [ ] T033 [J] Scheduled health check and encrypted database dump with a tested restore, before the first real users
   - AC: a dump from preview is restored into an empty database and the row counts match.
   - CHECK: `vp run restore-drill && echo RESTORE OK` EXPECT: `RESTORE OK`

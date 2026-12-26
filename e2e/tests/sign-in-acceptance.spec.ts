@@ -64,7 +64,7 @@ test.describe("US1.2: register, confirm by code, sign in, reset", () => {
     await signOut(page);
 
     await page.getByRole("button", { name: "Увійти поштою" }).click();
-    await page.getByRole("button", { name: "Забув пароль" }).click();
+    await page.getByRole("button", { name: "Не пам’ятаю пароль" }).click();
     await page.getByLabel("Пошта").fill(email);
     // the auth server sends at most one email a second to an address
     await page.waitForTimeout(1100);

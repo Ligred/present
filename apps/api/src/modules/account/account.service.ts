@@ -6,6 +6,7 @@ import { canMergeGuest } from "../access/group-rules.js";
 import { TokenVerifier } from "../auth/token-verifier.js";
 import { GroupsService } from "../groups/groups.service.js";
 import { UsersService } from "../users/users.service.js";
+import { ListEndings } from "../wishlists/list-endings.js";
 import { AuthAdmin } from "./auth-admin.js";
 
 /** Ending an account: by its owner, by merging a guest away, or by cleanup. */
@@ -17,48 +18,53 @@ export class AccountService {
     private readonly database: Database,
     private readonly users: UsersService,
     private readonly groups: GroupsService,
+    private readonly lists: ListEndings,
     private readonly verifier: TokenVerifier,
     private readonly auth: AuthAdmin,
   ) {}
 
   /**
    * Removes a person's data, leaves a tombstone and deletes the auth user (FR-012).
-   * `stillDue` is asked under the person's lock; when it says no, nothing happens.
+   * `stillDue` is asked under the person's lock; when it says no, nothing happens. By default
+   * that is when they were deleted or merged away while the request waited.
    */
   async erase(
     userId: string,
-    stillDue: (tx: Transaction) => Promise<boolean> = async () => true,
+    stillDue: (tx: Transaction) => Promise<boolean> = (tx) => this.users.isLive(tx, userId),
   ): Promise<boolean> {
     this.auth.ensureConfigured();
     const erased = await this.database.db.transaction(async (tx) => {
       await this.groups.lockPerson(tx, userId);
+      await this.lists.lock(tx, [userId]);
       if (!(await stillDue(tx))) return false;
+      await this.lists.release(tx, userId);
       await this.groups.release(tx, userId);
       await this.users.tombstone(tx, userId);
+      await this.lists.forget(tx, userId);
       return true;
     });
     if (erased) await this.forget(userId);
     return erased;
   }
 
-  /** Moves a guest's memberships to an account and deletes the guest, in one step (US8.6). */
+  /** Moves a guest's memberships and lists to an account and deletes the guest, in one step (US8.6). */
   async mergeGuest(me: Me, guestToken: string): Promise<void> {
     const guest = await this.verifier.verify(guestToken);
     if (!guest?.isGuest) throw badRequest();
     if (!canMergeGuest(me, guest)) throw forbidden();
     this.auth.ensureConfigured();
     await this.database.db.transaction(async (tx) => {
-      await this.requireLiveGuest(tx, guest.id);
+      for (const id of [guest.id, me.id].toSorted()) await this.groups.lockPerson(tx, id);
+      await this.lists.lock(tx, [guest.id, me.id]);
+      await this.groups.lockGroupsOf(tx, guest.id);
+      await this.users.lockProfiles(tx, [guest.id, me.id]);
+      // a token may still say "guest" after that guest was upgraded or merged
+      if (!(await this.users.lockGuest(tx, guest.id))) throw badRequest();
       await this.groups.hand(tx, guest.id, me.id);
+      await this.lists.hand(tx, guest.id, me.id);
       await this.users.tombstone(tx, guest.id);
     });
     await this.forget(guest.id);
-  }
-
-  /** A token may still say "guest" after that guest was upgraded or merged. */
-  private async requireLiveGuest(tx: Transaction, id: string): Promise<void> {
-    await this.groups.lockPerson(tx, id);
-    if (!(await this.users.lockGuest(tx, id))) throw badRequest();
   }
 
   /** The data is already gone, so a failure here is left for cleanup to repeat. */

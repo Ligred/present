@@ -21,6 +21,7 @@ export async function startApi() {
   process.env.DATABASE_URL = testDatabase.url;
   process.env.SUPABASE_URL = "http://auth.test";
   process.env.CRON_SECRET = "cron-test-secret";
+  process.env.APP_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
   // stands in for the auth server's admin API
   const auth = {
     deleted: [] as string[],

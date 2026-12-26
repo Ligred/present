@@ -24,17 +24,24 @@ function StepHeading({ className, children }: { className: string; children: str
   );
 }
 
-export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
+export function AuthScreen({
+  onSignedIn,
+  onBack,
+}: {
+  onSignedIn: () => void;
+  /** Back to the page the visitor came from; absent where this screen is the first one. */
+  onBack?: () => void;
+}) {
   const flow = useAuthFlow(onSignedIn);
 
   return flow.step === "welcome" ? (
-    <Welcome flow={flow} />
+    <Welcome flow={flow} onBack={onBack} />
   ) : (
     <StepForm flow={flow} step={flow.step} />
   );
 }
 
-function Welcome({ flow }: { flow: Flow }) {
+function Welcome({ flow, onBack }: { flow: Flow; onBack: (() => void) | undefined }) {
   const { t } = useTranslation();
 
   return (
@@ -45,6 +52,11 @@ function Welcome({ flow }: { flow: Flow }) {
       <button type="button" className={primaryButton} onClick={() => flow.go("signIn")}>
         {t("auth.withEmail")}
       </button>
+      {onBack && (
+        <button type="button" className={quietButton} onClick={onBack}>
+          {t("auth.back")}
+        </button>
+      )}
     </main>
   );
 }

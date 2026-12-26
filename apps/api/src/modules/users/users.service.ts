@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { Me, UpdateMe } from "@present/contracts";
-import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import { unauthenticated } from "../../http.js";
 import type { Caller } from "../auth/caller.js";
@@ -18,6 +18,11 @@ function toMe(row: typeof profiles.$inferSelect): Me {
     locale: row.locale,
     isGuest: row.isGuest,
   };
+}
+
+interface PersonCard {
+  displayName: string;
+  avatarUrl: string | null;
 }
 
 const hour = 60 * 60 * 1000;
@@ -70,6 +75,15 @@ export class UsersService {
     return row ? toMe(row) : null;
   }
 
+  /** The name and picture shown beside something that is theirs. */
+  async card(id: string): Promise<PersonCard> {
+    const [row] = await this.database.db
+      .select({ displayName: profiles.displayName, avatarUrl: profiles.avatarUrl })
+      .from(profiles)
+      .where(eq(profiles.id, id));
+    return { displayName: row?.displayName ?? "", avatarUrl: row?.avatarUrl ?? null };
+  }
+
   /** Sets a name inside someone else's transaction, so both happen or neither. */
   async rename(tx: Transaction, id: string, displayName: string): Promise<void> {
     await tx.update(profiles).set({ displayName }).where(eq(profiles.id, id));
@@ -90,8 +104,22 @@ export class UsersService {
       .where(and(eq(profiles.id, id), isNull(profiles.deletedAt)));
   }
 
+  async isLive(tx: Transaction, id: string): Promise<boolean> {
+    return (await tx.$count(profiles, and(eq(profiles.id, id), isNull(profiles.deletedAt)))) > 0;
+  }
+
   liveGuests() {
     return this.database.db.select(activity).from(profiles).where(liveGuest());
+  }
+
+  /** Until the transaction ends nobody can add a row that names one of these people. */
+  async lockProfiles(tx: Transaction, ids: string[]): Promise<void> {
+    await tx
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(inArray(profiles.id, ids))
+      .orderBy(asc(profiles.id))
+      .for("update");
   }
 
   /** One live guest, locked so no request can record activity until the transaction ends. */

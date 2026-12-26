@@ -1,23 +1,34 @@
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/client.js";
+import { softButton } from "./buttons.js";
 
 const messages = {
   GROUP_LIMIT: "errors.groupLimit",
   GROUP_FULL: "errors.groupFull",
   RATE_LIMITED: "errors.tooMany",
   INVITE_INVALID: "join.invalid",
+  LIST_LIMIT: "errors.listLimit",
+  ITEM_LIMIT: "errors.itemLimit",
+  ITEMS_CHANGED: "errors.itemsChanged",
 } as const;
 
 const messageFor = (error: Error) =>
   (error instanceof ApiError && messages[error.code as keyof typeof messages]) || "errors.generic";
 
-/** What went wrong with the last change, if anything did. */
-export function Failure({ error }: { error: Error | null }) {
+/** What went wrong, if anything did. A failed read can be tried again. */
+export function Failure({ error, onRetry }: { error: Error | null; onRetry?: () => void }) {
   const { t } = useTranslation();
 
   return error ? (
-    <p role="alert" className="my-2 font-bold text-hot">
-      {t(messageFor(error))}
-    </p>
+    <>
+      <p role="alert" className="my-2 font-bold text-hot">
+        {t(messageFor(error))}
+      </p>
+      {onRetry && (
+        <button type="button" className={softButton} onClick={onRetry}>
+          {t("common.retry")}
+        </button>
+      )}
+    </>
   ) : null;
 }

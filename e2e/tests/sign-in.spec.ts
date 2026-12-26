@@ -96,7 +96,7 @@ test("a password reset sets a new password and ends other sessions", async ({ pa
   const second = await other.newPage();
   await second.goto("/welcome");
   await second.getByRole("button", { name: "Увійти поштою" }).click();
-  await second.getByRole("button", { name: "Забув пароль" }).click();
+  await second.getByRole("button", { name: "Не пам’ятаю пароль" }).click();
   await second.getByLabel("Пошта").fill(email);
   await page.waitForTimeout(1100);
   const sentBefore = Date.now();

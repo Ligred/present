@@ -30,6 +30,7 @@ export function parseBody<T>(schema: z.ZodType<T, unknown>, body: unknown): T {
 export class IdPipe implements PipeTransform<string, string> {
   transform(value: string): string {
     if (!z.uuid().safeParse(value).success) throw notFound();
-    return value;
+    // one spelling, because an id is also compared as text
+    return value.toLowerCase();
   }
 }

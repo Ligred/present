@@ -34,7 +34,7 @@ import {
 } from "vite-plus/test";
 import { AppModule } from "../src/app.module.js";
 import type { Caller } from "../src/modules/auth/caller.js";
-import { ALLOWS_GROUPLESS_GUEST, IS_PUBLIC } from "../src/modules/auth/decorators.js";
+import { ALLOWS_GROUPLESS_GUEST, IS_OPTIONAL, IS_PUBLIC } from "../src/modules/auth/decorators.js";
 import { TOKEN_KEYS } from "../src/modules/auth/token-verifier.js";
 import { GroupsService } from "../src/modules/groups/groups.service.js";
 import { UsersService } from "../src/modules/users/users.service.js";
@@ -426,6 +426,7 @@ describe("a guest token", () => {
     method: string;
     path: string;
     isPublic: boolean;
+    isOptional: boolean;
     allowsGrouplessGuest: boolean;
   }
 
@@ -463,6 +464,7 @@ describe("a guest token", () => {
             other,
           ),
           isPublic: flag(IS_PUBLIC),
+          isOptional: flag(IS_OPTIONAL),
           allowsGrouplessGuest: flag(ALLOWS_GROUPLESS_GUEST),
         },
       ];
@@ -470,7 +472,8 @@ describe("a guest token", () => {
   }
 
   const routes = [...controllersOf(AppModule), ProbeController].flatMap(routesOf);
-  const guarded = routes.filter((route) => !route.isPublic);
+  const optional = routes.filter((route) => route.isOptional);
+  const guarded = routes.filter((route) => !route.isPublic && !route.isOptional);
   const label = (route: Route) => `${route.method} ${route.path}`;
 
   it("finds the app's routes, so the sweeps below cover something", () => {
@@ -482,6 +485,14 @@ describe("a guest token", () => {
         `DELETE /api/probe/${other}`,
       ]),
     );
+  });
+
+  it("is asked for no session only where a share link is opened (US3, FR-004)", async () => {
+    expect(optional.map(label)).toEqual(["POST /api/shared"]);
+    const expired = await sign(claims({ exp: now() - 60 }));
+
+    expect((await call("POST", "/api/shared")).status).toBe(400);
+    expect((await call("POST", "/api/shared", bearer(expired))).status).toBe(401);
   });
 
   it("is let past the group check only on the routes FR-013 allows", () => {

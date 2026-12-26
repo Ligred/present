@@ -121,11 +121,23 @@ export class GroupsService {
     return held?.groups ?? 0;
   }
 
+  /** Every group of a person whose account is ending; changes to who is in them wait. */
+  async lockGroupsOf(tx: Transaction, userId: string): Promise<void> {
+    await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(memberOf(userId, groups.id))
+      .orderBy(asc(groups.id))
+      .for("no key update");
+  }
+
   /**
    * Takes a person who is being deleted out of every group. An owned group passes to the
    * longest-standing admin, else registered member, else is deleted; never to a guest.
    */
   async release(tx: Transaction, userId: string): Promise<void> {
+    // before their role is read, so a transfer to them cannot slip between
+    await this.lockGroupsOf(tx, userId);
     const owned = await tx
       .select({ groupId: groupMembers.groupId })
       .from(groupMembers)
@@ -175,6 +187,28 @@ export class GroupsService {
       .set({ userId: accountId })
       .where(eq(groupMembers.userId, guestId));
     if ((await this.groupsHeld(tx, accountId)) > groupsPerUser) throw tooManyGroups();
+  }
+
+  /** Keeps groups from being deleted until the transaction ends; returns the ones still there. */
+  async holdGroups(tx: Transaction, groupIds: string[]): Promise<Set<string>> {
+    const held = await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(inArray(groups.id, groupIds))
+      .orderBy(asc(groups.id))
+      .for("key share");
+    return new Set(held.map((group) => group.id));
+  }
+
+  /** The same for people: a deletion or a merge waits, or has already made them a tombstone. */
+  async holdPeople(tx: Transaction, personIds: string[]): Promise<Set<string>> {
+    const live = await tx
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(and(inArray(profiles.id, personIds), isNull(profiles.deletedAt)))
+      .orderBy(asc(profiles.id))
+      .for("share");
+    return new Set(live.map((person) => person.id));
   }
 
   /** Which of these people belong to any group. */

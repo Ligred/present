@@ -16,10 +16,10 @@ Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client trans
 | GET, POST /groups/:id/invites; DELETE /invites/:id | registered members; delete by creator or admin |
 | POST /invites/preview (public: group name only), POST /invites/accept | token in the body; a guest sends a name |
 | GET, POST /wishlists; GET, PATCH, DELETE /wishlists/:id | owner response or reader response |
-| GET /people/:userId/wishlists | lists of that person the caller can read |
-| GET /wishlists/:id/share-link; POST /wishlists/:id/share-link/reset | owner copies or resets |
-| POST /shared (public) | token in the body; reader view without gifting state when signed out; records a grant when signed in |
-| POST /wishlists/:id/items; PATCH, DELETE /items/:id; PUT /wishlists/:id/item-order | |
+| GET /people/:userId/wishlists | lists of that person the caller can read; empty for a stranger too |
+| GET /wishlists/:id/share-link; POST /wishlists/:id/share-link/reset | owner copies or resets; `409` while the list is not shared by link |
+| POST /shared (public) | token in the body; reader view without gifting state when signed out; records a grant when signed in; a guest who shares no group with the owner gets the signed-out view |
+| POST /wishlists/:id/items; PATCH, DELETE /items/:id; PUT /wishlists/:id/item-order | `wishlistId` in the PATCH moves the item to another own list; the order names every item, else `409` |
 | PUT, DELETE /items/:id/claim | create or change own claim (quantity, status, show_name), cancel; owner is refused with a constant 403 |
 | GET /me/gifts | own claims and pools |
 | GET, POST /pools; GET, PATCH /pools/:id | PATCH sets target or status `bought`/`cancelled` |
