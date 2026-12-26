@@ -1,23 +1,21 @@
 import { z } from "zod";
-import { cardFields, personCardSchema } from "./cards.js";
+import { cardFields, groupCardSchema, personCardSchema } from "./cards.js";
 import { claimSchema } from "./gifting.js";
-import { idSchema, nameSchema, noteSchema, webUrlSchema } from "./text.js";
-import { maxQuantity, priceSchema } from "./values.js";
+import { poolSummarySchema } from "./pools.js";
+import { idSchema, idsSchema, nameSchema, noteSchema, webUrlSchema } from "./text.js";
+import { maxQuantity, priceSchema, titleMaxLength } from "./values.js";
 
-export const titleMaxLength = 120;
 export const noteMaxLength = 1000;
-
-const ids = (max: number) =>
-  z
-    .array(idSchema)
-    .max(max)
-    .transform((values) => [...new Set(values)]);
 
 /** Who can read a list (US3). Only "selected" names people and groups. */
 const audienceSchema = z.discriminatedUnion("visibility", [
   z.strictObject({ visibility: z.literal("private") }),
   z
-    .strictObject({ visibility: z.literal("selected"), people: ids(1000), groups: ids(100) })
+    .strictObject({
+      visibility: z.literal("selected"),
+      people: idsSchema(0, 1000),
+      groups: idsSchema(0, 100),
+    })
     .refine(({ people, groups }) => people.length + groups.length > 0),
   z.strictObject({ visibility: z.literal("connections") }),
   z.strictObject({ visibility: z.literal("link") }),
@@ -62,8 +60,6 @@ export const itemOrderSchema = z.strictObject({ itemIds: z.array(idSchema).max(2
 
 export const shareTokenSchema = z.strictObject({ token: z.string().min(1).max(200) });
 
-const groupCardSchema = z.strictObject({ id: z.uuid(), name: z.string(), emoji: z.string() });
-
 /** The audience as its owner sees it: only who it reaches today. */
 const namedAudienceSchema = z.discriminatedUnion("visibility", [
   z.strictObject({ visibility: z.literal("private") }),
@@ -107,6 +103,8 @@ const readerItemSchema = itemSchema.extend({
   left: z.int().min(0),
   mine: claimSchema.nullable(),
   givers: z.array(personCardSchema),
+  /** Bought together: whoever is not in it learns that and nothing more (US5.4). */
+  pool: z.strictObject({ mine: poolSummarySchema.nullable() }).nullable(),
 });
 
 const listFields = { title: z.string(), description: z.string().nullable() };

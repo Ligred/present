@@ -24,6 +24,14 @@ export class Database implements OnModuleDestroy {
   });
   readonly db = drizzle(this.client, { casing: "snake_case" });
 
+  /** Several reads that belong together, all of the same moment. */
+  snapshot<Result>(read: (tx: Transaction) => Promise<Result>): Promise<Result> {
+    return this.db.transaction(read, {
+      isolationLevel: "repeatable read",
+      accessMode: "read only",
+    });
+  }
+
   async ping(): Promise<void> {
     await this.db.execute(sql`select 1`);
   }

@@ -29,6 +29,13 @@
       "when": 1798286012151,
       "tag": "0003_closed_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798288323403,
+      "tag": "0004_pools",
+      "breakpoints": true
     }
   ]
 }

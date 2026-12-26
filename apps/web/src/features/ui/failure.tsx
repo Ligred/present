@@ -12,19 +12,34 @@ const messages = {
   ITEMS_CHANGED: "errors.itemsChanged",
   ITEM_ALREADY_CLAIMED: "errors.itemTaken",
   NOT_ENOUGH_LEFT: "errors.fewerLeft",
+  ITEM_IN_POOL: "errors.itemInPool",
+  POOL_CLOSED: "errors.poolClosed",
+  PLEDGE_RECEIVED: "errors.pledgeReceived",
+  NO_PLEDGE: "errors.noPledge",
 } as const;
 
 const messageFor = (error: Error) =>
   (error instanceof ApiError && messages[error.code as keyof typeof messages]) || "errors.generic";
 
 /** What went wrong, if anything did. A failed read can be tried again. */
-export function Failure({ error, onRetry }: { error: Error | null; onRetry?: () => void }) {
+export function Failure({
+  error,
+  onRetry,
+  gone,
+}: {
+  error: Error | null;
+  onRetry?: () => void;
+  /** Said when what was asked for is not there, or not for them. */
+  gone?: "pool.gone" | undefined;
+}) {
   const { t } = useTranslation();
 
   return error ? (
     <>
       <p role="alert" className="my-2 font-bold text-hot">
-        {t(messageFor(error))}
+        {t(
+          (gone && error instanceof ApiError && error.status === 404 && gone) || messageFor(error),
+        )}
       </p>
       {onRetry && (
         <button type="button" className={softButton} onClick={onRetry}>

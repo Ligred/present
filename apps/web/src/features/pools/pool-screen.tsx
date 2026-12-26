@@ -1,0 +1,194 @@
+import type { Pool } from "@present/contracts";
+import { getRouteApi, Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { useAction } from "../../api/change.js";
+import { ApiError } from "../../api/client.js";
+import { useMe } from "../../api/me.js";
+import { usePledge, usePool } from "../../api/pools.js";
+import { primaryButton, quietButton } from "../auth/field.js";
+import { NotFound } from "../shell/not-found.js";
+import { Screen } from "../shell/screen.js";
+import { softButton } from "../ui/buttons.js";
+import { Failure } from "../ui/failure.js";
+import { Loading } from "../ui/loading.js";
+import { Sheet } from "../ui/sheet.js";
+import { Photo } from "../wishlists/photo.js";
+import { PledgeForm } from "./pledge-form.js";
+import { LeavePool, PoolMenu } from "./pool-menu.js";
+import { PoolMembers } from "./pool-members.js";
+import { PoolProgress } from "./pool-progress.js";
+
+const route = getRouteApi("/app/pools/$poolId");
+
+export function PoolScreen() {
+  const { poolId } = route.useParams();
+  const pool = usePool(poolId);
+  const me = useMe();
+  if (pool.error instanceof ApiError && pool.error.status === 404) return <NotFound />;
+  if (pool.error && !pool.data) {
+    return <Failure error={pool.error} onRetry={() => void pool.refetch()} />;
+  }
+  return pool.data && me.data ? <OnePool pool={pool.data} myId={me.data.id} /> : <Loading />;
+}
+
+/** One present that several people buy: how far it is, who gives what, and what to do next. */
+function OnePool({ pool, myId }: { pool: Pool; myId: string }) {
+  const organizing = pool.organizer?.userId === myId;
+  const open = pool.status === "open";
+
+  return (
+    <Screen
+      title={pool.title}
+      back="/gifting"
+      action={organizing && open ? <PoolMenu pool={pool} myId={myId} /> : undefined}
+    >
+      <div className="lg:grid lg:grid-cols-2 lg:gap-10">
+        <div>
+          <Photo url={pool.imageUrl} className="mb-4 h-56 rounded-photo" />
+          <PoolWords pool={pool} organizing={organizing} />
+          <PoolProgress pool={pool} />
+          <PoolOver pool={pool} />
+          <WishLinks pool={pool} />
+          {open && <MyPledge pool={pool} myId={myId} organizing={organizing} />}
+          {organizing && <Bought pool={pool} />}
+        </div>
+        <div>
+          <PoolMembers pool={pool} myId={myId} organizing={organizing} />
+          {open && !organizing && <LeavePool pool={pool} myId={myId} />}
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
+/** Whom it is for, who runs it and where it belongs. */
+function PoolWords({ pool, organizing }: { pool: Pool; organizing: boolean }) {
+  const { t } = useTranslation();
+  const { recipient, organizer, group, wish } = pool;
+  const words = [
+    recipient && t("gifting.for", { name: recipient.displayName }),
+    organizing
+      ? t("pool.organizing")
+      : organizer && t("pool.organizer", { name: organizer.displayName }),
+    group && `${group.emoji} ${group.name}`,
+    wish?.state === "removed" && t("gifting.removed"),
+  ].filter(Boolean);
+
+  return (
+    <>
+      <p className="mb-3 break-words text-muted">{words.join(" · ")}</p>
+      {recipient && pool.status === "open" && (
+        <p className="mb-3 text-small break-words text-muted">
+          {t("pool.secret", { name: recipient.displayName })}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Always there, so that a screen reader hears it when the pool is over. */
+function PoolOver({ pool: { status, wish } }: { pool: Pool }) {
+  const { t } = useTranslation();
+  const tone = status === "bought" ? "text-ok-text" : "";
+
+  return (
+    <div role="status">
+      {status !== "open" && (
+        <p className={`mb-4 rounded-button bg-soft p-4 font-bold ${tone}`}>
+          {t(
+            status === "cancelled" && wish?.state === "listed"
+              ? "pool.cancelledFree"
+              : `pool.over.${status}`,
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const textLink = "flex min-h-11 items-center font-bold underline underline-offset-4";
+
+/** Where the wish is, while it is on its list. */
+function WishLinks({ pool: { status, wish } }: { pool: Pool }) {
+  const { t } = useTranslation();
+  if (wish?.state !== "listed") return null;
+
+  return (
+    <p className="mb-4 flex flex-wrap gap-x-5">
+      <Link to="/lists/$listId" params={{ listId: wish.listId }} className={textLink}>
+        {t("pool.toList")}
+      </Link>
+      {wish.url && status !== "cancelled" && (
+        <a href={wish.url} target="_blank" rel="noopener noreferrer" className={textLink}>
+          {t("pool.toShop")}
+        </a>
+      )}
+    </p>
+  );
+}
+
+/** The person's own share, until the organizer has their money. */
+function MyPledge({ pool, myId, organizing }: { pool: Pool; myId: string; organizing: boolean }) {
+  const { t } = useTranslation();
+  const mine = pool.members.find((member) => member.userId === myId);
+  if (!mine) return null;
+  if (mine.received && !organizing) {
+    return <p className="mb-4 text-small text-muted">{t("pool.receivedHint")}</p>;
+  }
+  const { pledgeMinor } = mine;
+  const undecided = pledgeMinor === null;
+
+  return (
+    <>
+      <Sheet
+        trigger={t(undecided ? "pool.give" : "pool.change")}
+        // the organizer's main button is the one that says it is bought
+        className={`mb-2 w-full ${undecided && !organizing ? primaryButton : softButton}`}
+        title={t("pool.mine")}
+      >
+        {(close) => <ChangePledge pool={pool} pledgeMinor={pledgeMinor} close={close} />}
+      </Sheet>
+      {!undecided && !organizing && (
+        <p className="mb-4 text-small text-ok-text">{t("pool.counted")}</p>
+      )}
+    </>
+  );
+}
+
+function ChangePledge({
+  pool,
+  pledgeMinor,
+  close,
+}: {
+  pool: Pool;
+  pledgeMinor: number | null;
+  close: () => void;
+}) {
+  const save = usePledge(pool.id, close);
+  return <PledgeForm pool={pool} pledgeMinor={pledgeMinor} save={save} />;
+}
+
+/** "Bought" is seen by everyone in the pool, and can be taken back. */
+function Bought({ pool }: { pool: Pool }) {
+  const { t } = useTranslation();
+  const action = useAction();
+  // nothing is collected again for someone whose account is gone
+  if (pool.status === "cancelled" || (pool.status === "bought" && !pool.recipient)) return null;
+  const status = pool.status === "open" ? "bought" : "open";
+
+  return (
+    <>
+      <button
+        type="button"
+        className={status === "bought" ? primaryButton : quietButton}
+        disabled={action.isPending}
+        onClick={() =>
+          action.mutate({ method: "PATCH", path: `pools/${pool.id}`, body: { status } })
+        }
+      >
+        {t(status === "bought" ? "claim.markBought" : "claim.notBought")}
+      </button>
+      <Failure error={action.error} />
+    </>
+  );
+}

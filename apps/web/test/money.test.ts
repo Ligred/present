@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
-import { formatPrice, parsePrice, typedPrice } from "../src/features/wishlists/money.js";
+import {
+  currencySign,
+  formatPrice,
+  parsePrice,
+  typedPrice,
+} from "../src/features/wishlists/money.js";
 
 describe("a typed price", () => {
   it.each([
@@ -41,5 +46,13 @@ describe("a shown price", () => {
     expect(plain(formatPrice({ minor: 1_299_900, currency: "UAH" }, "uk"))).toBe("12 999 ₴");
     expect(plain(formatPrice({ minor: 129_950, currency: "UAH" }, "uk"))).toBe("1 299,50 ₴");
     expect(formatPrice({ minor: 1500, currency: "JPY" }, "en")).toBe("¥1,500");
+  });
+});
+
+describe("the sign of a currency", () => {
+  it("is the short one", () => {
+    expect(currencySign("UAH", "uk")).toBe("₴");
+    expect(currencySign("USD", "uk")).toBe("$");
+    expect(currencySign("EUR", "en")).toBe("€");
   });
 });

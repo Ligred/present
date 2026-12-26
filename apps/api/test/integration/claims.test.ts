@@ -476,6 +476,20 @@ describe("losing access (FR-005)", () => {
     },
   );
 
+  it("keeps the title of that moment when its guest becomes part of an account", async () => {
+    const { owner, andrii, groupId, listId, itemId } = await family();
+    const guest = await api.person("Гість", { guest: true });
+    await join(groupId, guest);
+    await claimed(guest, itemId, bought);
+    await api.call("PATCH", `wishlists/${listId}`, owner, { audience: onlyMe });
+    await api.call("PATCH", `items/${itemId}`, owner, { title: "Таємне" });
+
+    const merged = await api.call("POST", "me/merge-guest", andrii, { guestToken: guest.token });
+
+    expect(merged.status).toBe(204);
+    expect(await gifts(andrii)).toMatchObject([{ state: "closed", title: "Чашка" }]);
+  });
+
   it("still names the owner of a removed gift to someone who reads the list by link", async () => {
     const { owner, listId, itemId } = await family({}, byLink);
     const stranger = await api.person("Хтось");

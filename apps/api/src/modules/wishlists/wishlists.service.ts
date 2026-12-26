@@ -79,7 +79,7 @@ export class WishlistsService {
     return {
       role: "reader",
       ...view,
-      items: await this.claims.asSeenBy(me.id, items),
+      items: await this.claims.asSeenBy(me, items),
       audience: await this.audiences.asSeenBy(me.id, audience),
       owner: { userId: ownerId, ...(await this.users.card(ownerId)) },
     };

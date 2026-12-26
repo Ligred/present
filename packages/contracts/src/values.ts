@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const maxQuantity = 999;
+export const titleMaxLength = 120;
 // what a Postgres integer holds
 export const maxPriceMinor = 2_147_483_647;
 

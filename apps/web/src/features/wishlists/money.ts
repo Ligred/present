@@ -27,6 +27,16 @@ export function typedPrice(price: Price | null): string {
   return (price.minor / unit).toFixed(price.minor % unit ? digits : 0);
 }
 
+/** The short sign of a currency, for the label of a field: ₴, $. */
+export const currencySign = (currency: string, language: string): string =>
+  new Intl.NumberFormat(language, {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+  })
+    .formatToParts(0)
+    .find((part) => part.type === "currency")?.value ?? currency;
+
 /** For reading: no fraction when it is zero, and the currency's short sign. */
 export function formatPrice({ minor, currency }: Price, language: string): string {
   const unit = 10 ** fractionDigits(currency);

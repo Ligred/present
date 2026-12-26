@@ -17,12 +17,24 @@ export async function signUp(page: Page, name: string) {
   await expect(page.getByLabel("Код", { exact: true })).toHaveCount(0);
 }
 
-/** Another person in their own browser profile. */
+let visitors = 0;
+
+/**
+ * Another person in their own browser profile and at their own address, because opening
+ * invites is limited per address.
+ */
 export async function visitor(browser: Browser) {
   const context = await browser.newContext({
     locale: "uk-UA",
     storageState: { cookies: [], origins: [] },
   });
+  visitors += 1;
+  const address = `10.0.${process.pid % 256}.${visitors % 256}`;
+  await context.route("**/api/invites/preview", (route) =>
+    route.continue({
+      headers: { ...route.request().headers(), "x-vercel-forwarded-for": address },
+    }),
+  );
   return context.newPage();
 }
 
@@ -58,6 +70,31 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await signUp(friend, name);
   await button(friend, "Приєднатися").click();
   await expect(heading(friend, "🏠 Сім’я")).toBeVisible();
+}
+
+export const openList = async (reader: Page) => {
+  await reader.goto("/people");
+  await reader.getByRole("link", { name: /Оля/ }).click();
+  await expect(heading(reader, "Список: Оля")).toBeVisible();
+};
+
+/** An owner with a list, and two friends from the same group who can read it. */
+export async function party(owner: Page, browser: Browser) {
+  await owner.goto("/");
+  await signUp(owner, "Оля");
+  const [first, second] = [await visitor(browser), await visitor(browser)];
+  await befriend(owner, first, "Андрій");
+  await owner.goto("/people");
+  await owner.getByRole("link", { name: /Сім’я Учасників/ }).click();
+  await button(owner, "Запросити").click();
+  await button(owner, "Створити посилання").click();
+  await second.goto(await owner.getByLabel("Посилання").inputValue());
+  await button(second, "Увійти або зареєструватися").click();
+  await signUp(second, "Ірина");
+  await button(second, "Приєднатися").click();
+  await expect(heading(second, "🏠 Сім’я")).toBeVisible();
+  await newList(owner, "Мої бажання");
+  return { first, second };
 }
 
 /** A picture of a screen; CI keeps them with the run. */

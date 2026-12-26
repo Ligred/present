@@ -6,6 +6,7 @@ import { useMe } from "../../api/me.js";
 import { primaryButton } from "../auth/field.js";
 import { Choice } from "../ui/choice.js";
 import { Failure } from "../ui/failure.js";
+import { Tick, toggled } from "../ui/tick.js";
 
 type Visibility = Audience["visibility"];
 interface Names {
@@ -20,9 +21,6 @@ const namesOf = (audience: NamedAudience): Names =>
         groups: audience.groups.map((group) => group.id),
       }
     : { people: [], groups: [] };
-
-const toggled = (ids: string[], id: string) =>
-  ids.includes(id) ? ids.filter((each) => each !== id) : [...ids, id];
 
 export function AudienceForm({
   initial,
@@ -138,27 +136,5 @@ function NamePicker({
         ))}
       </div>
     </fieldset>
-  );
-}
-
-function Tick({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <label className="flex min-h-12 items-center justify-between gap-3">
-      <span className="line-clamp-2 min-w-0 break-words">{label}</span>
-      <input
-        type="checkbox"
-        className="size-5 shrink-0 accent-ink"
-        checked={checked}
-        onChange={onChange}
-      />
-    </label>
   );
 }

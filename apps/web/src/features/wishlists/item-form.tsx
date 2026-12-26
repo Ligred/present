@@ -9,6 +9,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, fieldClass, primaryButton, someText, TextArea } from "../auth/field.js";
 import { Choice } from "../ui/choice.js";
+import { Currency } from "../ui/currency.js";
 import { useAudienceWords } from "./audience-words.js";
 import {
   photoAddress,
@@ -18,8 +19,6 @@ import {
   type ItemForm as Form,
 } from "./item-values.js";
 import { Photo } from "./photo.js";
-
-const currencies = ["UAH", "USD", "EUR", "PLN"];
 
 export function ItemForm({
   initial,
@@ -171,26 +170,5 @@ function ListSelect({
         {words(chosen.audience)}
       </p>
     </div>
-  );
-}
-
-function Currency({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const { t } = useTranslation();
-  // an item can have come with a currency the form does not offer
-  const offered = currencies.includes(value) ? currencies : [...currencies, value];
-
-  return (
-    <label className="block">
-      <span className="mb-1 block text-small font-bold">{t("item.currency")}</span>
-      <select
-        className={fieldClass}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {offered.map((code) => (
-          <option key={code}>{code}</option>
-        ))}
-      </select>
-    </label>
   );
 }

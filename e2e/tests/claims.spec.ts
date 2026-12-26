@@ -1,43 +1,16 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   addWish,
-  befriend,
   button,
   dialog,
   expectNoViolations,
   heading,
-  newList,
+  openList,
+  party,
   picture,
-  signUp,
-  visitor,
 } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
-
-const openList = async (reader: Page) => {
-  await reader.goto("/people");
-  await reader.getByRole("link", { name: /Оля/ }).click();
-  await expect(heading(reader, "Список: Оля")).toBeVisible();
-};
-
-/** An owner with a list, and two friends from the same group who can read it. */
-async function party(owner: Page, browser: Browser) {
-  await owner.goto("/");
-  await signUp(owner, "Оля");
-  const [first, second] = [await visitor(browser), await visitor(browser)];
-  await befriend(owner, first, "Андрій");
-  await owner.goto("/people");
-  await owner.getByRole("link", { name: /Сім’я Учасників/ }).click();
-  await button(owner, "Запросити").click();
-  await button(owner, "Створити посилання").click();
-  await second.goto(await owner.getByLabel("Посилання").inputValue());
-  await button(second, "Увійти або зареєструватися").click();
-  await signUp(second, "Ірина");
-  await button(second, "Приєднатися").click();
-  await expect(heading(second, "🏠 Сім’я")).toBeVisible();
-  await newList(owner, "Мої бажання");
-  return { first, second };
-}
 
 test("a gift is taken, bought and let go, and the owner sees nothing", async ({
   page,

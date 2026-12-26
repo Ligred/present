@@ -1,13 +1,16 @@
 import type { Gift } from "@present/contracts";
-import { Link } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useClaim, useGifts } from "../../api/gifts.js";
+import { usePools } from "../../api/pools.js";
+import { PoolsList } from "../pools/pools-list.js";
 import { Screen } from "../shell/screen.js";
 import { linkButton, row } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
+import { Segments } from "../ui/segments.js";
 import { Sheet } from "../ui/sheet.js";
 import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
 import { EmptyList } from "../wishlists/empty-list.js";
@@ -16,15 +19,43 @@ import { Photo } from "../wishlists/photo.js";
 import { WishGone } from "./wish-gone.js";
 import { BoughtButton, MyClaim, Overbooked } from "./giving.js";
 
-/** "My gifts": what the person is getting and for whom (US4.3). */
+const route = getRouteApi("/app/gifting");
+
+/** "My gifts": what the person is getting alone, and together with others (US4.3). */
 export function GiftsScreen() {
   const { t } = useTranslation();
+  const { tab = "mine" } = route.useSearch();
+  const navigate = route.useNavigate();
+  const tabs = (["mine", "together"] as const).map((value) => ({
+    value,
+    label: t(`gifting.tabs.${value}`),
+  }));
+
+  return (
+    <Screen title={t("gifting.title")}>
+      {/* in the address, so coming back from a pool leads to the pools */}
+      <Segments
+        label={t("gifting.title")}
+        options={tabs}
+        value={tab}
+        onChange={(next) =>
+          void navigate({ search: next === "together" ? { tab: next } : {}, replace: true })
+        }
+      />
+      {tab === "together" ? <PoolsList /> : <MyGifts />}
+    </Screen>
+  );
+}
+
+function MyGifts() {
+  const { t } = useTranslation();
   const gifts = useGifts();
+  const open = usePools().data?.filter((pool) => pool.status === "open").length ?? 0;
   const [gone, setGone] = useState(false);
   const list = useFocusAfterRemoval<HTMLUListElement>(gifts.data?.length);
 
   return (
-    <Screen title={t("gifting.title")}>
+    <>
       <Failure error={gifts.error} onRetry={() => void gifts.refetch()} />
       {gifts.isPending && <Loading />}
       {gifts.data?.length === 0 && (
@@ -32,6 +63,16 @@ export function GiftsScreen() {
           <Link to="/people" className={linkButton}>
             {t("gifting.toPeople")}
           </Link>
+          {/* someone may have invited them, and nothing else says so */}
+          {open > 0 && (
+            <Link
+              to="/gifting"
+              search={{ tab: "together" }}
+              className="flex min-h-11 items-center justify-center font-bold underline underline-offset-4"
+            >
+              {t("gifting.openPools", { total: open })}
+            </Link>
+          )}
         </EmptyList>
       )}
       <WishGone shown={gone} />
@@ -42,7 +83,7 @@ export function GiftsScreen() {
           </li>
         ))}
       </ul>
-    </Screen>
+    </>
   );
 }
 
@@ -106,11 +147,11 @@ function GiftWords({ gift }: { gift: Gift }) {
 
 function GiftDetails({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => void }) {
   const { t } = useTranslation();
-  const { error, ...actions } = useClaim(gift.itemId, gift.claim, onGone);
+  const { change, ...actions } = useClaim(gift.itemId, gift.claim, onGone);
 
   return (
     <>
-      <Failure error={error} />
+      <Failure error={change.error} />
       {gift.state === "listed" ? (
         <>
           <ItemFacts item={gift} />

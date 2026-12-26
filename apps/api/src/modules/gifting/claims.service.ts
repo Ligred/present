@@ -9,6 +9,7 @@ import { ItemHolds, type HeldItem } from "../wishlists/item-holds.js";
 import { fits, leftOf } from "./claim-rules.js";
 import { ClaimStates } from "./claim-states.js";
 import { claims } from "./gifting.schema.js";
+import { PoolStates } from "./pool-states.js";
 
 const claimOf = (userId: string, itemId: string) =>
   and(eq(claims.userId, userId), eq(claims.itemId, itemId));
@@ -21,6 +22,7 @@ export class ClaimsService {
     private readonly groups: GroupsService,
     private readonly items: ItemHolds,
     private readonly states: ClaimStates,
+    private readonly pools: PoolStates,
   ) {}
 
   /** Makes the caller's claim, or changes it. The item's row is held, so claims take turns. */
@@ -34,6 +36,9 @@ export class ClaimsService {
       const changeable =
         item.state === "listed" || (item.state === "removed" && own?.closedTitle === null);
       if (!changeable) throw notFound();
+      if (await this.pools.isPooled(tx, itemId)) {
+        throw conflict("ITEM_IN_POOL", "It is being bought together");
+      }
       await this.requireRoom(tx, item, values.quantity, own?.quantity ?? 0);
       await tx
         .insert(claims)

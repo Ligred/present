@@ -1,8 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { startApi, type Person } from "./api-app.js";
 
-// SC-002: no route, read or written by a list's owner, answers differently because of claims.
-// Pools join when they exist (T040). A route added to the API fails here until it has a call.
+// SC-002: no route, read or written by a list's owner, answers differently because of claims
+// or pools for them. A route added to the API fails here until it has a call.
 
 let api: Awaited<ReturnType<typeof startApi>>;
 
@@ -46,14 +47,23 @@ async function build() {
   const invite = await api.call("POST", `groups/${groupId}/invites`, owner, {});
 
   const inList: string[] = [];
-  for (const title of ["Перше", "Друге", "Третє", "Четверте"]) {
+  for (const title of ["Перше", "Друге", "Третє", "Четверте", "П’яте", "Шосте"]) {
     inList.push(await made(owner, `wishlists/${listId}/items`, { ...wish, title }));
   }
-  const [first, second, third, removed] = inList as [string, string, string, string];
+  const [first, second, third, removed, pooled, moved] = inList as [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
   const linked = await made(owner, `wishlists/${linkList}/items`, wish);
   const spare = await made(owner, `wishlists/${spareList}/items`, wish);
   const guests = await made(extraGuest, `wishlists/${guestList}/items`, wish);
+  const linkedPool = await made(owner, `wishlists/${linkList}/items`, wish);
   const items = { first, second, third, removed, linked, spare, guests };
+  const together = { pooled, moved, linked: linkedPool };
   return {
     owner,
     friend,
@@ -66,6 +76,9 @@ async function build() {
     linkList,
     spareList,
     items,
+    together,
+    // of a pool that exists only where the owner gets one
+    poolId: randomUUID() as string,
     token,
     inviteId: invite.body.id,
     inviteToken: invite.body.token,
@@ -88,6 +101,47 @@ async function claimEverything({ friend, other, guest, items }: World) {
   await claim(other, items.linked);
   await claim(friend, items.spare, { quantity: 2 });
   await claim(friend, items.guests);
+}
+
+/** Pools for the owner on wishes and for other things, in every group and state they can be. */
+async function poolEverything(world: World) {
+  const { owner, friend, other, guest, extraGuest, groupId, spareGroup, together } = world;
+  const target = { minor: 100000, currency: "UAH" };
+  const start = async (who: Person, values: Values) => {
+    const { status, body } = await api.call("POST", "pools", who, {
+      target,
+      groupId: null,
+      people: [who === friend ? other.id : friend.id],
+      ...values,
+    });
+    expect(status).toBe(201);
+    return body.id as string;
+  };
+  const inGroup = { groupId, people: [other.id, guest.id] };
+  const forSomething = { recipientId: owner.id, title: "Квиток" };
+  world.poolId = await start(friend, { itemId: together.pooled, ...inGroup });
+  for (const who of [friend, other, guest]) {
+    const pledge = await api.call("PUT", `pools/${world.poolId}/pledge`, who, {
+      amountMinor: 20000,
+    });
+    expect(pledge.status).toBe(204);
+  }
+  await api.call("PUT", `pools/${world.poolId}/members/${other.id}/received`, friend, {
+    received: true,
+  });
+  await start(other, { itemId: together.moved });
+  await start(friend, { itemId: together.linked });
+  await start(friend, { ...forSomething, ...inGroup });
+  // the owner deletes this group later, and takes over the guest in this pool
+  await start(friend, {
+    ...forSomething,
+    groupId: spareGroup,
+    people: [other.id, extraGuest.id],
+  });
+  const bought = await start(other, { ...forSomething, groupId: spareGroup });
+  await api.call("PATCH", `pools/${bought}`, other, { status: "bought" });
+  const cancelled = await start(friend, forSomething);
+  await api.call("PATCH", `pools/${cancelled}`, friend, { status: "cancelled" });
 }
 
 type Call = (world: World) => [path: string, body?: object];
@@ -135,10 +189,47 @@ const routes: Record<string, Call[]> = {
     ({ items }) => [`items/${items.first}/claim`],
     ({ items }) => [`items/${items.removed}/claim`],
   ],
+  "GET /api/items/:id/pool-invitees": [
+    ({ together }) => [`items/${together.pooled}/pool-invitees`],
+    ({ items }) => [`items/${items.first}/pool-invitees`],
+  ],
+  "GET /api/pools": [() => ["pools"]],
+  "POST /api/pools": [
+    ({ friend, other, groupId }) => [
+      "pools",
+      { recipientId: friend.id, title: "Їм", target: wish.price, groupId, people: [other.id] },
+    ],
+    ({ friend, together }) => [
+      "pools",
+      { itemId: together.pooled, target: wish.price, groupId: null, people: [friend.id] },
+    ],
+    ({ friend, items }) => [
+      "pools",
+      { itemId: items.first, target: wish.price, groupId: null, people: [friend.id] },
+    ],
+  ],
+  "GET /api/pools/:id": [({ poolId }) => [`pools/${poolId}`]],
+  "PATCH /api/pools/:id": [
+    ({ poolId }) => [`pools/${poolId}`, { status: "cancelled" }],
+    ({ poolId }) => [`pools/${poolId}`, { status: "gone" }],
+  ],
+  "POST /api/pools/:id/members": [
+    ({ poolId, extraGuest }) => [`pools/${poolId}/members`, { people: [extraGuest.id] }],
+  ],
+  "PUT /api/pools/:id/pledge": [({ poolId }) => [`pools/${poolId}/pledge`, { amountMinor: 1 }]],
+  "PUT /api/pools/:id/members/:userId/received": [
+    ({ poolId, friend }) => [`pools/${poolId}/members/${friend.id}/received`, { received: true }],
+  ],
+  "DELETE /api/pools/:id/members/:userId": [
+    ({ poolId, friend }) => [`pools/${poolId}/members/${friend.id}`],
+    ({ poolId, owner }) => [`pools/${poolId}/members/${owner.id}`],
+  ],
   "PUT /api/wishlists/:id/item-order": [
-    ({ listId, items }) => [
+    ({ listId, items, together }) => [
       `wishlists/${listId}/item-order`,
-      { itemIds: [items.third, items.second, items.first] },
+      {
+        itemIds: [items.third, together.moved, items.second, together.pooled, items.first],
+      },
     ],
   ],
   "POST /api/wishlists/:id/items": [({ listId }) => [`wishlists/${listId}/items`, wish]],
@@ -148,10 +239,13 @@ const routes: Record<string, Call[]> = {
     // a list that only link readers can open, so claims end; and a removed item
     ({ items, linkList }) => [`items/${items.second}`, { wishlistId: linkList }],
     ({ items }) => [`items/${items.removed}`, { quantity: 1 }],
+    ({ together }) => [`items/${together.pooled}`, { title: "Нова назва", quantity: 3 }],
+    ({ together, linkList }) => [`items/${together.moved}`, { wishlistId: linkList }],
   ],
   "DELETE /api/items/:id": [
     ({ items }) => [`items/${items.first}`],
     ({ items }) => [`items/${items.first}`],
+    ({ together }) => [`items/${together.pooled}`],
   ],
   "GET /api/wishlists/:id/share-link": [
     ({ linkList }) => [`wishlists/${linkList}/share-link`],
@@ -184,9 +278,9 @@ const routes: Record<string, Call[]> = {
   "DELETE /api/me": [() => ["me"]],
 };
 
-/** Calls the owner is refused: their own claim, a removed item, no link, a deleted account. */
+/** Calls the owner is refused: giving to themselves, a removed item, no link, a deleted account. */
 const meantToFail =
-  /maintenance|items\/:id\/claim #|PATCH .+items\/:id #3$|DELETE .+items\/:id #1$|GET .+share-link #1|\/me #0, then/;
+  /maintenance|items\/:id\/claim #|pool-invitees|POST .+pools #[12]$|pools\/:id|PATCH .+items\/:id #3$|DELETE .+items\/:id #1$|GET .+share-link #1|\/me #0, then/;
 
 /** Runs every call as the owner. Reads are repeated after each change, so a trace it leaves shows. */
 async function walk(world: World) {
@@ -203,7 +297,13 @@ async function walk(world: World) {
       const name = `${method} ${path} #${index}`;
       note(name, await api.call(method, address, owner, body));
       if (method === "GET") continue;
-      for (const read of ["wishlists", `wishlists/${world.listId}`, "me/gifts", "people"]) {
+      for (const read of [
+        "wishlists",
+        `wishlists/${world.listId}`,
+        "me/gifts",
+        "people",
+        "pools",
+      ]) {
         note(`${name}, then ${read}`, await api.call("GET", read, owner));
       }
     }
@@ -241,9 +341,10 @@ describe("the surprise (FR-002, SC-002)", () => {
     expect(Object.keys(routes).toSorted()).toEqual([...new Set(existing)].toSorted());
   });
 
-  it("answers the owner of claimed wishes exactly as the owner of free ones", async () => {
+  it("answers the owner of claimed and pooled wishes exactly as the owner of free ones", async () => {
     const [free, claimed] = [await build(), await build()];
     await claimEverything(claimed);
+    await poolEverything(claimed);
     for (const { owner, items } of [free, claimed]) {
       await api.call("DELETE", `items/${items.removed}`, owner);
     }
@@ -253,6 +354,11 @@ describe("the surprise (FR-002, SC-002)", () => {
 
     const { count } = (await api.sql`select count(*)::int as count from claims`)[0] ?? {};
     expect(count).toBeGreaterThan(0);
+    // whatever was for the owner ended with their account, and nobody is left in it by mistake
+    const pools = await api.sql`select status from gift_pools
+      where recipient_id = ${claimed.owner.id}`;
+    expect(pools.length).toBeGreaterThan(3);
+    expect(pools.filter(({ status }) => status === "open")).toEqual([]);
     for (const [name, answer] of Object.entries(answers)) {
       expect(answer, name).toEqual(expected[name]);
     }
@@ -263,7 +369,7 @@ describe("the surprise (FR-002, SC-002)", () => {
     expect(refused).toEqual([]);
   }, 60_000);
 
-  it("keeps every byte of the owner’s reads, the ETag too, before and after claims", async () => {
+  it("keeps every byte of the owner’s reads, the ETag too, before and after claims and pools", async () => {
     const world = await build();
     const reads = Object.entries(routes).flatMap(([route, calls]) =>
       route.startsWith("GET ") ? calls : [],
@@ -279,6 +385,7 @@ describe("the surprise (FR-002, SC-002)", () => {
     const before = await all();
 
     await claimEverything(world);
+    await poolEverything(world);
     expect(await all()).toEqual(before);
     for (const who of [world.friend, world.other, world.guest]) {
       for (const itemId of Object.values(world.items)) {

@@ -94,8 +94,9 @@ Tasks in a phase run in order unless marked `[P]`. Every agent task also passes 
 
 ## Phase 5: group gifts (PR 5)
 
-- [ ] T040 [J] Pools API (US5, FR-003, FR-024); organizer handover (FR-008) also on leave or removal, group deletion with pools, guest confinement in pools (FR-015), merge and deletion of pledges, extend surprise and access matrix tests to pools, and keep "recipient is the list owner and never a member" true when an item moves list or a list changes owner (guest merge, found in phase 1 testing) · CHECK: `vp run api#test:integration -- pools surprise && echo POOLS OK` EXPECT: `POOLS OK`
-- [ ] T041 [M] Pool screens · CHECK: `vp run e2e -- pools && echo E2E OK` EXPECT: `E2E OK`
+- [x] T040 [J] Pools API (US5, FR-003, FR-024); organizer handover (FR-008) also on leave or removal, group deletion with pools, guest confinement in pools (FR-015), merge and deletion of pledges, extend surprise and access matrix tests to pools, and keep "recipient is the list owner and never a member" true when an item moves list or a list changes owner (guest merge, found in phase 1 testing) · CHECK: `vp run api#test:integration -- pools surprise && echo POOLS OK` EXPECT: `POOLS OK`
+- [x] T041 [M] Pool screens · CHECK: `vp run e2e -- pools && echo E2E OK` EXPECT: `E2E OK`
+- 2026-12-26: T040 and T041 passed the code review, one tester and the product check of the whole batch, all three on one commit, then one re-check (PR #9). Decided: a pool passes to its longest-standing registered member and never to a guest; a bought pool passes on too but is never cancelled by that; pledges may exceed the target; "bought" can be undone and "cancelled" cannot; money the organizer has survives a merge of accounts. Left for later: finished pools stay at the end of "Together" until the "past" tab comes with phase 6; pools of events are part of T051; toasts, confetti and other motion, and faces of people in lists, are still not in the app; whoever leaves a pool sees it no more, so the app tells an organizer with other people's money to write down whose it is.
 
 ## Phase 6: events and Secret Santa (PR 6)
 
