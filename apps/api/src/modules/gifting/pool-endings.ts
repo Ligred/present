@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { Transaction } from "../../database/database.js";
 import { mayBeInPool, mayOrganizePool } from "../access/predicates.js";
 import { groups } from "../groups/groups.schema.js";
@@ -24,33 +24,32 @@ export const poolsAround = (userIds: string[]): SQL =>
  * run is cancelled. A bought one stays bought: only a cancelled pool frees its wish (US5.4).
  */
 export async function settlePools(tx: Transaction, scope: SQL): Promise<void> {
-  const found = await tx.select({ id: giftPools.id }).from(giftPools).where(scope);
-  if (found.length) {
-    const these = among(
-      sql`${giftPools.id}`,
-      found.map((pool) => pool.id),
-    );
-    const active = sql`${poolMembers} join ${profiles} on ${profiles.id} = ${poolMembers.userId}
+  // a group was just deleted: its pools are settled before they are unbound from it
+  const orphaned = sql`(${giftPools.groupId} is not null and not exists (
+    select 1 from ${groups} where ${groups.id} = ${giftPools.groupId}))`;
+  const found = await tx.select({ id: giftPools.id }).from(giftPools).where(or(scope, orphaned));
+  if (!found.length) return;
+  const these = among(
+    sql`${giftPools.id}`,
+    found.map((pool) => pool.id),
+  );
+  const active = sql`${poolMembers} join ${profiles} on ${profiles.id} = ${poolMembers.userId}
       where ${poolMembers.poolId} = ${giftPools.id} and ${poolMembers.leftAt} is null
         and ${mayOrganizePool(profiles)}`;
-    await tx.execute(sql`update ${giftPools} set organizer_id = (
+  await tx.execute(sql`update ${giftPools} set organizer_id = (
         select ${poolMembers.userId} from ${active}
         order by ${poolMembers.createdAt}, ${poolMembers.userId} limit 1)
       where ${these} and not exists (
         select 1 from ${active} and ${poolMembers.userId} = ${giftPools.organizerId})`);
-    await tx.execute(sql`update ${poolMembers} set left_at = now() from ${giftPools}, ${profiles}
+  await tx.execute(sql`update ${poolMembers} set left_at = now() from ${giftPools}, ${profiles}
       where ${these} and ${giftPools.id} = ${poolMembers.poolId}
         and ${profiles.id} = ${poolMembers.userId}
         and ${poolMembers.leftAt} is null and not ${mayBeInPool(profiles)}`);
-    await tx.execute(sql`update ${giftPools} set status = 'cancelled'
+  await tx.execute(sql`update ${giftPools} set status = 'cancelled'
       where ${these} and status = 'open' and organizer_id is null`);
-    await tx.execute(sql`delete from ${giftPools} where ${these} and not exists (
+  await tx.execute(sql`delete from ${giftPools} where ${these} and not exists (
       select 1 from ${poolMembers} where ${poolMembers.poolId} = ${giftPools.id})`);
-  }
-  // of a group that was just deleted, so everyone in them has left by now
-  await tx.execute(sql`update ${giftPools} set group_id = null
-    where ${giftPools.groupId} is not null and not exists (
-      select 1 from ${groups} where ${groups.id} = ${giftPools.groupId})`);
+  await tx.execute(sql`update ${giftPools} set group_id = null where ${orphaned}`);
 }
 
 /** The person is being deleted: what was for them is cancelled, their pledges go (FR-012). */
