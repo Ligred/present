@@ -291,7 +291,13 @@ describe("items (US3.2, FR-020, FR-021, FR-025)", () => {
       { title: "Плед", price: { minor: 1, currency: "JPY" }, note: "рядок\nрядок", quantity: 999 },
     ]);
     // a signed-in reader also gets the gifting state (US4), a visitor never does (FR-004)
-    const free = items.map((each) => ({ ...each, left: each.quantity, mine: null, givers: [] }));
+    const free = items.map((each) => ({
+      ...each,
+      left: each.quantity,
+      mine: null,
+      givers: [],
+      pool: null,
+    }));
     expect((await opened(link, reader))?.items).toEqual(free);
     expect((await opened(link))?.items).toEqual(items);
     const seen = wishlistSchema.parse((await api.call("GET", `wishlists/${id}`, reader)).body);

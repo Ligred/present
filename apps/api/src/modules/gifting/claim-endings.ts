@@ -5,17 +5,12 @@ import { canReadList } from "../access/predicates.js";
 import { profiles } from "../users/users.schema.js";
 import { items, wishlists } from "../wishlists/wishlists.schema.js";
 import { claims } from "./gifting.schema.js";
-
-/** One of these ids; an array parameter, because the list may be long or empty. */
-const among = (column: SQL, ids: string[]): SQL =>
-  sql`${column} in (select jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb)::uuid)`;
+import { forgetInPools, handPools, poolsAround, poolsOfList, settlePools } from "./pool-endings.js";
+import { among, takeTurn } from "./turn.js";
 
 /**
- * What happens to claims when access changes or an account ends (FR-005, FR-012).
- *
- * They take turns, so when two changes at once each close one of someone's two ways to a list,
- * the second sees what the first did. So every method is the last to wait for anything: after
- * it a transaction touches only rows it holds already.
+ * What happens to claims and pools when access changes or an account ends (FR-005, FR-008,
+ * FR-012). Every method takes a turn, so it is the last thing a transaction waits for.
  */
 @Injectable()
 export class ClaimEndings {
@@ -24,27 +19,32 @@ export class ClaimEndings {
    * item of it is removed, because later nobody can tell who could still read it then.
    */
   async afterListChange(tx: Transaction, listId: string): Promise<void> {
+    await takeTurn(tx);
     await this.settle(tx, sql`${wishlists.id} = ${listId}`);
+    await settlePools(tx, poolsOfList(listId));
   }
 
   /** After these people joined, left or lost a group, or one opened a link. */
   async afterPeopleChange(tx: Transaction, userIds: string[]): Promise<void> {
     if (!userIds.length) return;
+    await takeTurn(tx);
     await this.settle(
       tx,
       sql`(${among(sql`${claims.userId}`, userIds)} or ${among(sql`${wishlists.ownerId}`, userIds)})`,
     );
+    await settlePools(tx, poolsAround(userIds));
   }
 
-  /** Every claim of a person who is being deleted. */
+  /** Every claim and pledge of a person who is being deleted. */
   async forget(tx: Transaction, userId: string): Promise<void> {
-    await this.takeTurn(tx);
+    await takeTurn(tx);
     await tx.delete(claims).where(eq(claims.userId, userId));
+    await forgetInPools(tx, userId);
   }
 
-  /** A guest's claims pass to an account; where both have one, the account's stays (US8.6). */
+  /** A guest's claims and pledges pass to an account; where both have one, the account's stays (US8.6). */
   async hand(tx: Transaction, guestId: string, accountId: string): Promise<void> {
-    await this.takeTurn(tx);
+    await takeTurn(tx);
     const already = tx
       .select({ itemId: claims.itemId })
       .from(claims)
@@ -60,6 +60,7 @@ export class ClaimEndings {
     await tx
       .delete(claims)
       .where(and(eq(claims.userId, accountId), inArray(claims.itemId, theirs)));
+    await handPools(tx, guestId, accountId);
     // the account may read what the guest could not, and the other way round
     await this.afterPeopleChange(tx, [accountId]);
   }
@@ -71,7 +72,6 @@ export class ClaimEndings {
    * left alone: that did not close because access was lost.
    */
   private async settle(tx: Transaction, scope: SQL): Promise<void> {
-    await this.takeTurn(tx);
     const held = sql`${items.id} = ${claims.itemId} and ${wishlists.id} = ${items.wishlistId}
       and ${profiles.id} = ${claims.userId}
       and ${items.removedAt} is null and ${wishlists.removedAt} is null and ${scope}`;
@@ -82,9 +82,5 @@ export class ClaimEndings {
       set closed_title = case when ${open} then null else ${items.title} end
       from ${items}, ${wishlists}, ${profiles}
       where ${held} and (${claims.closedTitle} is null) <> ${open}`);
-  }
-
-  private async takeTurn(tx: Transaction): Promise<void> {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('claims', 0))`);
   }
 }

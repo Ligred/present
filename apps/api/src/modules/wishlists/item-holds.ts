@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import type { Item, PersonCard } from "@present/contracts";
-import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import type { Item, PersonCard, PoolInvitee } from "@present/contracts";
+import { and, asc, eq, inArray, isNull, ne, or, type SQL } from "drizzle-orm";
 import { Database, type Transaction } from "../../database/database.js";
 import { conflict, forbidden, notFound } from "../../http.js";
 import { canReadList, connectedTo, type Viewer } from "../access/predicates.js";
@@ -63,6 +63,18 @@ export class ItemHolds {
     return { id: itemId, quantity, state: listed ? "listed" : "closed" };
   }
 
+  /**
+   * Holds a wish that several people want to buy together. Who is in the pool is judged once
+   * it is written, so nothing else is held. Its owner gets the answer for one that does not
+   * exist (FR-002).
+   */
+  async holdListed(tx: Transaction, me: Viewer, itemId: string) {
+    const { list, item } = await this.lockRows(tx, itemId);
+    const open = list.ownerId !== me.id && (await this.isListedFor(tx, me, itemId));
+    if (!open) throw notFound();
+    return { title: item.title, ownerId: list.ownerId };
+  }
+
   /** The list first, then the item: the order in which the owner's changes take them. */
   private async lockRows(tx: Transaction, itemId: string) {
     const place = await this.placeOf(itemId, tx);
@@ -79,7 +91,11 @@ export class ItemHolds {
     return { list, item };
   }
 
-  async isListedFor(tx: Transaction, me: Viewer, itemId: string): Promise<boolean> {
+  async isListedFor(
+    tx: Transaction | Database["db"],
+    me: Viewer,
+    itemId: string,
+  ): Promise<boolean> {
     const found = await tx
       .select({ id: items.id })
       .from(items)
@@ -89,9 +105,9 @@ export class ItemHolds {
   }
 
   /** The wishes among these that are still on a list the caller can read. */
-  async openTo(me: Viewer, itemIds: string[]): Promise<Map<string, OpenWish>> {
+  async openTo(me: Viewer, itemIds: string[], tx: Transaction): Promise<Map<string, OpenWish>> {
     const list = { id: wishlists.id, title: wishlists.title };
-    const rows = await this.database.db
+    const rows = await tx
       .select({ item: items, list, owner })
       .from(items)
       .innerJoin(wishlists, eq(wishlists.id, items.wishlistId))
@@ -106,8 +122,8 @@ export class ItemHolds {
   }
 
   /** The titles of these wishes, wherever they are now: only for who has claimed them. */
-  async titlesOf(itemIds: string[]): Promise<Map<string, string>> {
-    const rows = await this.database.db
+  async titlesOf(itemIds: string[], tx: Transaction): Promise<Map<string, string>> {
+    const rows = await tx
       .select({ id: items.id, title: items.title })
       .from(items)
       .where(inArray(items.id, itemIds));
@@ -115,15 +131,42 @@ export class ItemHolds {
   }
 
   /** Whose these wishes are, where the caller knows them or can still read the list. */
-  async ownersKnownTo(me: Viewer, itemIds: string[]): Promise<Map<string, PersonCard>> {
+  async ownersKnownTo(
+    me: Viewer,
+    itemIds: string[],
+    tx: Transaction,
+  ): Promise<Map<string, PersonCard>> {
     const known: SQL | undefined = or(connectedTo(me.id, wishlists.ownerId), canReadList(me));
-    const rows = await this.database.db
+    const rows = await tx
       .select({ id: items.id, owner })
       .from(items)
       .innerJoin(wishlists, eq(wishlists.id, items.wishlistId))
       .innerJoin(profiles, eq(profiles.id, wishlists.ownerId))
       .where(and(inArray(items.id, itemIds), known));
     return new Map(rows.map((row) => [row.id, toCard(row.owner)]));
+  }
+
+  /**
+   * The caller's connections who can read a wish of someone else, to buy it together. Knowing
+   * who that is comes with organizing it; the list itself does not say (US3.3).
+   */
+  async readersKnownTo(me: Viewer, itemId: string): Promise<PoolInvitee[]> {
+    const place = await this.placeOf(itemId);
+    const open = place && place.ownerId !== me.id;
+    if (!open || !(await this.isListedFor(this.database.db, me, itemId))) throw notFound();
+    const rows = await this.database.db
+      .select({ ...owner, isGuest: profiles.isGuest })
+      .from(profiles)
+      .innerJoin(wishlists, eq(wishlists.id, place.listId))
+      .where(
+        and(
+          connectedTo(me.id, profiles.id),
+          ne(profiles.id, wishlists.ownerId),
+          canReadList(profiles),
+        ),
+      )
+      .orderBy(asc(profiles.displayName), asc(profiles.id));
+    return rows.map(({ isGuest, ...row }) => ({ ...toCard(row), isGuest }));
   }
 
   private async placeOf(itemId: string, db: Transaction | Database["db"] = this.database.db) {

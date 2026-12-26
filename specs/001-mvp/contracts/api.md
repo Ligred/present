@@ -15,16 +15,18 @@ Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client trans
 | POST /groups/:id/transfer | new owner |
 | GET, POST /groups/:id/invites; DELETE /invites/:id | registered members; delete by creator or admin |
 | POST /invites/preview (public: group name only), POST /invites/accept | token in the body; a guest sends a name |
-| GET, POST /wishlists; GET, PATCH, DELETE /wishlists/:id | owner response, or reader response with what is taken and an audience that names only the reader's own groups |
+| GET, POST /wishlists; GET, PATCH, DELETE /wishlists/:id | owner response, or reader response with what is taken or bought together and an audience that names only the reader's own groups |
 | GET /people/:userId/wishlists | lists of that person the caller can read; empty for a stranger too |
 | GET /wishlists/:id/share-link; POST /wishlists/:id/share-link/reset | owner copies or resets; `409` while the list is not shared by link |
 | POST /shared (public) | token in the body; reader view without gifting state when signed out; records a grant when signed in; a guest who shares no group with the owner gets the signed-out view |
 | POST /wishlists/:id/items; PATCH, DELETE /items/:id; PUT /wishlists/:id/item-order | `wishlistId` in the PATCH moves the item to another own list; the order names every item, else `409` |
-| PUT, DELETE /items/:id/claim | create or change own claim (quantity, status, showName), cancel; the owner is refused with a constant 403; `409` `ITEM_ALREADY_CLAIMED` or `NOT_ENOUGH_LEFT`; a claim on a removed item can only be kept, lowered, marked or cancelled, one on a closed list only cancelled |
-| GET /me/gifts | own claims (and pools, from T040), each `listed`, `removed` from the list, or `closed` to the caller, with title only |
-| GET, POST /pools; GET, PATCH /pools/:id | PATCH sets target or status `bought`/`cancelled` |
-| PUT /pools/:id/pledge; DELETE /pools/:id/members/:userId | |
-| POST /pools/:id/members; PUT /pools/:id/members/:userId/received | organizer |
+| PUT, DELETE /items/:id/claim | create or change own claim (quantity, status, showName), cancel; the owner is refused with a constant 403; `409` `ITEM_ALREADY_CLAIMED`, `NOT_ENOUGH_LEFT` or `ITEM_IN_POOL`; a claim on a removed item can only be kept, lowered, marked or cancelled, one on a closed list only cancelled |
+| GET /me/gifts | own claims (own pools are at `GET /pools`), each `listed`, `removed` from the list, or `closed` to the caller, with title only |
+| GET, POST /pools; GET, PATCH /pools/:id | for who is in the pool, `404` for anyone else, its recipient included; POST names an `itemId`, or a `recipientId` with a `title`, never as a guest; `409` `ITEM_ALREADY_CLAIMED` or `ITEM_IN_POOL`; PATCH (organizer) sets the target of an open pool, or status `bought`, `open` again or `cancelled` |
+| GET /items/:id/pool-invitees | the caller's connections who can read the item; `404` for its owner |
+| PUT /pools/:id/pledge | own amount in an open pool, null takes it back; `409` `PLEDGE_RECEIVED` once the organizer has the money, `POOL_CLOSED` |
+| DELETE /pools/:id/members/:userId | leaving, or the organizer taking someone out, while the pool is open |
+| POST /pools/:id/members; PUT /pools/:id/members/:userId/received | organizer; `409` `NO_PLEDGE` |
 | GET, POST /events; GET, PATCH, DELETE /events/:id | |
 | POST /events/:id/participants; DELETE /events/:id/participants/:userId; PUT /events/:id/rsvp | invitees are the organizer's connections |
 | PUT /events/:id/exclusions; POST /events/:id/draw | organizer; draw returns no pairings |

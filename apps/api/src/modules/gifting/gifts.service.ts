@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Gift } from "@present/contracts";
 import { desc, eq } from "drizzle-orm";
-import { Database } from "../../database/database.js";
+import { Database, type Transaction } from "../../database/database.js";
 import type { Viewer } from "../access/predicates.js";
 import { ItemHolds, type OpenWish } from "../wishlists/item-holds.js";
 import { leftOf } from "./claim-rules.js";
@@ -17,20 +17,25 @@ export class GiftsService {
     private readonly states: ClaimStates,
   ) {}
 
-  async of(me: Viewer): Promise<Gift[]> {
-    const own = await this.database.db
+  /** Read as of one moment, so a wish that is closing just now is either open or closed. */
+  of(me: Viewer): Promise<Gift[]> {
+    return this.database.snapshot((tx) => this.read(tx, me));
+  }
+
+  private async read(tx: Transaction, me: Viewer): Promise<Gift[]> {
+    const own = await tx
       .select()
       .from(claims)
       .where(eq(claims.userId, me.id))
       .orderBy(desc(claims.createdAt), desc(claims.id));
     const ids = own.map((claim) => claim.itemId);
     if (!ids.length) return [];
-    const open = await this.items.openTo(me, ids);
-    const claimed = await this.states.totals([...open.keys()]);
+    const open = await this.items.openTo(me, ids, tx);
+    const claimed = await this.states.totals([...open.keys()], tx);
     const gone = own.filter((claim) => !open.has(claim.itemId) && claim.closedTitle === null);
     const goneIds = gone.map((claim) => claim.itemId);
-    const titles = await this.items.titlesOf(goneIds);
-    const owners = await this.items.ownersKnownTo(me, goneIds);
+    const titles = await this.items.titlesOf(goneIds, tx);
+    const owners = await this.items.ownersKnownTo(me, goneIds, tx);
     return own.map((claim) => {
       const { itemId, closedTitle } = claim;
       const wish = open.get(itemId);

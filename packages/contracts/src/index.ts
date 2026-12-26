@@ -45,7 +45,7 @@ export {
   type InvitePreview,
 } from "./invites.js";
 export type { PersonCard } from "./cards.js";
-export { maxPriceMinor, maxQuantity } from "./values.js";
+export { maxPriceMinor, maxQuantity, titleMaxLength } from "./values.js";
 export {
   claimSchema,
   giftSchema,
@@ -55,6 +55,22 @@ export {
   type PutClaim,
 } from "./gifting.js";
 export {
+  createPoolSchema,
+  inviteToPoolSchema,
+  poolInviteeSchema,
+  poolSchema,
+  poolSummarySchema,
+  putPledgeSchema,
+  putReceivedSchema,
+  updatePoolSchema,
+  type CreatePool,
+  type Pool,
+  type PoolInvitee,
+  type PoolStatus,
+  type PoolSummary,
+  type UpdatePool,
+} from "./pools.js";
+export {
   createItemSchema,
   createWishlistSchema,
   itemOrderSchema,
@@ -63,7 +79,6 @@ export {
   ownWishlistSummarySchema,
   sharedWishlistSchema,
   shareTokenSchema,
-  titleMaxLength,
   updateItemSchema,
   updateWishlistSchema,
   wishlistSchema,

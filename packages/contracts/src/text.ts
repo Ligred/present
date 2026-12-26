@@ -47,6 +47,14 @@ export const noteSchema = (max: number) =>
 /** An id in one spelling, because ids are also compared as text. */
 export const idSchema = z.uuid().toLowerCase();
 
+/** Several of them, each once. */
+export const idsSchema = (min: number, max: number) =>
+  z
+    .array(idSchema)
+    .min(min)
+    .max(max)
+    .transform((values) => [...new Set(values)]);
+
 /** An address a browser may open: `http` or `https` only (FR-025). */
 export const webUrlSchema = z
   .string()

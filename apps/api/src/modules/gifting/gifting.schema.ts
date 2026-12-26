@@ -52,9 +52,13 @@ export const giftPools = pgTable(
   {
     id: id(),
     recipientId: userId(),
-    organizerId: userId(),
+    // null once they left and nobody could take over. Always someone from pool_members, whose
+    // rows refer to profiles. No reference here: checking it for a new organizer would wait for
+    // their profile, which a merge may hold while it waits for its turn (see turn.ts)
+    organizerId: uuid(),
     itemId: uuid().references(() => items.id),
     eventId: uuid().references(() => events.id, { onDelete: "set null" }),
+    // checked when a transaction ends (0004_pools.sql): whoever deletes the group unbinds it last
     groupId: uuid().references(() => groups.id),
     title: text().notNull(),
     targetMinor: integer().notNull(),
@@ -90,6 +94,10 @@ export const poolMembers = pgTable(
   (table) => [
     primaryKey({ columns: [table.poolId, table.userId] }),
     check("pool_members_pledge_positive", sql`${table.pledgeMinor} > 0`),
+    check(
+      "pool_members_received_pledge",
+      sql`${table.receivedAt} is null or ${table.pledgeMinor} is not null`,
+    ),
     index("pool_members_user").on(table.userId),
   ],
 ).enableRLS();

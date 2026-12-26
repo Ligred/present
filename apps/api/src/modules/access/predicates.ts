@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql, type Column, type SQL } from "drizzle-orm";
+import { giftPools } from "../gifting/gifting.schema.js";
 import { profiles } from "../users/users.schema.js";
-import { wishlists } from "../wishlists/wishlists.schema.js";
+import { items, wishlists } from "../wishlists/wishlists.schema.js";
 
 /** The signed-in person a read is for. */
 export interface Viewer {
@@ -75,3 +76,59 @@ export const sharedByLink = (tokenHash: string): SQL =>
 /** Who a group can pass to: a registered person who still exists, never a guest (FR-012). */
 export const canInherit = (): SQL | undefined =>
   and(eq(profiles.isGuest, false), isNull(profiles.deletedAt));
+
+/** The wish a pool is for, on a list, as far as `of` says. */
+const poolWish = (of: SQL): SQL =>
+  sql`exists (select 1 from ${items} join ${wishlists} on ${wishlists.id} = ${items.wishlistId}
+    where ${items.id} = ${giftPools.itemId} and ${of})`;
+
+const listedFor = (person: Reader): SQL =>
+  sql`(${items.removedAt} is null and ${canReadList(person)})`;
+
+/** Something its owner took off the list did not close to anyone. */
+const wishStaysWith = (person: Reader): SQL =>
+  poolWish(
+    sql`(${items.removedAt} is not null or ${wishlists.removedAt} is not null or ${listedFor(person)})`,
+  );
+
+const knowsRecipient = (person: Reader): SQL =>
+  sql`(${connectedTo(person.id, giftPools.recipientId)}
+    or exists (select 1 from ${profiles} as gone
+      where gone.id = ${giftPools.recipientId} and gone.deleted_at is not null))`;
+
+const inPoolGroup = (person: Reader): SQL =>
+  sql`case when ${giftPools.groupId} is null then not ${person.isGuest}::boolean
+    else ${memberOf(person.id, giftPools.groupId)} end`;
+
+/**
+ * Who can be in a pool, and stay in it (US5, FR-003, FR-015): never its recipient; only
+ * members of its group, if it has one; and whoever can read the wish. For something that was
+ * never on a list, people who know the recipient or, unless they are guests, the organizer.
+ */
+export const mayBeInPool = (person: Reader): SQL =>
+  sql`(${giftPools.recipientId} <> ${person.id} and ${inPoolGroup(person)}
+    and case when ${giftPools.itemId} is not null then ${wishStaysWith(person)}
+      else ${knowsRecipient(person)} or
+        (not ${person.isGuest}::boolean and ${connectedTo(person.id, giftPools.organizerId)})
+    end)`;
+
+/** Who can run a pool, or take it over: never a guest (FR-008). */
+export const mayOrganizePool = (person: Reader): SQL =>
+  sql`(not ${person.isGuest}::boolean and ${mayBeInPool(person)}
+    and (${giftPools.itemId} is not null or ${knowsRecipient(person)}))`;
+
+/** Who can start one: someone who knows the recipient, in a group that they both are in. */
+export const mayStartPool = (person: Reader): SQL =>
+  sql`(${mayOrganizePool(person)} and ${connectedTo(person.id, giftPools.recipientId)}
+    and (${giftPools.groupId} is null or ${memberOf(giftPools.recipientId, giftPools.groupId)}))`;
+
+/** Whom the organizer can invite: their own connections, and to a wish only while it is listed. */
+export const mayJoinPool = (person: Reader): SQL =>
+  sql`(${mayBeInPool(person)} and ${connectedTo(person.id, giftPools.organizerId)}
+    and (${giftPools.itemId} is null or ${poolWish(listedFor(person))}))`;
+
+/** Who sees a pool, its pledges and that it exists: whoever is in it (FR-001, US5.2). */
+export const canReadPool = (viewer: Viewer): SQL =>
+  sql`(exists (select 1 from pool_members as mine where mine.pool_id = ${giftPools.id}
+      and mine.user_id = ${viewer.id} and mine.left_at is null)
+    and ${mayBeInPool(viewer)})`;

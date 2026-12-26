@@ -2,12 +2,18 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { Database } from "../../src/database/database.js";
-import { canReadList, sharedByLink, type Viewer } from "../../src/modules/access/predicates.js";
+import {
+  canReadList,
+  canReadPool,
+  sharedByLink,
+  type Viewer,
+} from "../../src/modules/access/predicates.js";
+import { giftPools } from "../../src/modules/gifting/gifting.schema.js";
 import { wishlists } from "../../src/modules/wishlists/wishlists.schema.js";
 import { createTestDatabase } from "./test-database.js";
 
-// SC-003 for wishlists: every visibility against everyone who could ask. Pools and events
-// add their own rows when they exist (T040, T051).
+// SC-003 for wishlists and pools: every visibility against everyone who could ask. Events add
+// their own rows when they exist (T051).
 
 type Visibility = "private" | "selected" | "connections" | "link";
 
@@ -235,5 +241,104 @@ describe("a guest with a link grant", () => {
     await leave(family, guest);
 
     expect(await reads(guest, id)).toBe(false);
+  });
+});
+
+describe("who can see a pool (FR-001, FR-003, FR-015, SC-003)", () => {
+  /** A pool on a wish of every list, or for something else, with everyone but its recipient in it. */
+  async function pools(
+    { people, lists }: Awaited<ReturnType<typeof world>>,
+    groupId: string | null,
+    { invited }: { invited: boolean },
+  ) {
+    const { owner, ...others } = people;
+    const organizer = people.outsideAudience;
+    const made = [];
+    for (const listId of [...Object.values(lists), null]) {
+      const id = randomUUID();
+      const itemId = listId && randomUUID();
+      if (itemId) {
+        await testDatabase.sql`insert into items (id, wishlist_id, title)
+          values (${itemId}, ${listId}, 'W')`;
+      }
+      await testDatabase.sql`insert into gift_pools
+        (id, recipient_id, organizer_id, item_id, group_id, title, target_minor, currency)
+        values (${id}, ${owner.id}, ${organizer.id}, ${itemId}, ${groupId}, 'P', 100, 'UAH')`;
+      for (const { id: userId } of invited ? Object.values(others) : []) {
+        await testDatabase.sql`insert into pool_members (pool_id, user_id)
+          values (${id}, ${userId})`;
+      }
+      made.push(id);
+    }
+    return made;
+  }
+
+  const sees = async (viewer: Viewer, poolId: string) =>
+    (await database.db.$count(giftPools, and(eq(giftPools.id, poolId), canReadPool(viewer)))) === 1;
+
+  async function answersFor(where: "family" | "friends" | null, options = { invited: true }) {
+    const everything = await world();
+    const ids = await pools(everything, where && everything[where], options);
+    const answers: Record<string, boolean[]> = {};
+    for (const [name, viewer] of Object.entries(everything.people)) {
+      answers[name] = [];
+      for (const id of ids) answers[name].push(await sees(viewer, id));
+    }
+    return answers;
+  }
+  const nothing = [false, false, false, false, false];
+
+  // a wish on a private, selected, connections and link list, then something on no list
+  it("shows one without a group to registered people who can read the wish", async () => {
+    expect(await answersFor(null)).toEqual({
+      owner: nothing,
+      listed: [false, true, true, false, true],
+      listedGuest: nothing,
+      formerListed: nothing,
+      inListedGroup: [false, true, true, false, true],
+      formerMember: nothing,
+      outsideAudience: [false, false, true, false, true],
+      guestOfListedGroup: nothing,
+      guestOfOtherGroup: nothing,
+      guestElsewhere: nothing,
+      stranger: nothing,
+      linkHolder: [false, false, false, true, false],
+      guestLinkHolder: nothing,
+      connectedGuestLinkHolder: nothing,
+    });
+  });
+
+  it("shows one of a group only to its members, guests included", async () => {
+    expect(await answersFor("friends")).toEqual({
+      owner: nothing,
+      listed: [false, true, true, false, true],
+      listedGuest: [false, true, true, false, true],
+      formerListed: nothing,
+      inListedGroup: nothing,
+      formerMember: nothing,
+      outsideAudience: [false, false, true, false, true],
+      guestOfListedGroup: nothing,
+      guestOfOtherGroup: [false, false, true, false, true],
+      guestElsewhere: nothing,
+      stranger: nothing,
+      linkHolder: nothing,
+      guestLinkHolder: nothing,
+      connectedGuestLinkHolder: [false, false, true, true, true],
+    });
+  });
+
+  it("shows nobody a pool that they were not invited to", async () => {
+    const answers = await answersFor("friends", { invited: false });
+    for (const [name, seen] of Object.entries(answers)) expect(seen, name).toEqual(nothing);
+  });
+
+  it("hides one from whoever has left it", async () => {
+    const everything = await world();
+    const [, , onConnections = ""] = await pools(everything, everything.friends, { invited: true });
+    expect(await sees(everything.people.listed, onConnections)).toBe(true);
+    await testDatabase.sql`update pool_members set left_at = now()`;
+    for (const viewer of Object.values(everything.people)) {
+      expect(await sees(viewer, onConnections)).toBe(false);
+    }
   });
 });
