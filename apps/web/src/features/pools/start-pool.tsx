@@ -4,16 +4,25 @@ import { useTranslation } from "react-i18next";
 import { usePeople } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { useStartPool } from "../../api/pools.js";
-import { Field, fieldClass, primaryButton, someText } from "../auth/field.js";
+import { Field, primaryButton, someText } from "../auth/field.js";
 import { softButton } from "../ui/buttons.js";
 import { Currency } from "../ui/currency.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
 import { typedPrice } from "../wishlists/money.js";
 import { AmountField, useAmount } from "./amount-field.js";
-import { hintFor, PoolPeople, shownAmong, usePoolCandidates } from "./pool-people.js";
+import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
+import { Select } from "../ui/select.js";
+import { hintFor, usePoolCandidates } from "./pool-people.js";
 
 type Wish = Pick<Item, "id" | "price" | "quantity">;
+
+/** An event of the recipient: its group is the pool's, and its people are who is asked. */
+interface PoolEvent {
+  id: string;
+  groupId: string | null;
+  people: string[];
+}
 
 /** The person in the caller's groups for whom they can start a pool; a guest cannot (US8.4). */
 export function usePoolRecipient(userId: string) {
@@ -25,25 +34,34 @@ export function usePoolRecipient(userId: string) {
 }
 
 /** For something that is on no list (US5.1). */
-export function StartPool({ recipient }: { recipient: PersonCard }) {
+export function StartPool({ recipient, event }: { recipient: PersonCard; event?: PoolEvent }) {
   const { t } = useTranslation();
 
   return (
     <Sheet trigger={t("pool.startFree")} className={softButton} title={t("pool.startFree")}>
-      {() => <StartFreePool recipient={recipient} />}
+      {() => <StartFreePool recipient={recipient} event={event} />}
     </Sheet>
   );
 }
 
-function StartFreePool({ recipient }: { recipient: PersonCard }) {
-  return <StartPoolForm recipient={recipient} start={useStartPool()} />;
+function StartFreePool({
+  recipient,
+  event,
+}: {
+  recipient: PersonCard;
+  event: PoolEvent | undefined;
+}) {
+  return <StartPoolForm recipient={recipient} event={event} start={useStartPool()} />;
 }
 
 /** In which group, and whom of it. */
-function useChoice(recipientId: string, itemId: string | undefined) {
+function useChoice(recipientId: string, itemId: string | undefined, event: PoolEvent | undefined) {
   const { within, error, retry } = usePoolCandidates({ recipientId, itemId });
-  const { groups, groupId, setGroup } = useGroup(recipientId, within);
-  const candidates = within(groupId);
+  const { groups, groupId: picked, setGroup } = useGroup(recipientId, within);
+  const groupId = event ? event.groupId : picked;
+  const candidates = within(groupId)?.filter(
+    (person) => !event || event.people.includes(person.userId),
+  );
   const [ticked, onChange] = useState<string[]>([]);
   const chosen = shownAmong(ticked, candidates);
   return { groups, groupId, setGroup, choice: { candidates, error, retry, chosen, onChange } };
@@ -70,10 +88,12 @@ function useGroup(recipientId: string, within: Within) {
 export function StartPoolForm({
   recipient,
   wish,
+  event,
   start,
 }: {
   recipient: PersonCard;
   wish?: Wish;
+  event?: PoolEvent | undefined;
   start: ReturnType<typeof useStartPool>;
 }) {
   const { t } = useTranslation();
@@ -83,18 +103,19 @@ export function StartPoolForm({
   const usable = price && price.minor <= maxPriceMinor ? price : null;
   const [currency, setCurrency] = useState(price?.currency ?? "UAH");
   const amount = useAmount(typedPrice(usable), currency);
-  const { groups, groupId, setGroup, choice } = useChoice(recipient.userId, wish?.id);
+  const { groups, groupId, setGroup, choice } = useChoice(recipient.userId, wish?.id, event);
   const { candidates, chosen: people } = choice;
   const send = (minor: number) => {
     const subject = wish ? { itemId: wish.id } : { recipientId: recipient.userId, title };
-    start.mutate({ ...subject, target: { minor, currency }, groupId, people });
+    const eventId = event?.id ?? null;
+    start.mutate({ ...subject, target: { minor, currency }, groupId, eventId, people });
   };
 
   return (
     <form
       className="mb-2 space-y-4"
-      onSubmit={(event) => {
-        event.preventDefault();
+      onSubmit={(submitted) => {
+        submitted.preventDefault();
         amount.submit(send);
       }}
     >
@@ -105,32 +126,27 @@ export function StartPoolForm({
           pattern={someText}
           maxLength={titleMaxLength}
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={({ target }) => setTitle(target.value)}
         />
       )}
       <div className="grid grid-cols-2 items-start gap-3">
         <AmountField amount={amount} label={t("pool.target")} />
         <Currency value={currency} onChange={setCurrency} />
       </div>
-      <label className="block">
-        <span className="mb-1 block text-small font-bold">{t("pool.group")}</span>
-        <select
-          className={fieldClass}
-          value={groupId ?? ""}
-          onChange={(event) => setGroup(event.target.value)}
-        >
+      {!event && (
+        <Select label={t("pool.group")} value={groupId ?? ""} onChange={setGroup}>
           {groups.map((each) => (
             <option key={each.id} value={each.id}>
               {each.emoji} {each.name}
             </option>
           ))}
           <option value="">{t("pool.noGroup")}</option>
-        </select>
-      </label>
-      <PoolPeople
+        </Select>
+      )}
+      <PeopleChoice
         {...choice}
-        hint={hintFor(wish !== undefined, groupId)}
-        nobody={groupId ? "pool.nobodyInGroup" : "pool.nobody"}
+        hint={t(event ? "event.onlyHere" : hintFor(wish !== undefined, groupId))}
+        nobody={t(event ? "event.nobodyHere" : groupId ? "pool.nobodyInGroup" : "pool.nobody")}
       />
       <p className="rounded-button bg-soft p-4 break-words">
         {t("pool.secret", { name: recipient.displayName })}

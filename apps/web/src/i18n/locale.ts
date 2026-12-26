@@ -8,3 +8,6 @@ export function resolveLocale(stored: string | null, browser: string): Locale {
   if (stored === "uk" || stored === "en") return stored;
   return browser.toLowerCase().startsWith("en") ? "en" : "uk";
 }
+
+// the name of the custom, which both languages write this way
+export const secretSanta = "Secret Santa";

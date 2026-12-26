@@ -26,7 +26,7 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
   const recipient = usePoolRecipient(list.owner.userId);
 
   return (
-    <Screen title={t("list.of", { name: list.owner.displayName })} back="/people">
+    <Screen title={t("list.of", { name: list.owner.displayName })} back={{ to: "/people" }}>
       {connection?.birthday && <BirthdayLine birthday={connection.birthday} />}
       {people.data && !connection && (
         <p className="mb-4 text-small text-muted">{t("list.byLink")}</p>

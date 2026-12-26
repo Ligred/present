@@ -34,7 +34,7 @@ export function PersonLists() {
   const person = people.data.find((each) => each.userId === userId);
   if (!person) return <NotFound />;
   return (
-    <Screen title={t("list.of", { name: person.displayName })} back="/people">
+    <Screen title={t("list.of", { name: person.displayName })} back={{ to: "/people" }}>
       <EmptyList title={t("list.noneOpen")} body={t("list.noneOpenHint")}>
         {recipient && <StartPool recipient={recipient} />}
       </EmptyList>

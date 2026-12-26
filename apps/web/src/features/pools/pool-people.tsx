@@ -1,11 +1,5 @@
-import type { PoolInvitee } from "@present/contracts";
-import { useTranslation } from "react-i18next";
 import { usePeople } from "../../api/groups.js";
 import { usePoolInvitees } from "../../api/pools.js";
-import { Failure } from "../ui/failure.js";
-import { Tick, toggled } from "../ui/tick.js";
-
-type PersonCandidate = Pick<PoolInvitee, "userId" | "displayName" | "isGuest">;
 
 /** What a pool is for, as far as it decides who can be asked to join. */
 interface PoolSubject {
@@ -43,55 +37,8 @@ export function usePoolCandidates({ recipientId, itemId }: PoolSubject) {
   };
 }
 
-/** Only who is on the screen is asked: another group shows other people. */
-export const shownAmong = (ticked: string[], candidates: PersonCandidate[] = []) =>
-  candidates.map((person) => person.userId).filter((id) => ticked.includes(id));
-
 /** Why someone may be missing from the choice. */
 export function hintFor(isWish: boolean, groupId: string | null) {
   if (isWish) return groupId ? "pool.onlyGroupReaders" : "pool.onlyReaders";
   return groupId ? "pool.onlyGroup" : "pool.onlyYours";
-}
-
-/** The choice of who is asked to join. */
-export function PoolPeople({
-  candidates,
-  error,
-  retry,
-  hint,
-  nobody,
-  chosen,
-  onChange,
-}: Pick<ReturnType<typeof usePoolCandidates>, "error" | "retry"> & {
-  candidates: PersonCandidate[] | undefined;
-  hint: ReturnType<typeof hintFor>;
-  /** Said when there is no one to choose. */
-  nobody: "pool.nobody" | "pool.nobodyInGroup" | "pool.nobodyElse";
-  chosen: string[];
-  onChange: (chosen: string[]) => void;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <fieldset className="mb-4">
-      <legend className="mb-1 font-extrabold">{t("pool.invitees")}</legend>
-      <Failure error={error} onRetry={retry} />
-      {candidates && (
-        <>
-          <p className="mb-2 text-small text-muted">{t(candidates.length ? hint : nobody)}</p>
-          <div className="rounded-card bg-soft px-4 empty:hidden">
-            {candidates.map((person) => (
-              <Tick
-                key={person.userId}
-                label={person.displayName}
-                hint={person.isGuest ? t("group.guest") : undefined}
-                checked={chosen.includes(person.userId)}
-                onChange={() => onChange(toggled(chosen, person.userId))}
-              />
-            ))}
-          </div>
-        </>
-      )}
-    </fieldset>
-  );
 }

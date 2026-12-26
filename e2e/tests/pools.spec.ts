@@ -117,7 +117,8 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await expect(second.getByText("Подарунок куплено.")).toBeVisible();
   await expect(button(second, "Змінити мій внесок")).toHaveCount(0);
   await second.getByRole("link", { name: "Назад" }).click();
-  await expect(second).toHaveURL(/\/gifting\?tab=together$/);
+  // a finished pool is among what is over
+  await expect(second).toHaveURL(/\/gifting\?tab=past$/);
   await expect(second.getByRole("link", { name: /Камера.*Отримувач: Оля.*куплено/ })).toBeVisible();
   await expectNoViolations(second);
   await picture(second, "pools-list");

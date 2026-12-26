@@ -1,0 +1,45 @@
+import type { EventSummary } from "@present/contracts";
+import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { row } from "../ui/buttons.js";
+import { dayNumber, shortMonth } from "./day.js";
+import { useEventWords } from "./event-words.js";
+
+/** What the caller could do next, or how it ended; nothing for an event that just is. */
+function markOf({ state, answer, organizing, santa }: EventSummary) {
+  if (state !== "open") return state === "cancelled" ? state : undefined;
+  if (answer === "invited") return answer;
+  return (organizing && santa && toDraw(santa)) || (answer ?? undefined);
+}
+
+const toDraw = ({ drawnAt, needsRedraw }: NonNullable<EventSummary["santa"]>) => {
+  if (!drawnAt) return "draw";
+  return needsRedraw ? "redraw" : undefined;
+};
+
+export function EventRow({ event }: { event: EventSummary }) {
+  const { t, i18n } = useTranslation();
+  const words = useEventWords();
+  const mark = markOf(event);
+  const facts = [...words(event), t("event.people", { total: event.peopleCount })];
+
+  return (
+    <Link to="/events/$eventId" params={{ eventId: event.id }} className={row}>
+      <span className="flex size-14 shrink-0 flex-col items-center justify-center rounded-button bg-soft">
+        <span className="text-lead leading-none font-extrabold">
+          {dayNumber(event.date, i18n.language)}
+        </span>{" "}
+        <span className="text-label text-muted">{shortMonth(event.date, i18n.language)}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 font-bold break-words">{event.title}</span>
+        <span className="line-clamp-3 text-small break-words text-muted">{facts.join(" · ")}</span>
+      </span>
+      {mark && (
+        <span className="shrink-0 rounded-pill bg-soft px-3 py-1 text-small font-bold">
+          {t(`event.mark.${mark}`)}
+        </span>
+      )}
+    </Link>
+  );
+}

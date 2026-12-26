@@ -16,24 +16,27 @@ export function Confirm({
   trigger,
   question,
   action,
+  className = dangerButton,
   onConfirm,
 }: {
   trigger: string;
   question: string;
   action: string;
+  /** For something that destroys nothing but still asks first. */
+  className?: string;
   onConfirm: () => void;
 }) {
   const { t } = useTranslation();
 
   return (
     <AlertDialog>
-      <AlertDialogTrigger className={dangerButton}>{trigger}</AlertDialogTrigger>
+      <AlertDialogTrigger className={className}>{trigger}</AlertDialogTrigger>
       <AlertDialogBackdrop className={backdrop} />
       <AlertDialogContent className={panel}>
         <AlertDialogTitle className="mb-4 text-title font-extrabold break-words">
           {question}
         </AlertDialogTitle>
-        <AlertDialogClose className={dangerButton} onClick={onConfirm}>
+        <AlertDialogClose className={className} onClick={onConfirm}>
           {action}
         </AlertDialogClose>
         <AlertDialogClose className={quietButton}>{t("common.keep")}</AlertDialogClose>
