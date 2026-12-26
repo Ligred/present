@@ -27,7 +27,7 @@ async function party(owner: Page, browser: Browser) {
   const [first, second] = [await visitor(browser), await visitor(browser)];
   await befriend(owner, first, "Андрій");
   await owner.goto("/people");
-  await owner.getByRole("link", { name: /Сім’я/ }).click();
+  await owner.getByRole("link", { name: /Сім’я Учасників/ }).click();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
   await second.goto(await owner.getByLabel("Посилання").inputValue());
@@ -46,7 +46,7 @@ test("a gift is taken, bought and let go, and the owner sees nothing", async ({
   const { first, second } = await party(page, browser);
   await addWish(page, "Плед");
   await addWish(page, "Книжка");
-  const before = await page.getByRole("main").innerHTML();
+  const before = await page.getByRole("main").ariaSnapshot();
 
   await first.goto("/gifting");
   await expect(heading(first, "Поки нічого не взято", 2)).toBeVisible();
@@ -79,7 +79,7 @@ test("a gift is taken, bought and let go, and the owner sees nothing", async ({
 
   await page.reload();
   await expect(button(page, /Плед/)).toBeVisible();
-  await expect.poll(() => page.getByRole("main").innerHTML()).toBe(before);
+  await expect.poll(() => page.getByRole("main").ariaSnapshot()).toBe(before);
 
   await first.goto("/gifting");
   await button(first, /Плед.*Отримувач: Оля.*взято/).click();
