@@ -447,8 +447,11 @@ describe("names of givers on lists (US4.1)", () => {
     "its organizer is gone": ({ taras }) => erase(taras),
     "it is moved to today": ({ taras, eventId }) =>
       done("PATCH", `events/${eventId}`, taras, { date: lastDay() }),
-    "its day passes": ({ eventId }) =>
-      api.sql`update events set date = ${lastDay(1)} where id = ${eventId}`,
+    "its day passes": async ({ eventId }) => {
+      await api.sql`update events set date = ${lastDay(1)} where id = ${eventId}`;
+      // that can be the day before yesterday, and what is taken after an event is not its secret
+      await api.sql`update claims set created_at = created_at - interval '2 days'`;
+    },
   };
 
   it.each(Object.keys(endings))("show nobody who is in the draw, after: %s", async (name) => {
