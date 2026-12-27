@@ -119,7 +119,9 @@ test("a long name fits a narrow phone, in English too, and passes on when its or
   await second.addInitScript(() => localStorage.setItem("present.lang", "en"));
   await second.setViewportSize({ width: 360, height: 740 });
   const fits = () =>
-    second.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    second.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
   await second.goto(address);
   await expect(heading(second, title)).toBeVisible();
   await expect(second.getByText(/Organizer: Андрій/)).toBeVisible();

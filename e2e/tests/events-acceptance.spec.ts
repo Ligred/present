@@ -25,7 +25,7 @@ const day = (fromNow: number) =>
 const confirmWith = (page: Page, name: string) =>
   page.getByRole("alertdialog").getByRole("button", { name, exact: true }).click();
 const fits = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 async function plan(page: Page, title: string, kind: RegExp) {
   await page.goto("/events/new");

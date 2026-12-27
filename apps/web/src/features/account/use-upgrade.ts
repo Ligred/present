@@ -27,7 +27,7 @@ export function useUpgrade() {
   // a code is consumed once, even if saving the password then fails
   const [accepted, setAccepted] = useState(false);
   const { data: me } = useMe();
-  // also when the answer to the code was lost, or the page read again since
+  // also when the page was read again since
   const verified = accepted || me?.isGuest === false;
   const [done, setDone] = useState(false);
   const [error, setError] = useState<ReturnType<typeof errorKey>>();
@@ -57,7 +57,11 @@ export function useUpgrade() {
         token: values.code.trim(),
         type: "email_change",
       });
-      if (checked.error) return checked.error;
+      if (checked.error) {
+        // it may have been accepted before, with only the answer lost: a new token tells
+        const { data } = await supabase.auth.refreshSession();
+        if (data.user?.is_anonymous !== false) return checked.error;
+      }
       setAccepted(true);
     }
     const saved = await supabase.auth.updateUser({ password });

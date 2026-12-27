@@ -18,7 +18,11 @@ followSystemTheme();
 await initI18n();
 
 const queryClient = createQueryClient();
-supabase.auth.onAuthStateChange((event) => {
+let userId: string | undefined;
+supabase.auth.onAuthStateChange((event, session) => {
+  // another tab may have moved the guest into an account, and that one is not being upgraded
+  if (userId && session && session.user.id !== userId) forgetUpgrade();
+  userId = session?.user.id;
   if (event !== "SIGNED_OUT") return;
   // nothing of the previous person stays in memory (FR-042)
   forgetUpgrade();

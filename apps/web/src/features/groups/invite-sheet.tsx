@@ -124,7 +124,9 @@ function ActiveInvite({ invite, mayRevoke }: { invite: Invite; mayRevoke: boolea
   return (
     <li className={row}>
       <span className="flex-1 text-small">
-        {t("invite.until", { date: until.format(new Date(invite.expiresAt)), uses: invite.uses })}
+        <span className="block">
+          {t("invite.until", { date: until.format(new Date(invite.expiresAt)), uses: invite.uses })}
+        </span>
         {invite.createdBy === me?.id && (
           <span className="block text-muted">{t("invite.mine")}</span>
         )}

@@ -96,7 +96,7 @@ function Opened({ eventId }: { eventId: string }) {
             <Link
               to="/lists/$listId"
               params={{ listId: list.id }}
-              className="flex min-h-11 items-center justify-center font-bold break-words underline underline-offset-4"
+              className="flex min-h-11 items-center justify-center font-bold wrap-anywhere underline underline-offset-4"
             >
               {t("gifting.toList", { title: list.title })}
             </Link>

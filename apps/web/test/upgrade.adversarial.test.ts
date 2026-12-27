@@ -185,7 +185,20 @@ describe("the step with the code", () => {
     expect(screen()).toBe("");
   });
 
-  it("asks only for the password when the answer to the code was lost", async () => {
+  it("goes on when the answer to the code was lost, and the code is used now", async () => {
+    await askCode();
+    auth.verifyOtp.mockResolvedValue(no("otp_expired", 403));
+    auth.refreshSession.mockResolvedValue({ data: { user: { is_anonymous: true } }, error: null });
+    type({ code: "123456" });
+    await upgrade().submit();
+    expect(upgrade()).toMatchObject({ verified: false, error: "auth.errors.code" });
+    auth.refreshSession.mockResolvedValue({ data: { user: { is_anonymous: false } }, error: null });
+    await upgrade().submit();
+    expect(auth.updateUser).toHaveBeenLastCalledWith({ password });
+    expect(upgrade()).toMatchObject({ done: true, error: undefined });
+  });
+
+  it("asks only for the password when the page is read again before it is saved", async () => {
     await askCode();
     account.me = { isGuest: false };
     expect(upgrade()).toMatchObject({ step: "code", verified: true, askPassword: true });
