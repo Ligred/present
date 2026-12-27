@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGiftee } from "../../api/events.js";
+import { Avatar } from "../ui/avatar.js";
 import { Failure } from "../ui/failure.js";
 
 type Santa = NonNullable<EventDetails["santa"]>;
@@ -85,6 +86,7 @@ function Opened({ eventId }: { eventId: string }) {
 
   return (
     <>
+      <Avatar person={data.giftee} className="mx-auto mb-3 size-24 text-heading" />
       <p className="text-small">{t("santa.giftee")}</p>
       <p className="mb-2 text-heading font-extrabold break-words">{data.giftee.displayName}</p>
       {data.lists.length === 0 && <p>{t("santa.noLists")}</p>}

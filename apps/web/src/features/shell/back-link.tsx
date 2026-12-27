@@ -22,6 +22,8 @@ export function BackLink({ back }: { back: Back }) {
   return (
     <Link
       {...back}
+      // up takes the place of this screen, or back on that one would lead here again
+      replace
       onClick={(event) => {
         if (!canGoBack || !isPlain(event)) return;
         event.preventDefault();

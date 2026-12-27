@@ -32,6 +32,9 @@ test("what was being typed is still there when the connection is back (FR-042)",
   await expect(heading(page, "Немає зв’язку")).toBeVisible();
   await expect(page.getByText("Нічого не загубилось", { exact: false })).toBeVisible();
   await expect(page.getByLabel("Назва")).toBeHidden();
+  // the form is behind this, and nothing done here closes it
+  await page.mouse.click(20, 20);
+  await page.keyboard.press("Escape");
   await context.setOffline(false);
   await expect(page.getByLabel("Назва")).toHaveValue("Синя чашка");
   await button(page, "Додати в список").click();
@@ -78,6 +81,14 @@ test("back leads to where the person came from, or up when they came from nowher
   await expect(other).toHaveURL("/people");
   await expectNoViolations(other);
   await picture(other, "people-faces");
+
+  // two screens up from an address, and not to and fro between them
+  await other.goto("/events/new");
+  await expect(heading(other, "Нова подія")).toBeVisible();
+  await back(other).click();
+  await expect(other).toHaveURL("/events");
+  await back(other).click();
+  await expect(other).toHaveURL("/");
 });
 
 test("a group that cannot be read says so and can be tried again", async ({ page }) => {

@@ -34,6 +34,7 @@ export function Account({ me }: { me: Me }) {
         setPhotoFault(avatarUrl === undefined);
         // what was saved before is not what is there now
         if (wrong || avatarUrl === undefined) return update.reset();
+        setPhoto(avatarUrl ?? "");
         update.mutate({ displayName: name, avatarUrl, birthday: parseBirthday(birthday) });
       }}
     >

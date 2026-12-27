@@ -1,5 +1,5 @@
 import { updateMeSchema } from "@present/contracts";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Field } from "../auth/field.js";
 import { Avatar } from "../ui/avatar.js";
@@ -24,17 +24,21 @@ export function PhotoField({
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
+  const [broken, setBroken] = useState<string>();
+  // a page about a photo is an address too, and saved it would show nobody anything
+  const isNoPhoto = value !== "" && value === person.avatarUrl && value === broken;
+  const fault = isWrong ? "photoWrong" : isNoPhoto ? "photoBroken" : undefined;
 
   return (
     <div className="flex items-start gap-3">
-      <Avatar person={person} className="mt-6 size-12 text-lead" />
+      <Avatar person={person} className="mt-6 size-12 text-lead" onBroken={setBroken} />
       <div className="min-w-0 flex-1">
         <Field
           label={t("item.imageUrl")}
           inputMode="url"
           placeholder={t("common.optional")}
           required={false}
-          error={isWrong ? t("profile.photoWrong") : undefined}
+          error={fault && t(`profile.${fault}`)}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />

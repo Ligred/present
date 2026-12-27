@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
 import { Captcha } from "../auth/auth-screen.js";
@@ -16,10 +17,17 @@ const submitLabels = {
 export function KeepAccess() {
   const { t } = useTranslation();
   const upgrade = useUpgrade();
+  const title = useRef<HTMLHeadingElement>(null);
+  if (upgrade.done) return null;
 
   return (
     <section aria-labelledby="keep-access" className="mb-8">
-      <h2 id="keep-access" className="mb-2 text-title font-extrabold">
+      <h2
+        ref={title}
+        tabIndex={-1}
+        id="keep-access"
+        className="outline-none mb-2 text-title font-extrabold"
+      >
         {t("account.keep")}
       </h2>
       <form
@@ -39,7 +47,14 @@ export function KeepAccess() {
           {t(submitLabels[upgrade.step])}
         </button>
       </form>
-      <OtherWays upgrade={upgrade} />
+      <OtherWays
+        upgrade={upgrade}
+        onOtherEmail={() => {
+          upgrade.changeEmail();
+          // the button goes away with the step, and the focus would go with it
+          title.current?.focus();
+        }}
+      />
       {upgrade.step !== "code" && import.meta.env.VITE_GOOGLE_SIGN_IN === "true" && <Google />}
     </section>
   );
@@ -97,7 +112,7 @@ function Fields({ upgrade }: { upgrade: Upgrade }) {
 }
 
 /** For a letter that does not come, or an address that is not the right one. */
-function OtherWays({ upgrade }: { upgrade: Upgrade }) {
+function OtherWays({ upgrade, onOtherEmail }: { upgrade: Upgrade; onOtherEmail: () => void }) {
   const { t } = useTranslation();
   if (upgrade.step === "email" || upgrade.verified) return null;
 
@@ -113,7 +128,13 @@ function OtherWays({ upgrade }: { upgrade: Upgrade }) {
           {t("auth.resend")}
         </button>
       )}
-      <button type="button" className={quietButton} onClick={upgrade.changeEmail}>
+      <button
+        type="button"
+        className={quietButton}
+        // an answer that is on its way would lead back to the address that is left
+        disabled={upgrade.busy}
+        onClick={onOtherEmail}
+      >
         {t("account.otherEmail")}
       </button>
       <p role="status" className="text-ok-text">

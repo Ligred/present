@@ -7,6 +7,7 @@ import { setLocale } from "../../i18n/index.js";
 import { localeNames, resolveLocale } from "../../i18n/locale.js";
 import { setTheme, storedTheme, themes } from "../../theme.js";
 import { KeepAccess } from "../account/keep-access.js";
+import { isUpgrading } from "../account/use-upgrade.js";
 import { Leaving } from "../account/leaving.js";
 import { Screen } from "../shell/screen.js";
 import { Account } from "./account.js";
@@ -34,7 +35,7 @@ export function ProfileScreen() {
   return (
     <Screen title={t("profile.title")} back={{ to: "/" }}>
       <div className="max-w-md">
-        {me?.isGuest && <KeepAccess />}
+        {me && (me.isGuest || isUpgrading()) && <KeepAccess />}
         {me && <Account key={me.id} me={me} />}
         <Choice
           legend={t("profile.theme")}

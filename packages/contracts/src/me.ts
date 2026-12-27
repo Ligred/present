@@ -26,7 +26,8 @@ export const updateMeSchema = z
   .strictObject({
     displayName: nameSchema(displayNameMaxLength),
     // other people's browsers load it, on a page that is itself https
-    avatarUrl: webUrlSchema.refine((url) => url.startsWith("https:")).nullable(),
+    // everyone who sees the face gets the address, so no name or password may be in it
+    avatarUrl: webUrlSchema.refine((url) => /^https:\/\/[^/@]+\//.test(url)).nullable(),
     birthday: birthdaySchema.nullable(),
     locale: localeSchema,
   })

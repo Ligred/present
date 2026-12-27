@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateInvite, useInvites } from "../../api/groups.js";
 import { useAction } from "../../api/change.js";
+import { useMe } from "../../api/me.js";
 import { Field, primaryButton, quietButton } from "../auth/field.js";
 import { row } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
@@ -117,12 +118,16 @@ function ActiveInvites({ groupId, mayRevoke }: { groupId: string; mayRevoke: May
 function ActiveInvite({ invite, mayRevoke }: { invite: Invite; mayRevoke: boolean }) {
   const { t, i18n } = useTranslation();
   const revoke = useAction();
+  const { data: me } = useMe();
   const until = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long" });
 
   return (
     <li className={row}>
       <span className="flex-1 text-small">
         {t("invite.until", { date: until.format(new Date(invite.expiresAt)), uses: invite.uses })}
+        {invite.createdBy === me?.id && (
+          <span className="block text-muted">{t("invite.mine")}</span>
+        )}
         {invite.maxUses === 1 && <span className="block text-muted">{t("invite.forOne")}</span>}
       </span>
       {mayRevoke && (

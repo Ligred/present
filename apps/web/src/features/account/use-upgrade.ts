@@ -1,6 +1,7 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useMe } from "../../api/me.js";
 import { supabase } from "../../auth/supabase.js";
 import { errorKey } from "../auth/flow.js";
 import { forgetGuest, rememberGuest } from "./merge.js";
@@ -11,17 +12,24 @@ type Step = "email" | "code" | "exists";
 const key = "present.upgrade";
 const keepEmail = (email: string) => sessionStorage.setItem(key, email);
 export const forgetUpgrade = () => sessionStorage.removeItem(key);
+/** The account is a full one as soon as the code is accepted, and still has no password then. */
+export const isUpgrading = () => sessionStorage.getItem(key) !== null;
 
 /** Adds an email and password to a guest, or moves the guest into the account that has it. */
 export function useUpgrade() {
   const client = useQueryClient();
   const [pending] = useState(() => sessionStorage.getItem(key) ?? "");
   const [step, setStep] = useState<Step>(pending ? "code" : "email");
+  // a reload forgets the password
   const [askPassword, setAskPassword] = useState(pending !== "");
   const [resent, setResent] = useState(false);
   const [values, setValues] = useState({ email: pending, password: "", code: "" });
   // a code is consumed once, even if saving the password then fails
-  const [verified, setVerified] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const { data: me } = useMe();
+  // also when the answer to the code was lost, or the page read again since
+  const verified = accepted || me?.isGuest === false;
+  const [done, setDone] = useState(false);
   const [error, setError] = useState<ReturnType<typeof errorKey>>();
   const [busy, setBusy] = useState(false);
   const [captcha, setCaptcha] = useState("");
@@ -50,15 +58,13 @@ export function useUpgrade() {
         type: "email_change",
       });
       if (checked.error) return checked.error;
-      setVerified(true);
+      setAccepted(true);
     }
     const saved = await supabase.auth.updateUser({ password });
-    // another password can be tried, and the code is not needed again
-    if (saved.error) {
-      setAskPassword(true);
-      return saved.error;
-    }
+    // another password can be tried; the same one was saved, and only the answer was lost
+    if (saved.error && saved.error.code !== "same_password") return saved.error;
     forgetUpgrade();
+    setDone(true);
     // the new token no longer says "guest"
     await supabase.auth.refreshSession();
     await client.invalidateQueries();
@@ -98,7 +104,12 @@ export function useUpgrade() {
     setError(undefined);
     setResent(false);
     setAskPassword(false);
-    setValues((current) => ({ ...current, code: "" }));
+    // the password of the account that has this address is not one for a new account
+    setValues((current) => ({
+      ...current,
+      code: "",
+      password: step === "exists" ? "" : current.password,
+    }));
     setStep("email");
   }
 
@@ -110,9 +121,11 @@ export function useUpgrade() {
     submit: () => run(actions[step]),
     resend: async () => setResent(await run(sendCode)),
     changeEmail,
-    askPassword,
+    askPassword: askPassword || verified,
     verified,
-    resent,
+    done,
+    // the address may have got an account meanwhile, and then no code was sent
+    resent: resent && step === "code",
     busy,
     error,
     attempt,
