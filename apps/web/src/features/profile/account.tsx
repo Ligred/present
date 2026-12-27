@@ -44,7 +44,7 @@ export function Account({ me }: { me: Me }) {
         onChange={(event) => setName(event.target.value)}
       />
       <PhotoField
-        person={{ userId: me.id, displayName: name }}
+        person={{ ...me, userId: me.id }}
         value={photo}
         isWrong={photoFault}
         onChange={(next) => {
