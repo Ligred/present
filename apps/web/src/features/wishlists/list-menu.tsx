@@ -50,7 +50,7 @@ function Menu({ list, go }: { list: OwnWishlist; go: (step: StepName) => void })
   const { t } = useTranslation();
   const me = useMe();
   const router = useRouter();
-  const remove = useAction(() => void router.navigate({ to: "/lists" }));
+  const remove = useAction(() => void router.navigate({ to: "/lists", replace: true }));
   const steps: [StepName, string][] = [
     ["texts", t("list.texts")],
     ["audience", t("audience.title")],

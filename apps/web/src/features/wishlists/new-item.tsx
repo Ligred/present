@@ -1,8 +1,8 @@
-import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useGroups } from "../../api/groups.js";
 import { useAddItem, useMyLists } from "../../api/wishlists.js";
+import { useOpenNew } from "../shell/use-open-new.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
 import { ItemForm } from "./item-form.js";
@@ -29,7 +29,7 @@ export function NewItem({
 
 function Form({ listId, close }: { listId: string | undefined; close: () => void }) {
   const { t } = useTranslation();
-  const router = useRouter();
+  const open = useOpenNew();
   const lists = useMyLists();
   const add = useAddItem();
   const groups = useGroups().data;
@@ -55,7 +55,7 @@ function Form({ listId, close }: { listId: string | undefined; close: () => void
             {
               onSuccess: (id) => {
                 close();
-                void router.navigate({ to: "/lists/$listId", params: { listId: id } });
+                open({ to: "/lists/$listId", params: { listId: id } });
               },
             },
           )

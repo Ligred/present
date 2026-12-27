@@ -3,6 +3,57 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, primaryButton } from "../auth/field.js";
 
+const icons = [
+  { emoji: "🏡", name: "group.icons.home" },
+  { emoji: "🎓", name: "group.icons.studies" },
+  { emoji: "💼", name: "group.icons.work" },
+  { emoji: "🎉", name: "group.icons.party" },
+  { emoji: "⚽", name: "group.icons.sport" },
+] as const;
+
+/** The ready ones, and the one that a group has had before. */
+const iconsWith = (emoji: string) =>
+  !emoji || icons.some((icon) => icon.emoji === emoji)
+    ? icons
+    : ([...icons, { emoji, name: "group.icons.own" }] as const);
+
+function IconChoice({
+  icons: shown,
+  value,
+  onChange,
+}: {
+  icons: ReturnType<typeof iconsWith>;
+  value: string;
+  onChange: (emoji: string) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <fieldset>
+      <legend className="mb-1 text-small font-bold">{t("group.emoji")}</legend>
+      <div className="flex flex-wrap gap-2">
+        {shown.map(({ emoji, name }) => (
+          <label
+            key={emoji}
+            className="relative flex size-12 items-center justify-center rounded-button bg-soft text-heading has-checked:ring-3 has-checked:ring-ink has-focus-visible:outline-3 has-focus-visible:outline-offset-4"
+          >
+            <input
+              type="radio"
+              name="icon"
+              // over the icon and unseen, so a press anywhere on it is a press on the choice
+              className="absolute inset-0 cursor-pointer opacity-0"
+              aria-label={t(name)}
+              checked={emoji === value}
+              onChange={() => onChange(emoji)}
+            />
+            <span aria-hidden="true">{emoji}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function GroupForm({
   initial,
   submit,
@@ -15,7 +66,7 @@ export function GroupForm({
   onSubmit: (values: CreateGroup) => void;
 }) {
   const { t } = useTranslation();
-  const [values, setValues] = useState(initial);
+  const [values, setValues] = useState({ ...initial, emoji: initial.emoji || icons[0].emoji });
 
   return (
     <form
@@ -31,11 +82,10 @@ export function GroupForm({
         value={values.name}
         onChange={(event) => setValues({ ...values, name: event.target.value })}
       />
-      <Field
-        label={t("group.emoji")}
-        maxLength={16}
+      <IconChoice
+        icons={iconsWith(initial.emoji)}
         value={values.emoji}
-        onChange={(event) => setValues({ ...values, emoji: event.target.value })}
+        onChange={(emoji) => setValues({ ...values, emoji })}
       />
       <button type="submit" className={primaryButton} disabled={busy}>
         {submit}

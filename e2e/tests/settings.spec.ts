@@ -16,6 +16,8 @@ import {
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 test.describe.configure({ timeout: 90_000 });
 
+const photo = "https://photo.example.test/olya.png";
+
 test("name, birthday, theme and language are kept, and others see the new name", async ({
   page,
   browser,
@@ -37,6 +39,12 @@ test("name, birthday, theme and language are kept, and others see the new name",
   await expectNoViolations(page);
   await page.getByLabel("День", { exact: true }).selectOption("3");
   await page.getByLabel("Місяць").selectOption({ label: "січень" });
+  await page.getByLabel("Посилання на фото").fill("http://photo.example.test/me.png");
+  await button(page, "Зберегти").click();
+  await expect(
+    page.getByText("Потрібне посилання на фото, яке починається з https."),
+  ).toBeVisible();
+  await page.getByLabel("Посилання на фото").fill(photo);
   await button(page, "Зберегти").click();
   await expect(page.getByText("Збережено")).toBeVisible();
   await page.getByRole("radio", { name: "Темна" }).check();
@@ -50,8 +58,12 @@ test("name, birthday, theme and language are kept, and others see the new name",
   await expect(page.getByLabel("Day", { exact: true })).toHaveValue("3");
   await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await friend
+    .context()
+    .route(photo, (route) => route.fulfill({ path: "apps/web/public/icons/icon-192.png" }));
   await friend.goto("/people");
   await expect(friend.getByRole("link", { name: /Ольга.*3 січня/ })).toBeVisible();
+  await expect(friend.locator(`main img[src="${photo}"]`)).toBeVisible();
 });
 
 test("a deleted account takes its lists with it, and does not sign in again (FR-012)", async ({

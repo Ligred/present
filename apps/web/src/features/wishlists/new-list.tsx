@@ -1,7 +1,7 @@
-import { useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateList } from "../../api/wishlists.js";
+import { useOpenNew } from "../shell/use-open-new.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
 import { AudienceForm } from "./audience-form.js";
@@ -11,7 +11,7 @@ import { Step } from "./step.js";
 /** A name first, then who sees it; the list opens once it is made. */
 export function NewList({ trigger, className }: { trigger: ReactNode; className: string }) {
   const { t } = useTranslation();
-  const router = useRouter();
+  const open = useOpenNew();
   const create = useCreateList();
   const [texts, setTexts] = useState<ListTexts>();
 
@@ -33,8 +33,7 @@ export function NewList({ trigger, className }: { trigger: ReactNode; className:
                 create.mutate(
                   { ...texts, audience },
                   {
-                    onSuccess: ({ id }) =>
-                      void router.navigate({ to: "/lists/$listId", params: { listId: id } }),
+                    onSuccess: ({ id }) => open({ to: "/lists/$listId", params: { listId: id } }),
                   },
                 )
               }

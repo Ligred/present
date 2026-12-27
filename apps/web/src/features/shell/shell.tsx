@@ -29,19 +29,17 @@ export function Shell() {
 
 function Content({ online, asleep }: { online: boolean; asleep: boolean }) {
   const { t } = useTranslation();
-  if (!online) {
-    return (
-      <Screen title={t("offline.title")}>
-        <p className="text-muted">{t("offline.body")}</p>
-      </Screen>
-    );
-  }
 
   return (
     <>
-      {asleep && <Waking />}
+      {!online && (
+        <Screen title={t("offline.title")}>
+          <p className="text-muted">{t("offline.body")}</p>
+        </Screen>
+      )}
+      {online && asleep && <Waking />}
       {/* hidden and not taken away, so a half-written wish is still there afterwards */}
-      <div hidden={asleep}>
+      <div hidden={!online || asleep}>
         <Outlet />
       </div>
     </>

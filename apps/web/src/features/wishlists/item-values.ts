@@ -45,7 +45,7 @@ export const toForm = (item: Item): ItemForm => ({
 });
 
 /** People copy addresses without the scheme; `host:8080` has a port, not a scheme. */
-function address(text: string): string | null {
+export function typedAddress(text: string): string | null {
   const value = text.trim();
   if (!value) return null;
   return /^[a-z][a-z\d+.-]*:(?!\d)/i.test(value) ? value : `https://${value}`;
@@ -56,7 +56,7 @@ const isWebAddress = (value: string | null) =>
 
 /** A typed address once it can be opened, for the preview of a photo or of a page. */
 export function webAddress(text: string): string | null {
-  const url = address(text);
+  const url = typedAddress(text);
   return isWebAddress(url) ? url : null;
 }
 
@@ -98,8 +98,8 @@ export const isSame = (one: ItemForm, other: ItemForm): boolean =>
 
 /** The item to send, or the fields that cannot be sent as they are. */
 export function toItem(form: ItemForm): { item: CreateItem } | { faults: FaultyField[] } {
-  const url = address(form.url);
-  const imageUrl = address(form.imageUrl);
+  const url = typedAddress(form.url);
+  const imageUrl = typedAddress(form.imageUrl);
   const price = parsePrice(form.price, form.currency);
   const faults: FaultyField[] = [];
   if (!isWebAddress(url)) faults.push("url");

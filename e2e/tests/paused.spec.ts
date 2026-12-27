@@ -70,9 +70,9 @@ test("an invite opens by itself once the server is awake", async ({ page, browse
   await signUp(page, "Оля");
   await button(page, "Створити групу").click();
   await page.getByLabel("Назва").fill("Сім’я");
-  await page.getByLabel("Значок").fill("🏠");
+  await page.getByRole("radio", { name: "Дім" }).check();
   await dialog(page).getByRole("button", { name: "Створити групу" }).click();
-  await expect(heading(page, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(page, "🏡 Сім’я")).toBeVisible();
 
   // a group's settings are kept as they were being changed
   await button(page, "Налаштування групи").click();

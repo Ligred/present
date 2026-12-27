@@ -168,7 +168,7 @@ export function LeavePool({ pool, myId }: { pool: Pool; myId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const action = useAction(
-    () => void router.navigate({ to: "/gifting", search: { tab: "together" } }),
+    () => void router.navigate({ to: "/gifting", search: { tab: "together" }, replace: true }),
   );
 
   return (

@@ -7,6 +7,7 @@ test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 const heading = (page: Page, name: string | RegExp) =>
   page.getByRole("heading", { level: 1, name });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const dialog = (page: Page) => page.getByRole("dialog");
 
 async function signUp(page: Page, name: string) {
   const email = newEmail();
@@ -29,9 +30,9 @@ async function createGroup(page: Page, name: string) {
   await page.goto("/people");
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill(name);
-  await page.getByLabel("Значок").fill("🏠");
+  await page.getByRole("radio", { name: "Дім" }).check();
   await button(page, "Створити групу").click();
-  await expect(heading(page, `🏠 ${name}`)).toBeVisible();
+  await expect(heading(page, `🏡 ${name}`)).toBeVisible();
 }
 
 async function inviteLink(page: Page) {
@@ -61,10 +62,30 @@ test("a group is created, joined by link, seen by both and left", async ({ page,
   // back at the invitation, and the token never left the fragment
   await expect(friend).toHaveURL(link);
   await button(friend, "Приєднатися").click();
-  await expect(heading(friend, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(friend, "🏡 Сім’я")).toBeVisible();
   await expect(friend.getByRole("listitem").filter({ hasText: "Оля" })).toContainText("Власник");
   await expect(button(friend, "Налаштування групи")).toHaveCount(0);
   await expectNoViolations(friend);
+
+  // it is for the owner to take back, and for this member to make another, for one person
+  await button(friend, "Запросити").click();
+  await expect(dialog(friend).getByText(/Діє до/)).toBeVisible();
+  await expect(button(friend, "Відкликати")).toHaveCount(0);
+  await friend.getByRole("checkbox", { name: "Тільки для однієї людини" }).check();
+  await button(friend, "Створити посилання").click();
+  const once = await friend.getByLabel("Посилання").inputValue();
+  await expect(button(friend, "Відкликати")).toHaveCount(1);
+  await expectNoViolations(friend);
+  await button(friend, "Закрити").click();
+  const third = await visitor(browser);
+  await third.goto(once);
+  await button(third, "Продовжити як гість").click();
+  await third.getByLabel("Ім’я").fill("Дід Василь");
+  await button(third, "Приєднатися").click();
+  await expect(heading(third, "🏡 Сім’я")).toBeVisible();
+  const late = await visitor(browser);
+  await late.goto(once);
+  await expect(late.getByText("Запрошення не діє")).toBeVisible();
 
   await friend.goto("/people");
   await expect(friend.getByRole("listitem").filter({ hasText: "Оля" })).toContainText("Сім’я");
@@ -90,7 +111,7 @@ test("the owner changes a role and removes a member, with a question first", asy
   await signUp(friend, "Андрій");
   await friend.goto(link);
   await button(friend, "Приєднатися").click();
-  await expect(heading(friend, "🏠 Друзі")).toBeVisible();
+  await expect(heading(friend, "🏡 Друзі")).toBeVisible();
 
   await page.reload();
   const row = page.getByRole("listitem").filter({ hasText: "Андрій" });

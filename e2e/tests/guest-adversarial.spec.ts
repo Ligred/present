@@ -33,9 +33,9 @@ test("an invite revoked after the page opened lets no guest in", async ({ browse
   await owner.goto("/people");
   await button(owner, "Нова група").click();
   await owner.getByLabel("Назва").fill("Сім’я");
-  await owner.getByLabel("Значок").fill("🏠");
+  await owner.getByRole("radio", { name: "Дім" }).check();
   await button(owner, "Створити групу").click();
-  await expect(owner.getByRole("heading", { level: 1, name: "🏠 Сім’я" })).toBeVisible();
+  await expect(owner.getByRole("heading", { level: 1, name: "🏡 Сім’я" })).toBeVisible();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
   const link = await owner.getByLabel("Посилання").inputValue();
@@ -52,7 +52,7 @@ test("an invite revoked after the page opened lets no guest in", async ({ browse
   await button(guest, "Приєднатися").click();
 
   await expect(guest.getByRole("alert").filter({ hasText: "Запрошення не діє" })).toBeVisible();
-  await expect(guest.getByRole("heading", { level: 1, name: "🏠 Сім’я" })).toHaveCount(0);
+  await expect(guest.getByRole("heading", { level: 1, name: "🏡 Сім’я" })).toHaveCount(0);
   expect(new URL(guest.url()).pathname).toBe("/invite");
   await guest.reload();
   await expect(dead(guest)).toBeVisible();

@@ -61,7 +61,7 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await page.goto("/people");
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill("Сім’я");
-  await page.getByLabel("Значок").fill("🏠");
+  await page.getByRole("radio", { name: "Дім" }).check();
   await button(page, "Створити групу").click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
@@ -69,7 +69,7 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await button(friend, "Увійти або зареєструватися").click();
   await signUp(friend, name);
   await button(friend, "Приєднатися").click();
-  await expect(heading(friend, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(friend, "🏡 Сім’я")).toBeVisible();
 }
 
 export const openList = async (reader: Page) => {
@@ -92,7 +92,7 @@ export async function party(owner: Page, browser: Browser) {
   await button(second, "Увійти або зареєструватися").click();
   await signUp(second, "Ірина");
   await button(second, "Приєднатися").click();
-  await expect(heading(second, "🏠 Сім’я")).toBeVisible();
+  await expect(heading(second, "🏡 Сім’я")).toBeVisible();
   await newList(owner, "Мої бажання");
   return { first, second };
 }

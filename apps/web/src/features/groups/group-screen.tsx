@@ -1,16 +1,19 @@
 import type { Group } from "@present/contracts";
 import { getRouteApi } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { isAsleep } from "../../api/client.js";
+import { isRefusal } from "../../api/client.js";
 import { useGroup } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { NotFound } from "../shell/not-found.js";
 import { Screen } from "../shell/screen.js";
+import { Avatar } from "../ui/avatar.js";
 import { row } from "../ui/buttons.js";
+import { Failure } from "../ui/failure.js";
+import { Loading } from "../ui/loading.js";
 import { GroupSettings, LeaveGroup } from "./group-settings.js";
 import { InviteSheet } from "./invite-sheet.js";
 import { MemberActions } from "./member-actions.js";
-import { showsMemberActions, showsSettings } from "./permissions.js";
+import { mayRevoke, showsMemberActions, showsSettings } from "./permissions.js";
 import { PersonLine } from "./person-line.js";
 
 const route = getRouteApi("/app/groups/$groupId");
@@ -18,9 +21,15 @@ const route = getRouteApi("/app/groups/$groupId");
 export function GroupScreen() {
   const { groupId } = route.useParams();
   const group = useGroup(groupId);
-  // a sleeping server does not take away what was read and is being changed
-  if (group.error && !isAsleep(group.error)) return <NotFound />;
-  return group.data ? <Members group={group.data} /> : null;
+  if (isRefusal(group.error)) return <NotFound />;
+  if (!group.data && !group.error) return <Loading />;
+  return (
+    <>
+      <Failure error={group.error} onRetry={() => void group.refetch()} />
+      {/* what was read stays, and with it what is being changed */}
+      {group.data && <Members group={group.data} />}
+    </>
+  );
 }
 
 function Members({ group }: { group: Group }) {
@@ -30,9 +39,10 @@ function Members({ group }: { group: Group }) {
   return (
     <Screen
       title={`${group.emoji} ${group.name}`}
+      back={{ to: "/people" }}
       action={showsSettings(group.role) ? <GroupSettings group={group} /> : undefined}
     >
-      {account && <InviteSheet groupId={group.id} />}
+      {account && <InviteSheet groupId={group.id} mayRevoke={mayRevoke(me.data.id, group.role)} />}
       <ul className="my-4">
         {group.members.map((member) => (
           <Member key={member.userId} group={group} member={member} />
@@ -48,6 +58,7 @@ function Member({ group, member }: { group: Group; member: Group["members"][numb
 
   return (
     <li className={row}>
+      <Avatar person={member} className="size-11" />
       <PersonLine person={member}>
         <span className="block text-small text-muted">{t(`group.roles.${member.role}`)}</span>
       </PersonLine>

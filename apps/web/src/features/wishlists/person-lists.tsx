@@ -1,6 +1,6 @@
 import { getRouteApi, Navigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { isAsleep } from "../../api/client.js";
+import { isRefusal } from "../../api/client.js";
 import { usePeople } from "../../api/groups.js";
 import { useListsOf } from "../../api/wishlists.js";
 import { StartPool, usePoolRecipient } from "../pools/start-pool.js";
@@ -26,19 +26,24 @@ export function PersonLists() {
   if (first) return <Navigate to="/lists/$listId" params={{ listId: first.id }} replace />;
 
   const error = lists.error ?? people.error;
-  // while the server sleeps, what was read stays, and a half-written form with it
-  if (error && !(isAsleep(error) && lists.data && people.data)) {
-    const retry = () => {
-      void lists.refetch();
-      void people.refetch();
-    };
+  const retry = () => {
+    void lists.refetch();
+    void people.refetch();
+  };
+  // only where nothing was open before does the screen stay, and a half-written form with it
+  if (error && (isRefusal(error) || lists.data?.length !== 0 || !people.data)) {
     return <Failure error={error} onRetry={retry} />;
   }
   if (!lists.isFetchedAfterMount || !people.data) return <Loading />;
   const person = people.data.find((each) => each.userId === userId);
   if (!person) return <NotFound />;
   return (
-    <Screen title={t("list.of", { name: person.displayName })} back={{ to: "/people" }}>
+    <Screen
+      title={t("list.of", { name: person.displayName })}
+      face={person}
+      back={{ to: "/people" }}
+    >
+      <Failure error={error} onRetry={retry} />
       <EmptyList title={t("list.noneOpen")} body={t("list.noneOpenHint")}>
         {recipient && <StartPool recipient={recipient} />}
       </EmptyList>

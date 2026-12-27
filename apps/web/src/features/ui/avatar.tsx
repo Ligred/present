@@ -30,9 +30,12 @@ const firstLetter = (name: string) => {
 export function Avatar({
   person,
   className,
+  onBroken,
 }: {
   person: Pick<PersonCard, "userId" | "displayName" | "avatarUrl">;
   className: string;
+  /** For who can put another picture there. */
+  onBroken?: (url: string) => void;
 }) {
   const [broken, setBroken] = useState<string>();
   const { avatarUrl } = person;
@@ -49,7 +52,10 @@ export function Avatar({
           alt=""
           referrerPolicy="no-referrer"
           className="size-full object-cover"
-          onError={() => setBroken(avatarUrl)}
+          onError={() => {
+            setBroken(avatarUrl);
+            onBroken?.(avatarUrl);
+          }}
         />
       ) : (
         (firstLetter(person.displayName) ?? <Icon name="profile" />)

@@ -21,8 +21,9 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
+const isAsleepNow = () => asleep;
 /** Whether something could not be read because the server is waking up. */
-export const useIsAsleep = () => useSyncExternalStore(subscribe, () => asleep);
+export const useIsAsleep = () => useSyncExternalStore(subscribe, isAsleepNow, isAsleepNow);
 
 export const createQueryClient = () =>
   new QueryClient({

@@ -199,7 +199,7 @@ export function GiftDetails({ gift, onGone }: { gift: Gift; onGone: (gone: boole
           <Link
             to="/lists/$listId"
             params={{ listId: gift.list.id }}
-            className="mb-3 flex min-h-11 items-center font-bold break-words underline underline-offset-4"
+            className="mb-3 flex min-h-11 items-center font-bold wrap-anywhere underline underline-offset-4"
           >
             {t("gifting.toList", { title: gift.list.title })}
           </Link>

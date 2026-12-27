@@ -8,7 +8,9 @@ import {
 } from "@ui-sdk/react/dialog";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useIsAsleep } from "../../api/query-client.js";
 import { quietButton } from "../auth/field.js";
+import { useOnline } from "../shell/use-online.js";
 
 export const backdrop = "fixed inset-0 bg-black/40";
 // a bottom sheet on a phone, a centred window on a wide screen
@@ -33,13 +35,16 @@ export function Sheet({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  // hidden behind the word on the connection, it must not take a tap there for a wish to close it
+  const online = useOnline();
+  const asleep = useIsAsleep();
   const change = (next: boolean) => {
     setOpen(next);
     if (!next) onClosed?.();
   };
 
   return (
-    <Dialog open={open} onOpenChange={change}>
+    <Dialog open={open} onOpenChange={change} dismissible={online && !asleep}>
       <DialogTrigger className={className} aria-label={triggerLabel}>
         {trigger}
       </DialogTrigger>

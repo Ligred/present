@@ -26,7 +26,11 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
   const recipient = usePoolRecipient(list.owner.userId);
 
   return (
-    <Screen title={t("list.of", { name: list.owner.displayName })} back={{ to: "/people" }}>
+    <Screen
+      title={t("list.of", { name: list.owner.displayName })}
+      face={list.owner}
+      back={{ to: "/people" }}
+    >
       {connection?.birthday && <BirthdayLine birthday={connection.birthday} />}
       {people.data && !connection && (
         <p className="mb-4 text-small text-muted">{t("list.byLink")}</p>
@@ -153,6 +157,8 @@ function OtherLists({ ownerId }: { ownerId: string }) {
             <Link
               to="/lists/$listId"
               params={{ listId: each.id }}
+              // one step back leads away from this person, however many lists were looked at
+              replace
               className="flex min-h-11 items-center gap-2 rounded-pill bg-soft px-4 text-small font-bold aria-[current=page]:bg-ink aria-[current=page]:text-bg"
             >
               <span className="line-clamp-1 break-all">{each.title}</span>

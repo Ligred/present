@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useGroups, usePeople } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { Screen } from "../shell/screen.js";
+import { Avatar } from "../ui/avatar.js";
 import { row, softButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { NewGroup } from "./new-group.js";
@@ -80,6 +81,7 @@ function Connection({ person }: { person: Person }) {
   return (
     <li>
       <Link to="/people/$userId" params={{ userId: person.userId }} className={row}>
+        <Avatar person={person} className="size-11" />
         <PersonLine person={person}>
           <span className="block text-small text-muted">
             {person.groups.map((group) => group.name).join(" · ")}

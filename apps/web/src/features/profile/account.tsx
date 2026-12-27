@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUpdateMe } from "../../api/me.js";
 import { Field, fieldClass, primaryButton, quietButton } from "../auth/field.js";
+import { PhotoField, photoAddress } from "./photo-field.js";
 
 const days = Array.from({ length: 31 }, (_, index) => index + 1);
 const months = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -14,6 +15,8 @@ export function Account({ me }: { me: Me }) {
   const { t } = useTranslation();
   const update = useUpdateMe();
   const [name, setName] = useState(me.displayName);
+  const [photo, setPhoto] = useState(me.avatarUrl ?? "");
+  const [photoFault, setPhotoFault] = useState(false);
   const [birthday, setBirthday] = useState(() => ({
     day: asText(me.birthday?.day),
     month: asText(me.birthday?.month),
@@ -26,10 +29,13 @@ export function Account({ me }: { me: Me }) {
       onSubmit={(event) => {
         event.preventDefault();
         const wrong = faultIn(birthday);
+        const avatarUrl = photoAddress(photo);
         setFault(wrong);
+        setPhotoFault(avatarUrl === undefined);
         // what was saved before is not what is there now
-        if (wrong) update.reset();
-        else update.mutate({ displayName: name, birthday: parseBirthday(birthday) });
+        if (wrong || avatarUrl === undefined) return update.reset();
+        setPhoto(avatarUrl ?? "");
+        update.mutate({ displayName: name, avatarUrl, birthday: parseBirthday(birthday) });
       }}
     >
       <Field
@@ -37,6 +43,15 @@ export function Account({ me }: { me: Me }) {
         maxLength={displayNameMaxLength}
         value={name}
         onChange={(event) => setName(event.target.value)}
+      />
+      <PhotoField
+        person={{ ...me, userId: me.id }}
+        value={photo}
+        isWrong={photoFault}
+        onChange={(next) => {
+          setPhotoFault(false);
+          setPhoto(next);
+        }}
       />
       <BirthdayFields
         value={birthday}

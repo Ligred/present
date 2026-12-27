@@ -49,6 +49,11 @@ describe("users", () => {
       birthday: { day: 29, month: 2 },
     });
     expect(await users.update(first.id, { birthday: null })).toMatchObject({ birthday: null });
+    // a photo chosen here outlives the next sign-in, and so does having none
+    for (const avatarUrl of ["https://img.example.test/me.jpg", null]) {
+      expect(await users.update(first.id, { avatarUrl })).toMatchObject({ avatarUrl });
+      expect(await users.signIn(first)).toMatchObject({ avatarUrl });
+    }
   });
 
   it("turns a guest into a full account and never back", async () => {

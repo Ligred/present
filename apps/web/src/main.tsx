@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createQueryClient } from "./api/query-client.js";
 import { supabase } from "./auth/supabase.js";
+import { forgetUpgrade } from "./features/account/use-upgrade.js";
 import { initI18n } from "./i18n/index.js";
 import { router } from "./router.js";
 import "./styles.css";
@@ -17,9 +18,14 @@ followSystemTheme();
 await initI18n();
 
 const queryClient = createQueryClient();
-supabase.auth.onAuthStateChange((event) => {
+let userId: string | undefined;
+supabase.auth.onAuthStateChange((event, session) => {
+  // another tab may have moved the guest into an account, and that one is not being upgraded
+  if (userId && session && session.user.id !== userId) forgetUpgrade();
+  userId = session?.user.id;
   if (event !== "SIGNED_OUT") return;
   // nothing of the previous person stays in memory (FR-042)
+  forgetUpgrade();
   queryClient.clear();
   void router.invalidate();
 });

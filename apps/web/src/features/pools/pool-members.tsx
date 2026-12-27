@@ -2,6 +2,7 @@ import type { Pool } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
+import { Avatar } from "../ui/avatar.js";
 import { row, softButton } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
@@ -66,6 +67,7 @@ function MemberRow({
 
   return (
     <div className={`${row} border-b-0`}>
+      <Avatar person={member} className="size-11" />
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 font-bold break-words">
           {isMe ? t("pool.you", { name }) : name}

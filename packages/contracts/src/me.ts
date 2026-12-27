@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { nameSchema } from "./text.js";
+import { nameSchema, webUrlSchema } from "./text.js";
 
 const daysInMonth = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -25,6 +25,9 @@ export const meSchema = z.strictObject({
 export const updateMeSchema = z
   .strictObject({
     displayName: nameSchema(displayNameMaxLength),
+    // other people's browsers load it, on a page that is itself https
+    // everyone who sees the face gets the address, so no name or password may be in it
+    avatarUrl: webUrlSchema.refine((url) => /^https:\/\/[^/@]+\//.test(url)).nullable(),
     birthday: birthdaySchema.nullable(),
     locale: localeSchema,
   })
