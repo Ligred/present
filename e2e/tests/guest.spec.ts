@@ -119,8 +119,13 @@ test("a guest who waits for the code can go on after a reload, a new code or a t
   // the step before the letter outlives a reload too, all but the password
   const email = newEmail();
   await guest.getByLabel("Пошта").fill(email);
+  await guest.getByLabel("Новий пароль").fill(password);
   await guest.reload();
   await expect(guest.getByLabel("Пошта")).toHaveValue(email);
+  await expect(guest.getByLabel("Новий пароль")).toHaveValue("");
+  const kept = await guest.evaluate(() => JSON.stringify([sessionStorage, localStorage]));
+  expect(kept).toContain(email);
+  expect(kept).not.toContain(password);
   await guest.getByLabel("Новий пароль").fill(password);
   await button(guest, "Надіслати код").click();
   await expect(guest.getByText(`Надіслали 6 цифр на ${email}.`)).toBeVisible();
