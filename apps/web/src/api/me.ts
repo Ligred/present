@@ -1,10 +1,16 @@
 import { meSchema, type UpdateMe } from "@present/contracts";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { followAccount } from "../i18n/index.js";
 import { api } from "./client.js";
 
 const meQuery = queryOptions({
   queryKey: ["me"],
-  queryFn: async () => meSchema.parse(await api("GET", "me")),
+  queryFn: async () => {
+    const me = meSchema.parse(await api("GET", "me"));
+    // before anything shows what was read, so that nothing is seen in two languages
+    await followAccount(me.locale);
+    return me;
+  },
 });
 
 export const useMe = () => useQuery(meQuery);

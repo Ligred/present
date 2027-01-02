@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { english, keepAccountLanguage } from "./account.js";
 import { homeTitle } from "./home-title.js";
 
 const tabs = [
@@ -104,6 +105,7 @@ test.describe("shell in Ukrainian", () => {
   });
 
   test("language and theme are chosen in the profile and survive a reload", async ({ page }) => {
+    await keepAccountLanguage(page);
     await page.goto("/");
     await page.getByRole("link", { name: "Профіль" }).click();
     await page.getByRole("radio", { name: "Темна" }).check();
@@ -119,7 +121,7 @@ test.describe("shell in Ukrainian", () => {
 });
 
 test.describe("shell defaults", () => {
-  test.use({ locale: "en-US", colorScheme: "dark" });
+  test.use({ locale: "en-US", storageState: english.state, colorScheme: "dark" });
 
   test("follows the browser language and the system theme", async ({ page }) => {
     await page.goto("/");

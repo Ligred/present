@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { readSession, supabase } from "../auth/supabase.js";
 
 /** A refusal from the API; `code` is what gets translated. */
@@ -26,7 +27,10 @@ async function headers(body: unknown): Promise<HeadersInit> {
   const session = await readSession();
   if (session === "asleep") throw new ApiError(503, "DATABASE_UNAVAILABLE");
   const token = session?.access_token;
+  const { language } = i18next;
   return {
+    // the first request of a person makes their profile, in the language they see
+    ...(language && { "accept-language": language }),
     ...(token && { authorization: `Bearer ${token}` }),
     ...(body !== undefined && { "content-type": "application/json" }),
   };
