@@ -13,7 +13,7 @@ export class ApiError extends Error {
 
 /** The server is there but what it needs is not: on the free plan the database can be asleep. */
 export const isAsleep = (error: unknown): boolean =>
-  error instanceof ApiError && [502, 503, 504].includes(error.status);
+  error instanceof ApiError && [502, 503, 504].includes(error.status) && !isUnanswered(error);
 
 /** The server understood and said no; asking again gets the same answer. */
 export const isRefusal = (error: unknown): boolean =>
