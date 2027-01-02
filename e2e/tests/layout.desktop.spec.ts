@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   button,
   call,
+  chip,
   closeSheet,
   dialog,
   expectNoSidewaysScroll,
@@ -24,7 +25,7 @@ test("the rail has the name, four links and the button; on a tablet only icons w
   page,
 }) => {
   await page.goto("/lists");
-  await expect(heading(page, "Списки")).toBeVisible();
+  await expect(heading(page, "Мої списки")).toBeVisible();
   await expect(nav(page).getByText("present", { exact: true })).toBeVisible();
   await expect(nav(page).getByRole("link")).toHaveText(tabs);
   await expect(nav(page).getByRole("link", { name: "Списки" })).toHaveAttribute(
@@ -67,8 +68,8 @@ test.describe("with data of its own", () => {
     await page.goto("/");
     await signUp(page, "Оля");
     await page.goto("/gifting?tab=past");
-    const chosen = button(page, "Минулі");
-    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    const chosen = chip(page, "Минулі");
+    await expect(chosen).toBeChecked();
 
     await create(page).focus();
     await page.keyboard.press("Enter");
@@ -85,7 +86,7 @@ test.describe("with data of its own", () => {
     await page.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);
     await expect(create(page)).toBeFocused();
-    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    await expect(chosen).toBeChecked();
 
     await create(page).click();
     await menu.getByRole("menuitem", { name: /^Бажання/ }).click();
@@ -111,7 +112,7 @@ test.describe("with data of its own", () => {
     await page.goBack();
     await expect(heading(page, "Для дому")).toBeVisible();
     await page.goBack();
-    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    await expect(chosen).toBeChecked();
   });
 
   test("every main screen fits its window, in columns that are read one after the other", async ({
@@ -124,7 +125,7 @@ test.describe("with data of its own", () => {
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await page.waitForLoadState("networkidle");
-        await expect(page.getByRole("heading", { name: "Нічого немає" })).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: "Тут нічого немає" })).toHaveCount(0);
         for (const width of [834, 1024, 1280, 1600]) {
           await page.setViewportSize({ width, height: width === 834 ? 1112 : 800 });
           await expectNoSidewaysScroll(page);
@@ -177,7 +178,7 @@ test("nothing lies under the notch of a phone held sideways (#47)", async ({ pag
   for (const width of [844, 740]) {
     await page.setViewportSize({ width, height: 390 });
     await page.goto("/lists");
-    await expect(heading(page, "Списки")).toBeVisible();
+    await expect(heading(page, "Мої списки")).toBeVisible();
     const inside = page.locator("nav a:visible, nav button:visible, main h1, main button:visible");
     for (const each of await inside.all()) {
       const box = await each.boundingBox();
@@ -195,10 +196,13 @@ const columnsOf = (page: Page) =>
     const main = document.querySelector("main");
     if (!main) return "";
     const { left, width } = main.getBoundingClientRect();
-    return [...main.querySelectorAll("a[href], button, input, select, textarea")]
-      .filter((each) => each.checkVisibility() && !each.closest("header"))
-      .map((each) => (each.getBoundingClientRect().left < left + width / 2 ? "L" : "R"))
-      .join("");
+    return (
+      [...main.querySelectorAll("a[href], button, input, select, textarea")]
+        // a radio has a hidden twin for the form, which stands elsewhere
+        .filter((each) => each.checkVisibility() && !each.closest("header, [aria-hidden]"))
+        .map((each) => (each.getBoundingClientRect().left < left + width / 2 ? "L" : "R"))
+        .join("")
+    );
   });
 
 /** Something on every screen: a friend with a birthday soon, lists, a gift, a pool, two events. */

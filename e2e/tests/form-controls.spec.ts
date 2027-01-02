@@ -60,7 +60,7 @@ test("an event is planned with the calendar and a field of people, by touch and 
   await page.goto("/people");
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill("Родина");
-  await button(page, "Створити групу").click();
+  await dialog(page).getByRole("button", { name: "Створити групу" }).click();
   await expect(heading(page, "🏡 Родина")).toBeVisible();
   await crowd(page);
   await page.goto("/events/new");
@@ -205,7 +205,7 @@ test("how many, in which money and how much it is wanted, without a list or a nu
     await picture(form, "wish-form");
   });
   await button(page, /Чашка/).click();
-  await expect(dialog(page)).toContainText("Кількість: 4");
+  await expect(dialog(page)).toContainText("4 штуки");
   await expect(dialog(page)).toContainText("Дуже хочеться");
   await expect(dialog(page)).toContainText("$");
 });

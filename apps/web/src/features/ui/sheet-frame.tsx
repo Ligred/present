@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../shell/icons.js";
 import { iconButton } from "./buttons.js";
+import { reachByKeys } from "./reach-by-keys.js";
 
 const scrolling = "min-h-0 flex-1 overflow-y-auto overscroll-contain";
 
@@ -62,7 +63,7 @@ function Plain({ title, onClose, foot, children, grip }: Parts & { grip: boolean
         {title}
         <Cross onClick={onClose} />
       </div>
-      <div data-drawer-no-drag className={`${scrolling} px-(--gutter)`}>
+      <div ref={reachByKeys} data-drawer-no-drag className={`${scrolling} px-(--gutter)`}>
         <div className="pt-1.5">{children}</div>
       </div>
       {foot}
@@ -78,7 +79,7 @@ function PhotoOver({ photo, title, onClose, foot, children }: PhotoParts) {
       <div className="absolute top-3.5 right-[max(0.875rem,env(safe-area-inset-right))] z-1">
         <Cross onPhoto onClick={onClose} />
       </div>
-      <div className={`${scrolling} rounded-t-sheet`}>
+      <div ref={reachByKeys} className={`${scrolling} rounded-t-sheet`}>
         {/* on a small phone less of it, so that the first button is seen under it */}
         <div className="h-[clamp(8rem,100dvh-26rem,20.625rem)]">{photo}</div>
         <div data-drawer-no-drag className="px-(--gutter) pt-4.5">
@@ -100,7 +101,7 @@ function PhotoBeside({ photo, title, onClose, foot, children }: PhotoParts) {
         <div className="flex shrink-0 justify-end p-4 pb-1">
           <Cross onClick={onClose} />
         </div>
-        <div className={`${scrolling} px-(--gutter)`}>
+        <div ref={reachByKeys} className={`${scrolling} px-(--gutter)`}>
           <div className="mb-3">{title}</div>
           {children}
         </div>

@@ -5,7 +5,7 @@ import { toaster } from "../../toast.js";
 import { Icon } from "../shell/icons.js";
 
 const place =
-  "inset-x-4 top-[calc(4.375rem+env(safe-area-inset-top,0px))] bottom-auto md:top-auto md:right-6 md:bottom-6 md:left-auto md:w-95";
+  "right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] top-[calc(4.375rem+env(safe-area-inset-top,0px))] bottom-auto md:top-auto md:right-[max(1.5rem,env(safe-area-inset-right))] md:bottom-6 md:left-auto md:w-95";
 const swiped = "[translate:var(--toast-swipe-x,0px)_var(--toast-swipe-y,0px)]";
 const moving =
   "transition-[translate,opacity] duration-450 ease-spring data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:[translate:0_-140%] data-starting-style:opacity-0 data-swiping:transition-none md:data-starting-style:[translate:0_18px]";

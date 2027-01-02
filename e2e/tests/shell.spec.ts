@@ -4,6 +4,7 @@ import { english, keepAccountLanguage } from "./account.js";
 import { homeTitle } from "./home-title.js";
 import {
   button,
+  chip,
   closeSheet,
   dialog,
   expectNoSidewaysScroll,
@@ -106,8 +107,8 @@ test.describe("shell in Ukrainian", () => {
     page,
   }) => {
     await page.goto("/gifting?tab=past");
-    const chosen = page.getByRole("button", { name: "Минулі" });
-    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    const chosen = chip(page, "Минулі");
+    await expect(chosen).toBeChecked();
     const create = button(page, "Створити");
     await create.click();
     await expect(dialog(page).getByRole("button")).toHaveText([
@@ -122,7 +123,7 @@ test.describe("shell in Ukrainian", () => {
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toHaveCount(0);
     await expect(create).toBeFocused();
-    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    await expect(chosen).toBeChecked();
 
     await create.click();
     await button(page, /^Список/).click();
@@ -134,7 +135,7 @@ test.describe("shell in Ukrainian", () => {
     await expect(dialog(page)).toHaveCount(0);
     await expect(heading(page, "Нова подія")).toBeFocused();
     await page.goBack();
-    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    await expect(chosen).toBeChecked();
   });
 
   test("nothing can be made while there is no connection (#16)", async ({ page, context }) => {
@@ -250,7 +251,7 @@ test.describe("installable and offline", () => {
       for (const path of ["/shared#x", "/welcome", "/invite#x"]) {
         await page.goto(path);
         await expect(heading(page, "Немає зв’язку")).toBeVisible();
-        await expect(page.getByText("Завантажуємо")).toHaveCount(0);
+        await expect(page.getByText("Завантажуємо")).toBeHidden();
       }
       await picture(page, "invite-offline");
       await context.setOffline(false);

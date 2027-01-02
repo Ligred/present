@@ -196,6 +196,9 @@ const stillness = (page: Page) =>
 
 export async function expectNoViolations(page: Page) {
   await stillness(page);
+  // one motion can start when another ends
+  await page.waitForTimeout(100);
+  await stillness(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 }
 

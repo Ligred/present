@@ -17,6 +17,7 @@ export function PeopleScreen() {
   const { t } = useTranslation();
   const me = useMe();
   const groups = useGroups();
+  const people = usePeople();
   const mayCreate = me.data && !me.data.isGuest;
 
   return (
@@ -25,7 +26,7 @@ export function PeopleScreen() {
       action={
         mayCreate ? <NewGroup trigger={t("people.newGroup")} className={softButton} /> : undefined
       }
-      beside={<Connections />}
+      beside={people.data?.length === 0 ? undefined : <Connections />}
     >
       <Failure error={groups.error} onRetry={() => void groups.refetch()} />
       {groups.isPending && <Loading shape="rows" />}

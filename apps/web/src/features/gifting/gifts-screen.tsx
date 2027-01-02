@@ -65,7 +65,7 @@ function MyGifts() {
   return (
     <>
       <Failure error={gifts.error} onRetry={() => void gifts.refetch()} />
-      {gifts.isPending && <Loading shape="rows" />}
+      {gifts.isPending && <Loading shape="rowCards" />}
       {mine?.length === 0 && (
         <EmptyList title={t("gifting.empty")} body={t("gifting.emptyHint")}>
           <Link to="/people" className={linkButton}>
@@ -110,7 +110,7 @@ function PastGifts() {
     <>
       <Failure error={gifts.error} onRetry={() => void gifts.refetch()} />
       <Failure error={pools.error} onRetry={() => void pools.refetch()} />
-      {(gifts.isPending || pools.isPending) && <Loading shape="rows" />}
+      {(gifts.isPending || pools.isPending) && <Loading shape="rowCards" />}
       {isEmpty && <EmptyList title={t("gifting.nonePast")} body={t("gifting.nonePastHint")} />}
       <WishGone shown={gone} />
       <Rising ref={list} tabIndex={-1} className="row-cards outline-none">

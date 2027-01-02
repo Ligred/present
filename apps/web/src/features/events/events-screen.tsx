@@ -57,7 +57,7 @@ export function EventsScreen() {
         onChange={(tab) => void navigate({ search: tab === "past" ? { tab } : {}, replace: true })}
       />
       <Failure error={events.error} onRetry={() => void events.refetch()} />
-      {events.isPending && <Loading shape="rows" />}
+      {events.isPending && <Loading shape="rowCards" />}
       {shown?.length === 0 && (
         <EmptyList
           title={t(past ? "event.nonePast" : "event.none")}

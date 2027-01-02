@@ -88,6 +88,9 @@ const windowPanel = `${panel} popping fixed inset-0 m-auto max-h-[min(46rem,calc
  * other does not send the form and a pull on the other is not taken for a swipe in the form.
  */
 export const Above = createContext<HTMLElement | null>(null);
+
+/** The same for a form on a page: a place that is hidden with the page when the app covers it. */
+export const OverPage = createContext<HTMLElement | null>(null);
 /** How a form in a sheet is opened: by its own button, or from somewhere else. */
 export type Opener = Pick<
   ComponentProps<typeof Sheet>,
