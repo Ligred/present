@@ -1,6 +1,5 @@
 import type { EventDetails } from "@present/contracts";
 import { Banner } from "../ui/banner.js";
-import { Banner } from "../ui/banner.js";
 import { getRouteApi } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
