@@ -129,5 +129,4 @@ Not verified yet: that Vercel's own builder keeps decorator metadata. The fallba
 ## Known limits
 
 - A pool, a claim and an event each have one writer at a time (`turn.ts`), which is plenty for family scale and would not be for thousands of people at once.
-- A name whose DNS server never answers holds one of Node's four lookup threads for a while ([#53](https://github.com/Ligred/present/issues/53)).
 - A sheet on a page opened by a share link closes only by its button while offline.
