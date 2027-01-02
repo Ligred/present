@@ -1,46 +1,96 @@
 import { Outlet } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useIsGroupless } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { useIsAsleep } from "../../api/query-client.js";
 import { usePendingMerge } from "../account/merge.js";
+import { GuestNotice } from "../account/notices.js";
+import { softButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
+import { Offline } from "./offline.js";
 import { Screen } from "./screen.js";
 import { TabBar } from "./tab-bar.js";
 import { useOnline } from "./use-online.js";
+import { Covered } from "./use-page.js";
 import { Waking } from "./waking.js";
 
-export function Shell() {
+/** `needsGroup`: the page shows nothing to a guest in no group, and does not say why itself. */
+export function Shell({ needsGroup = false }: { needsGroup?: boolean } = {}) {
   const online = useOnline();
   const asleep = useIsAsleep();
   // the first request creates the profile
   useMe();
-  const merge = usePendingMerge();
 
   return (
     <div className="min-h-dvh md:pl-20 lg:pl-58">
       <main className="mx-auto max-w-[1320px] px-4 pt-6 pb-28 md:pb-8">
-        <Failure error={merge.error} />
-        <Content online={online} asleep={asleep} />
+        <PendingMerge />
+        <Content online={online} asleep={asleep}>
+          <Page needsGroup={needsGroup} />
+        </Content>
       </main>
       <TabBar />
     </div>
   );
 }
 
-function Content({ online, asleep }: { online: boolean; asleep: boolean }) {
+/** What keeps the things of a guest from their account (US8.6). */
+function PendingMerge() {
   const { t } = useTranslation();
+  const { error, isWaiting, tryAgain, dismiss } = usePendingMerge();
+  if (!error) return null;
+  // an earlier try may have moved everything and only its answer was lost
+  if (!isWaiting) {
+    return (
+      <div role="alert" className="mb-6">
+        <p className="mb-3">{t("account.cannotMove")}</p>
+        <button type="button" className={softButton} onClick={dismiss}>
+          {t("account.cannotMoveSeen")}
+        </button>
+      </div>
+    );
+  }
 
   return (
+    <div className="mb-6">
+      <p>{t("account.notMoved")}</p>
+      <Failure error={error} onRetry={tryAgain} />
+    </div>
+  );
+}
+
+/** The page of this address, or why there is none for a guest whose group is gone (FR-013). */
+function Page({ needsGroup }: { needsGroup: boolean }) {
+  const { t } = useTranslation();
+  const isGroupless = useIsGroupless();
+  if (!needsGroup || !isGroupless) return <Outlet />;
+
+  return (
+    <Screen title={t("home.noGroup")}>
+      <p className="mb-4 text-muted">{t("home.noGroupHint")}</p>
+      <GuestNotice />
+    </Screen>
+  );
+}
+
+function Content({
+  online,
+  asleep,
+  children,
+}: {
+  online: boolean;
+  asleep: boolean;
+  children: ReactNode;
+}) {
+  const isCovered = !online || asleep;
+  return (
     <>
-      {!online && (
-        <Screen title={t("offline.title")}>
-          <p className="text-muted">{t("offline.body")}</p>
-        </Screen>
-      )}
+      {!online && <Offline />}
       {online && asleep && <Waking />}
       {/* hidden and not taken away, so a half-written wish is still there afterwards */}
-      <div hidden={!online || asleep}>
-        <Outlet />
+      <div hidden={isCovered}>
+        <Covered value={isCovered}>{children}</Covered>
       </div>
     </>
   );

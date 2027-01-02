@@ -17,23 +17,27 @@ export function typedPrice(price: Price | null): string {
   return (price.minor / unit).toFixed(price.minor % unit ? digits : 0);
 }
 
-/** The short sign of a currency, for the label of a field: ₴, $. */
-export const currencySign = (currency: string, language: string): string =>
-  new Intl.NumberFormat(language, {
+/** Each has a sign of its own here; another dollar or crown is named by its code (FR-020). */
+const signed = new Set(["UAH", "USD", "EUR", "PLN", "GBP"]);
+
+const inCurrency = (currency: string) =>
+  ({
     style: "currency",
     currency,
-    currencyDisplay: "narrowSymbol",
-  })
+    currencyDisplay: signed.has(currency) ? "narrowSymbol" : "code",
+  }) as const;
+
+/** The short name of a currency, for the label of a field: ₴, $, CAD. */
+export const currencySign = (currency: string, language: string): string =>
+  new Intl.NumberFormat(language, inCurrency(currency))
     .formatToParts(0)
     .find((part) => part.type === "currency")?.value ?? currency;
 
-/** For reading: no fraction when it is zero, and the currency's short sign. */
+/** For reading: no fraction when it is zero, and the currency's short name. */
 export function formatPrice({ minor, currency }: Price, language: string): string {
   const unit = 10 ** fractionDigits(currency);
   return new Intl.NumberFormat(language, {
-    style: "currency",
-    currency,
-    currencyDisplay: "narrowSymbol",
+    ...inCurrency(currency),
     ...(minor % unit === 0 && { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
   }).format(minor / unit);
 }

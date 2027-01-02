@@ -1,4 +1,4 @@
-import { giftSchema, type Claim, type PutClaim } from "@present/contracts";
+import { giftSchema, readAnswer, type Claim, type PutClaim } from "@present/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { noticing, useChange } from "./change.js";
 import { api } from "./client.js";
@@ -6,7 +6,7 @@ import { api } from "./client.js";
 export const useGifts = () =>
   useQuery({
     queryKey: ["gifts"],
-    queryFn: async () => giftSchema.array().parse(await api("GET", "me/gifts")),
+    queryFn: async () => readAnswer(giftSchema.array(), await api("GET", "me/gifts")),
   });
 
 /**

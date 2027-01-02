@@ -1,11 +1,12 @@
 import type { Person } from "@present/contracts";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useToday } from "../shell/use-today.js";
 import { nextBirthday } from "./birthday.js";
 
 export function BirthdayLine({ birthday }: { birthday: NonNullable<Person["birthday"]> }) {
   const { t, i18n } = useTranslation();
-  const { date, days } = nextBirthday(birthday);
+  const { date, days } = nextBirthday(birthday, useToday());
   const format = new Intl.DateTimeFormat(i18n.language, {
     day: "numeric",
     month: "long",

@@ -39,9 +39,10 @@ catalog:
   supabase: 3.7.0
   tailwindcss: 4.3.5
   typescript: 6.0.3
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  # the version that the pinned vite-plus depends on; they move together, or the types clash
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vite-plugin-pwa: 2.0.0
-  vite-plus: 1.11.1
+  vite-plus: 1.12.0
   workbox-build: 7.4.1
   workbox-window: 7.4.1
   zod: 4.6.7

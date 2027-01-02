@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { supabase } from "../../auth/supabase.js";
 import {
   errorKey,
+  isTaken,
   loadPending,
   needsCaptcha,
   savePending,
@@ -20,7 +21,7 @@ export function useAuthFlow(onSignedIn: () => void) {
     password: "",
     code: "",
   });
-  const [error, setError] = useState<ReturnType<typeof errorKey>>();
+  const [error, setError] = useState<ReturnType<typeof errorKey> | "auth.errors.taken">();
   const [busy, setBusy] = useState(false);
   const [captcha, setCaptcha] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -95,11 +96,17 @@ export function useAuthFlow(onSignedIn: () => void) {
       return failed;
     },
     async register() {
-      const { error: failed } = await supabase.auth.signUp({
+      const { data, error: failed } = await supabase.auth.signUp({
         email: values.email,
         password: values.password,
         options: { data: { name: values.name.trim() }, captchaToken: captcha },
       });
+      if (isTaken(data.user, failed)) {
+        change("password", "");
+        go("signIn");
+        setError("auth.errors.taken");
+        return null;
+      }
       if (!failed) go("confirm");
       return failed;
     },
@@ -120,6 +127,7 @@ export function useAuthFlow(onSignedIn: () => void) {
 
   /** `quiet` errors are not shown: the person did not ask for that call. */
   async function resend(token: string, quiet: string[] = []): Promise<boolean> {
+    setBusy(true);
     setError(undefined);
     setResent(false);
     const { error: failed } = await supabase.auth.resend({
@@ -129,20 +137,21 @@ export function useAuthFlow(onSignedIn: () => void) {
     });
     if (failed && !quiet.includes(failed.code ?? "")) setError(errorKey(failed));
     newCaptcha();
+    setBusy(false);
     return !failed;
   }
 
-  const sendNewCode = async () => setResent(await resend(captcha));
+  async function sendNewCode() {
+    if (!busy) setResent(await resend(captcha));
+  }
 
   const onCaptcha = (token: string) => {
     setCaptcha(token);
-    if (!owesCode.current) return;
+    if (!owesCode.current || !token) return;
     owesCode.current = false;
     // a code sent moments ago makes the automatic one unnecessary
     void resend(token, ["over_email_send_rate_limit"]);
   };
-
-  const onCaptchaError = () => setError("auth.errors.captcha");
 
   const canSubmit = !busy && (!needsCaptcha(step) || captcha !== "");
 
@@ -167,9 +176,8 @@ export function useAuthFlow(onSignedIn: () => void) {
     attempt,
     askPassword,
     resent,
-    canResend: captcha !== "",
+    canResend: !busy && captcha !== "",
     sendNewCode,
     onCaptcha,
-    onCaptchaError,
   };
 }

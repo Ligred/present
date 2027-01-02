@@ -45,10 +45,11 @@ export class UsersService {
   constructor(private readonly database: Database) {}
 
   /**
-   * Creates the profile on the first request and records activity afterwards.
+   * Creates the profile on the first request, in the language of the app that sent it, and
+   * records activity afterwards.
    * Returns null for a deleted account, whose tombstone is left untouched.
    */
-  async signIn(caller: Caller): Promise<Me | null> {
+  async signIn(caller: Caller, locale: Me["locale"] = "uk"): Promise<Me | null> {
     const [known] = await this.database.db
       .select()
       .from(profiles)
@@ -61,7 +62,7 @@ export class UsersService {
         id: caller.id,
         displayName: caller.name,
         avatarUrl: caller.avatarUrl,
-        locale: "uk",
+        locale,
         isGuest: caller.isGuest,
         lastSeenAt: new Date(),
       })

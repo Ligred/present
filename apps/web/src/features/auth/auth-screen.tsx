@@ -1,7 +1,7 @@
-import { Turnstile } from "@marsidev/react-turnstile";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
+import { Captcha } from "./captcha.js";
 import { primaryButton, quietButton } from "./field.js";
 import { needsCaptcha, showsCodeHint, type FormStep } from "./flow.js";
 import { StepFields } from "./step-fields.js";
@@ -105,11 +105,7 @@ function StepForm({ flow, step }: { flow: Flow; step: FormStep }) {
           askPassword={flow.askPassword}
         />
         {(needsCaptcha(step) || step === "confirm") && (
-          <Captcha
-            key={`${step}-${flow.attempt}`}
-            onToken={flow.onCaptcha}
-            onError={flow.onCaptchaError}
-          />
+          <Captcha key={`${step}-${flow.attempt}`} onToken={flow.onCaptcha} />
         )}
         <FormError error={flow.error} />
         <button type="submit" className={primaryButton} disabled={!flow.canSubmit}>
@@ -139,26 +135,6 @@ function Resend({ flow }: { flow: Flow }) {
         {flow.resent && t("auth.resent")}
       </p>
     </div>
-  );
-}
-
-export function Captcha({
-  onToken,
-  onError,
-}: {
-  onToken: (token: string) => void;
-  onError: () => void;
-}) {
-  const { i18n } = useTranslation();
-
-  return (
-    <Turnstile
-      siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY}
-      options={{ language: i18n.language, size: "flexible" }}
-      onSuccess={onToken}
-      onExpire={() => onToken("")}
-      onError={onError}
-    />
   );
 }
 

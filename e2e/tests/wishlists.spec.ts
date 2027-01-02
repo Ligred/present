@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { confirm, emailCode, newEmail, register } from "./account.js";
 import {
   addWish,
   befriend,
@@ -190,4 +191,38 @@ test("a share link is read signed out, survives sign-in and dies on reset", asyn
   await reader.goto(link);
   await reader.reload();
   await expect(reader.getByText("Посилання не діє")).toBeVisible();
+});
+
+test("a password that was not saved on the way to a shared list says so (#36)", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  await signUp(page, "Оля");
+  await newList(page, "Мої бажання");
+  await button(page, "Поділитися").click();
+  await button(page, "Зробити доступним").click();
+  const reader = await visitor(browser);
+  await reader.goto(await page.getByLabel("Посилання", { exact: true }).inputValue());
+  const email = newEmail();
+  await button(reader, "Увійти").click();
+  await register(reader, email, "a-password-123");
+
+  const saving = "**/auth/v1/user";
+  await reader.route(saving, (route) =>
+    route.request().method() === "PUT"
+      ? route.fulfill({
+          status: 500,
+          headers: { "access-control-allow-origin": "*" },
+          json: { code: 500, msg: "Internal" },
+        })
+      : route.continue(),
+  );
+  await confirm(reader, await emailCode(email));
+  await expect(reader.getByRole("alert")).toHaveText("Щось пішло не так. Спробуй ще раз.");
+  await expect(heading(reader, "Код із листа")).toBeVisible();
+
+  await reader.unroute(saving);
+  await button(reader, "Підтвердити").click();
+  await expect(reader.getByText("Ти тут за посиланням.")).toBeVisible();
 });

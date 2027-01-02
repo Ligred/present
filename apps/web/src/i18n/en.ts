@@ -24,8 +24,10 @@ export const en: Translation = {
     errors: {
       credentials: "Email or password do not match.",
       code: "The code is wrong or has expired.",
+      taken: "You may have an account already. Sign in or reset the password.",
       weakPassword: "The password needs at least 8 characters.",
       captcha: "The check did not pass. Try again.",
+      captchaMissing: "The check did not load. Look at your connection or blocker and try again.",
       tooMany: "Too many attempts. Wait a little.",
       asleep: "The server is waking up. Wait a few seconds and try again.",
       generic: "Something went wrong. Try again.",
@@ -43,6 +45,7 @@ export const en: Translation = {
   },
   errors: {
     asleep: "The server is waking up. Wait a few seconds and try again.",
+    unanswered: "No answer came. The change may have been made: check before you try again.",
     generic: "Something went wrong. Try again.",
     tooMany: "Too many attempts. Wait a little.",
     groupLimit: "You have reached the group limit.",
@@ -200,6 +203,13 @@ export const en: Translation = {
       price: "Write the price as a number, for example 1299.50.",
     },
   },
+  link: {
+    label: "Link",
+    copy: "Copy",
+    copied: "Copied",
+    byHand: "Not copied. The link is selected: press and hold it to copy.",
+    share: "Share",
+  },
   share: {
     trigger: "Share",
     title: "Link to the list",
@@ -208,9 +218,6 @@ export const en: Translation = {
       "Then everyone who has the link can read it, even without signing in. Whoever saw the list before sees it again only after opening the link. Whoever took a gift but has not bought it yet has to take it again. Unfinished pools for wishes on this list are cancelled.",
     open: "Make it available",
     hint: "Whoever has the link can read. To take a gift, they need to sign in.",
-    link: "Link",
-    copy: "Copy",
-    copied: "Copied",
     reset: "Reset link",
     resetQuestion:
       "Reset the link? The old one stops working and the access it gave ends. Whoever took a gift but has not bought it yet has to take it again. Unfinished pools for wishes on this list are cancelled.",
@@ -229,10 +236,6 @@ export const en: Translation = {
     title: "Invite to the group",
     expires: "The link works for 7 days.",
     create: "Create link",
-    link: "Link",
-    copy: "Copy",
-    copied: "Copied",
-    share: "Share",
     forOne: "For one person only",
     forOneHint: "It works once.",
     active: "Active invitations",
@@ -253,6 +256,8 @@ export const en: Translation = {
   account: {
     notice: "Access lives only in this browser.",
     create: "Create an account",
+    noName: "Others do not see who you are: your profile has no name.",
+    addName: "Add a name",
     keep: "Keep your access",
     newPassword: "New password",
     sendCode: "Send code",
@@ -262,6 +267,11 @@ export const en: Translation = {
     existsHint:
       "Sign in to it and the guest’s groups, lists and gifts move there. The guest is deleted.",
     merge: "Sign in and move",
+    notMoved:
+      "What you had as a guest has not moved here yet. Until it does, do not sign out or close this tab. There is an hour for it.",
+    cannotMove:
+      "What you had as a guest can no longer be moved. Check whether your groups and lists are here already: perhaps only the answer was lost.",
+    cannotMoveSeen: "Got it",
     mergeGoogle: "Sign in with Google and move",
     delete: "Delete account",
     deleteWarning:

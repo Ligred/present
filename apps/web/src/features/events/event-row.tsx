@@ -1,8 +1,9 @@
 import type { EventSummary } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useToday } from "../shell/use-today.js";
 import { row } from "../ui/buttons.js";
-import { dayNumber, shortMonth } from "./day.js";
+import { dayNumber, otherYear, shortMonth } from "./day.js";
 import { useEventWords } from "./event-words.js";
 
 /** Said to everyone in a draw, because nothing else tells them that there are pairs, or new ones. */
@@ -26,11 +27,13 @@ const toDraw = ({ drawnAt, needsRedraw }: NonNullable<EventSummary["santa"]>) =>
 export function EventRow({ event }: { event: EventSummary }) {
   const { t, i18n } = useTranslation();
   const words = useEventWords();
+  const today = useToday();
   const mark = markOf(event);
   const draw = drawOf(event);
   const facts = [
     // first, because a narrow phone cuts the end off
     draw && t(`event.drawn.${draw}`),
+    otherYear(event.date, today),
     ...words(event),
     t("event.people", { total: event.peopleCount }),
   ].filter(Boolean);

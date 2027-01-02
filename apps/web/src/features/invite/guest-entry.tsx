@@ -3,8 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
 import { useSession } from "../../auth/use-session.js";
-import { Captcha } from "../auth/auth-screen.js";
-import { Field, primaryButton } from "../auth/field.js";
+import { Captcha } from "../auth/captcha.js";
+import { Field, primaryButton, someText } from "../auth/field.js";
 import { errorKey } from "../auth/flow.js";
 import { Failure } from "../ui/failure.js";
 import { useJoin } from "./use-join.js";
@@ -14,14 +14,18 @@ function useGuestSession() {
   const session = useSession();
   const [captcha, setCaptcha] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [error, setError] = useState<ReturnType<typeof errorKey> | "auth.errors.captcha">();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ReturnType<typeof errorKey>>();
 
   async function ensure(name: string): Promise<boolean> {
     if (session) return true;
+    if (busy) return false;
+    setBusy(true);
     setError(undefined);
     const { error: failed } = await supabase.auth.signInAnonymously({
       options: { captchaToken: captcha, data: { name } },
     });
+    setBusy(false);
     if (!failed) return true;
     setError(errorKey(failed));
     // a CAPTCHA token works once
@@ -33,10 +37,8 @@ function useGuestSession() {
   return {
     ensure,
     error,
-    ready: session === true || captcha !== "",
-    widget: session === false && (
-      <Captcha key={attempt} onToken={setCaptcha} onError={() => setError("auth.errors.captcha")} />
-    ),
+    ready: !busy && (session === true || captcha !== ""),
+    widget: session === false && <Captcha key={attempt} onToken={setCaptcha} />,
   };
 }
 
@@ -58,6 +60,7 @@ export function GuestEntry({ token }: { token: string }) {
         label={t("auth.name")}
         required
         maxLength={displayNameMaxLength}
+        pattern={someText}
         value={name}
         onChange={(event) => setName(event.target.value)}
       />

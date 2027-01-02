@@ -51,7 +51,8 @@ beforeAll(async () => {
     .useValue(createLocalJWKSet({ keys: [jwk] }))
     .overrideProvider(UsersService)
     .useValue({
-      signIn: async ({ id }: { id: string }) => (id === deleted ? null : profile(id)),
+      signIn: async ({ id }: { id: string }, locale = "uk") =>
+        id === deleted ? null : { ...profile(id), locale },
     })
     .overrideProvider(GroupsService)
     .useValue({ hasMembership: async (id: string) => id === memberGuest })
@@ -90,9 +91,12 @@ const token = ({
     .setExpirationTime(exp)
     .sign(privateKey);
 
-async function get(path: string, bearer?: string) {
+async function get(path: string, bearer?: string, language?: string) {
   const response = await fetch(`${base}/api/${path}`, {
-    headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+    headers: {
+      ...(bearer && { authorization: `Bearer ${bearer}` }),
+      ...(language && { "accept-language": language }),
+    },
   });
   return { status: response.status, body: await response.json(), headers: response.headers };
 }
@@ -132,6 +136,17 @@ describe("auth guard", () => {
 
     expect(response.status).toBe(401);
     expect(response.body).toEqual({ code: "UNAUTHENTICATED", message: "Sign in required" });
+  });
+
+  it.each([
+    ["en", "en"],
+    ["uk", "uk"],
+    // what a browser sends by itself is not the language of the app
+    ["en-US,en;q=0.9", "uk"],
+    ["fr", "uk"],
+  ])("makes a profile in the language of the app: %s is %s (#43)", async (language, locale) => {
+    const { body } = await get("me", await token(), language);
+    expect(body).toMatchObject({ locale });
   });
 
   it("returns the caller's profile and forbids caching it", async () => {

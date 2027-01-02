@@ -1,7 +1,8 @@
 // The release check of SC-005 on the local stack: Lighthouse on Home, signed in, on a phone, and
-// axe on every screen in both themes. The web app is served the way Vercel serves it, compressed
-// and on one origin with the API. Needs `supabase start` and `vp run api#db:migrate`, best on an
-// empty database: it fills it with the demo data.
+// axe on every screen in both themes. The web app is served the way Vercel serves it: compressed, on
+// one origin with the API, with the headers of vercel.json, whose policy may stop nothing. Needs
+// `supabase start` and `vp run api#db:migrate`, best on an empty database: it fills it with the
+// demo data.
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, devices } from "@playwright/test";
 import lighthouse from "lighthouse";
@@ -50,6 +51,15 @@ const types = {
 };
 const dist = "apps/web/dist";
 
+/** The headers of every page on Vercel; only the address of Supabase is the local one. */
+const [{ headers: onVercel }] = JSON.parse(readFileSync("vercel.json", "utf8")).headers;
+const security = Object.fromEntries(
+  onVercel.map(({ key, value }) => [
+    key,
+    value.replace("connect-src 'self'", `$& ${new URL(status.API_URL).origin}`),
+  ]),
+);
+
 /** The files of the built app by their address, ready to send. */
 const files = new Map();
 
@@ -84,7 +94,7 @@ const web = createServer((incoming, response) => {
   if (path.startsWith("/api/")) return passToApi(incoming, response);
   // every address of the app itself is its one page
   const { headers, body } = files.get(path) ?? files.get("/index.html");
-  response.writeHead(200, headers).end(body);
+  response.writeHead(200, { ...security, ...headers }).end(body);
 });
 
 async function untilReady(url) {
@@ -94,6 +104,29 @@ async function untilReady(url) {
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   throw new Error(`${url} does not answer`);
+}
+
+/** What the Content-Security-Policy stops on any page from now on, Lighthouse's visits included. */
+async function watchPolicy(context) {
+  const stopped = new Set();
+  await context.exposeBinding("policyStopped", (_source, what) => {
+    // at once, because a page that misses something may also stop the check
+    if (!stopped.has(what)) say(what);
+    stopped.add(what);
+  });
+  await context.addInitScript(() => {
+    // Turnstile's frame has a policy of its own
+    if (window !== window.top) return;
+    document.addEventListener(
+      "securitypolicyviolation",
+      ({ effectiveDirective, blockedURI, sourceFile, lineNumber, columnNumber }) =>
+        window.policyStopped(
+          `Content-Security-Policy on ${location.pathname}: ${effectiveDirective} stopped ` +
+            `${blockedURI} (${sourceFile}:${lineNumber}:${columnNumber})`,
+        ),
+    );
+  });
+  return stopped;
 }
 
 async function signIn(page) {
@@ -231,6 +264,7 @@ try {
   // the photos of the demo data are on an outside site, which a check should not wait for
   const photo = { path: "apps/web/public/icons/icon-512.png" };
   await browser.route("https://picsum.photos/**", (route) => route.fulfill(photo));
+  const stopped = await watchPolicy(browser);
   const [page] = browser.pages();
   await signIn(page);
 
@@ -248,7 +282,7 @@ try {
   for (const fault of faults) say(fault);
   const slow = Object.entries(least).filter(([name, value]) => home[name] < value);
   for (const [name, value] of slow) say(`${name} is under ${value}`);
-  if (faults.length > 0 || slow.length > 0) process.exitCode = 1;
+  if (faults.length > 0 || stopped.size > 0 || slow.length > 0) process.exitCode = 1;
 } finally {
   await browser?.close();
   web.close();
