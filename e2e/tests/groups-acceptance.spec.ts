@@ -41,7 +41,7 @@ async function createGroup(page: Page, name: string) {
 async function inviteLink(page: Page) {
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
-  const link = await page.getByLabel("Посилання").inputValue();
+  const link = await page.getByLabel("Посилання", { exact: true }).inputValue();
   await button(page, "Закрити").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   return link;

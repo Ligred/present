@@ -92,7 +92,7 @@ test("an invite opens by itself once the server is awake", async ({ page, browse
   await button(page, "Створити посилання").click();
   const guest = await visitor(browser);
   const wake = await sleep(guest);
-  await guest.goto(await page.getByLabel("Посилання").inputValue());
+  await guest.goto(await page.getByLabel("Посилання", { exact: true }).inputValue());
   await expect(guest.getByRole("alert")).toContainText("Сервер прокидається.");
   await wake();
   await expect(guest.getByText(/Сім’я/)).toBeVisible();

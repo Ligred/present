@@ -47,7 +47,7 @@ async function createGroup(page: Page, name: string) {
 async function inviteLink(page: Page) {
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
-  const link = await page.getByLabel("Посилання").inputValue();
+  const link = await page.getByLabel("Посилання", { exact: true }).inputValue();
   expect(link).toMatch(/\/invite#[\w-]{43}$/);
   await button(page, "Закрити").click();
   await expect(dialog(page)).toHaveCount(0);
@@ -84,7 +84,7 @@ test("a group is created, joined by link, seen by both and left", async ({ page,
   await button(friend, "Запросити").click();
   await friend.getByRole("switch", { name: "Тільки для однієї людини" }).check();
   await button(friend, "Створити посилання").click();
-  const once = await friend.getByLabel("Посилання").inputValue();
+  const once = await friend.getByLabel("Посилання", { exact: true }).inputValue();
   await expectNoViolations(friend);
   await picture(friend, "group-invite");
   await button(friend, "Закрити").click();

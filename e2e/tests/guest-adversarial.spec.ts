@@ -39,7 +39,7 @@ test("an invite revoked after the page opened lets no guest in", async ({ browse
   await expect(owner.getByRole("heading", { level: 1, name: "🏡 Сім’я" })).toBeVisible();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
-  const link = await owner.getByLabel("Посилання").inputValue();
+  const link = await owner.getByLabel("Посилання", { exact: true }).inputValue();
 
   const guest = await fresh(browser);
   await guest.goto(link);

@@ -38,7 +38,7 @@ async function invitation(browser: Browser) {
   await expect(heading(owner, "🏡 Сім’я")).toBeVisible();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
-  const link = await owner.getByLabel("Посилання").inputValue();
+  const link = await owner.getByLabel("Посилання", { exact: true }).inputValue();
   return { owner, email, link, group: owner.url() };
 }
 
@@ -244,7 +244,7 @@ test("a guest whose group is gone is told so on every tab (#39)", async ({ brows
   // a new invite opens the group at once
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
-  await guest.goto(await owner.getByLabel("Посилання").inputValue());
+  await guest.goto(await owner.getByLabel("Посилання", { exact: true }).inputValue());
   await button(guest, "Приєднатися").click();
   await expect(heading(guest, "🏡 Сім’я")).toBeVisible();
 });
