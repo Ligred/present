@@ -43,7 +43,7 @@ flowchart TD
 
 The roles are in `.claude/agents/pipeline-*.md`. An agent tool without support for these files starts a subagent with the role's file as its instructions. If a tier is missing, ask the owner; never swap models silently.
 
-**In the cloud** (owner, 2026-12-26: present is built in the cloud only) tiers 2 and 3 are not offered, so the strong model takes every role. To keep that affordable: no separate scout when the issue already names its files, and one developer takes all tasks of a story in one go. Reviewer, tester and verifier are always fresh agents; nobody approves their own work.
+**In the cloud** (owner, 2026-12-26: present is built in the cloud only) tiers 2 and 3 are not offered, so the strong model takes every role. To keep that affordable: no separate scout when the issue already names its files, one developer takes all tasks of a story in one go, and the orchestrator itself makes fixes of a few lines that a check has named. Reviewer, tester and verifier are always fresh agents; nobody approves their own work.
 
 ## Lanes
 

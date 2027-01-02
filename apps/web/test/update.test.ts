@@ -116,6 +116,34 @@ describe("an app that stays open", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it("with a form open for hours goes over once, to the newest version, and then stays", () => {
+    open();
+    isFree = false;
+    const passed = arrive();
+    vi.advanceTimersByTime(3 * 60 * 60_000);
+    const newest = arrive();
+    vi.advanceTimersByTime(3 * 60 * 60_000);
+    moment();
+    expect([looks, reload.mock.calls.length]).toEqual([6, 0]);
+
+    isFree = true;
+    vi.advanceTimersByTime(60 * 60_000);
+    expect(passed.postMessage).not.toHaveBeenCalled();
+    expect(newest.postMessage).toHaveBeenCalledOnce();
+    control();
+    expect(reload).toHaveBeenCalledOnce();
+
+    // the page that was loaded anew: nothing of the one before is left
+    vi.clearAllTimers();
+    page = Object.assign(new EventTarget(), { location: { reload } });
+    vi.stubGlobal("window", page);
+    open();
+    page.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(5 * 60 * 60_000);
+    moment();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
   it("is not loaded anew for its very first version, only for the next", () => {
     open(null);
     control();

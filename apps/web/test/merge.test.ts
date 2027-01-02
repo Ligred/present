@@ -90,6 +90,8 @@ describe("moving a guest", () => {
     ["the groups do not fit", () => answer(409, "GROUP_LIMIT"), { code: "GROUP_LIMIT" }],
     ["there were too many tries", () => answer(429, "RATE_LIMITED"), { status: 429 }],
     ["the database sleeps", () => answer(503, "DATABASE_UNAVAILABLE"), { status: 503 }],
+    ["the server fails", () => answer(500), { status: 500 }],
+    ["the gateway gave up", () => answer(504), { status: 504 }],
     ["there is no connection", () => answers.mockRejectedValueOnce(noAnswer), noAnswer],
   ])("can be tried again when %s, also after a reload", async (_name, fail, error) => {
     fail();
@@ -106,7 +108,7 @@ describe("moving a guest", () => {
     expect(page.client.invalidateQueries).toHaveBeenCalledOnce();
   });
 
-  it.each([400, 401, 403])("is over after %s, and the screens are read again", async (status) => {
+  it.each([400, 403])("is over after %s, and the screens are read again", async (status) => {
     answer(status);
     expect(await move()).toBeInstanceOf(ApiError);
     expect(isWaiting()).toBe(false);

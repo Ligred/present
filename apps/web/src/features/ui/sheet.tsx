@@ -163,7 +163,7 @@ export function Sheet({
           />
         )}
         <div className="flex shrink-0 items-center justify-between gap-3 px-(--gutter) pt-3 pb-3">
-          <Title className="line-clamp-2 min-w-0 text-sheet font-extrabold tracking-tight break-words">
+          <Title className="min-w-0 text-sheet font-extrabold tracking-tight break-words">
             {title}
           </Title>
           <button
@@ -179,7 +179,7 @@ export function Sheet({
           data-drawer-no-drag
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--gutter)"
         >
-          <div className="pt-1 pb-(--sheet-end) group-has-data-sheet-footer/sheet:pb-3">
+          <div className="pt-1.5 pb-(--sheet-end) group-has-data-sheet-footer/sheet:pb-3">
             <SheetFoot value={foot}>
               <Above value={above}>
                 <Unsaved value={setUnsaved}>{children(close)}</Unsaved>

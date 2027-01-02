@@ -1,7 +1,10 @@
 import { QueryObserver, type QueryClient } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { api, ApiError, isUnanswered } from "../src/api/client.js";
 import { createQueryClient, useIsAsleep } from "../src/api/query-client.js";
+import { Failure } from "../src/features/ui/failure.js";
 
 // A request on a connection that has stalled (#34).
 
@@ -9,6 +12,7 @@ vi.mock("react", async (original) => ({
   ...(await original<object>()),
   useSyncExternalStore: (_subscribe: unknown, read: () => unknown) => read(),
 }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("../src/auth/supabase.js", () => ({ supabase: {}, readSession: async () => null }));
 
 let client: QueryClient;
@@ -79,6 +83,8 @@ describe("a request that gets no answer", () => {
     expect(end.error).toBeUndefined();
     await vi.advanceTimersByTimeAsync(200);
     expect(isUnanswered(end.error)).toBe(true);
+    const said = renderToStaticMarkup(createElement(Failure, { error: end.error as Error }));
+    expect(said).toContain("errors.unanswered");
   });
 
   it("ends the same way when the answer stops in the middle", async () => {

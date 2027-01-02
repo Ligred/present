@@ -11,3 +11,25 @@ it("names its own target and lib", () => {
     lib: expect.arrayContaining(["es2024"]),
   });
 });
+
+it("sends the security headers with every page (#30)", () => {
+  const file = new URL("../../../vercel.json", import.meta.url);
+  const [all] = JSON.parse(readFileSync(file, "utf8")).headers;
+  const sent = new Map<string, string>(
+    all.headers.map(({ key, value }: Record<string, string>) => [key, value]),
+  );
+  expect(all.source).toBe("/(.*)");
+  const policy = sent.get("Content-Security-Policy")?.split("; ");
+  expect(policy).toEqual(
+    expect.arrayContaining([
+      "default-src 'self'",
+      "script-src 'self' https://challenges.cloudflare.com",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "frame-ancestors 'none'",
+    ]),
+  );
+  expect(sent.get("X-Content-Type-Options")).toBe("nosniff");
+  expect(sent.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
+  expect(sent.has("Permissions-Policy")).toBe(true);
+});

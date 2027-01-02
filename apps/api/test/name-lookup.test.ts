@@ -1,7 +1,7 @@
 import { createSocket, type Socket } from "node:dgram";
 import { lookup } from "node:dns/promises";
-import { afterEach, describe, expect, it } from "vite-plus/test";
-import { internet, PageReader } from "../src/modules/link-preview/page-reader.js";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { internet, PageReader, type Network } from "../src/modules/link-preview/page-reader.js";
 
 const open: Socket[] = [];
 afterEach(() => {
@@ -34,14 +34,20 @@ function answerTo(query: Buffer, records: Records): Buffer {
   return Buffer.concat([head, query.subarray(12, end), ...answers]);
 }
 
-/** A name server on this machine; without records it hears every question and never answers. */
-async function nameServer(records?: Records) {
+const answers = (records?: Records) => (query: Buffer) => records && answerTo(query, records);
+
+/** A name server on this machine; where there is no answer it hears the question and is silent. */
+async function nameServer(
+  records?: Records,
+  answer: (query: Buffer, question: number) => Buffer | undefined = answers(records),
+) {
   const socket = createSocket("udp4");
   open.push(socket);
   let questions = 0;
   socket.on("message", (query, { port, address }) => {
     questions += 1;
-    if (records) socket.send(answerTo(query, records), port, address);
+    const found = answer(query, questions);
+    if (found) socket.send(found, port, address);
   });
   await new Promise<void>((resolve) => socket.bind(0, "127.0.0.1", resolve));
   const network = internet([`127.0.0.1:${socket.address().port}`]);
@@ -61,6 +67,45 @@ describe("looking up the address of a shop (FR-030)", () => {
   it("is content with one kind, as most shops have", async () => {
     const { network } = await nameServer({ A: ["93.184.216.34"] });
     expect(await network.resolve("shop.test", signal())).toEqual([{ address: "93.184.216.34" }]);
+  });
+
+  /** Where a page would have been asked for; nothing goes out. */
+  const readFrom = async ({ network }: { network: Network }) => {
+    const request = vi.fn(() => {
+      throw new Error("no way out");
+    });
+    await new PageReader({ ...network, request }).read("http://shop.test/");
+    return request.mock.calls.map((call: unknown[]) => call[1]);
+  };
+  const shop = "93.184.216.34";
+  const mapped = "0000:0000:0000:0000:0000:ffff:0a00:0001";
+
+  it("goes nowhere when one address of either kind leads inside", async () => {
+    for (const records of [{ A: [shop], AAAA: [mapped] }, { A: [shop, "127.0.0.1"] }]) {
+      expect(await readFrom(await nameServer(records))).toEqual([]);
+    }
+  });
+
+  it("goes nowhere on an answer without addresses, a broken one or one to another question", async () => {
+    const strange = [
+      (query: Buffer) => answerTo(query, {}),
+      () => Buffer.from("not an answer"),
+      (query: Buffer) => {
+        const other = answerTo(query, { A: [shop] });
+        other[0] = ~(other[0] ?? 0);
+        return other;
+      },
+    ];
+    const asked = strange.map(async (each) => readFrom(await nameServer(undefined, each)));
+    expect(await Promise.all(asked)).toEqual([[], [], []]);
+  }, 10_000);
+
+  it("goes to the address that was judged when the next answer is another one", async () => {
+    const server = await nameServer(undefined, (query, question) =>
+      answerTo(query, question > 2 ? { A: ["127.0.0.1"] } : { A: [shop] }),
+    );
+    expect(await readFrom(server)).toEqual([expect.objectContaining({ host: shop })]);
+    expect(server.questions()).toBe(2);
   });
 
   it("gives up after five seconds on a server that never answers, and holds up nobody", async () => {

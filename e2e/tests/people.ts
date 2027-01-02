@@ -143,6 +143,8 @@ export async function pullDown(page: Page, what: Locator) {
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y);
   await page.mouse.down();
+  // a hand sets out from there: a first step right into the form would be a pull at the form
+  await page.mouse.move(x, y + 6);
   await page.mouse.move(x, Math.min(y + 600, 830), { steps: 12 });
   await page.mouse.up();
 }

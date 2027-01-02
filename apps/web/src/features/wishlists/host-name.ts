@@ -1,7 +1,8 @@
 const [base, least, most] = [36, 1, 26];
+const lastCode = 0x10ffff;
 
-/** One part of a host from the form browsers keep it in (RFC 3492). */
-function decode(part: string): string {
+/** One part of a host from the form browsers keep it in (RFC 3492); nothing for a broken one. */
+function decode(part: string): string | undefined {
   const cut = part.lastIndexOf("-");
   const letters = part.slice(0, Math.max(cut, 0)).split("");
   let [code, bias, sum] = [128, 72, 0];
@@ -9,6 +10,7 @@ function decode(part: string): string {
     const before = sum;
     for (let weight = 1, k = base; ; k += base) {
       // a to z are 0 to 25, and the digits follow
+      if (at >= part.length) return undefined;
       const digit = (Number.parseInt(part.charAt(at++), base) + 26) % base;
       const limit = Math.min(Math.max(k - bias, least), most);
       sum += digit * weight;
@@ -18,6 +20,7 @@ function decode(part: string): string {
     const length = letters.length + 1;
     bias = adapt(sum - before, length, before === 0);
     code += Math.floor(sum / length);
+    if (code > lastCode) return undefined;
     sum %= length;
     letters.splice(sum++, 0, String.fromCodePoint(code));
   }
@@ -42,5 +45,5 @@ const isLookAlike = (text: string) => /^[асԁеһіјӏорԛѕԝхуъьҽп�
 export const readableHost = (host: string): string =>
   host.replace(/(?<=^|\.)xn--([a-z\d-]+)/g, (kept, part: string) => {
     const text = decode(part);
-    return isCyrillic(text) && !isLookAlike(text) ? text : kept;
+    return text && isCyrillic(text) && !isLookAlike(text) ? text : kept;
   });

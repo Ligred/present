@@ -6,6 +6,7 @@ import { useMe } from "../../api/me.js";
 import { useIsAsleep } from "../../api/query-client.js";
 import { usePendingMerge } from "../account/merge.js";
 import { GuestNotice } from "../account/notices.js";
+import { softButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Offline } from "./offline.js";
 import { Screen } from "./screen.js";
@@ -37,9 +38,19 @@ export function Shell({ needsGroup = false }: { needsGroup?: boolean } = {}) {
 /** What keeps the things of a guest from their account (US8.6). */
 function PendingMerge() {
   const { t } = useTranslation();
-  const { error, isWaiting, tryAgain } = usePendingMerge();
+  const { error, isWaiting, tryAgain, dismiss } = usePendingMerge();
   if (!error) return null;
-  if (!isWaiting) return <Failure error={error} />;
+  // an earlier try may have moved everything and only its answer was lost
+  if (!isWaiting) {
+    return (
+      <div role="alert" className="mb-6">
+        <p className="mb-3">{t("account.cannotMove")}</p>
+        <button type="button" className={softButton} onClick={dismiss}>
+          {t("account.cannotMoveSeen")}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="mb-6">

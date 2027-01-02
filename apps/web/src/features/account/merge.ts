@@ -34,8 +34,8 @@ function waitingGuest(accountId: string | undefined): string | null {
   return account === null || account === accountId ? sessionStorage.getItem(key) : null;
 }
 
-/** These say that this guest will never be moved; any other answer can change. */
-const final = [400, 401, 403];
+/** These say that this guest will never be moved; a 401 is about the account that asks. */
+const final = [400, 403];
 
 async function merge(guestToken: string, accountId: string): Promise<void> {
   sessionStorage.setItem(accountKey, accountId);
@@ -72,5 +72,10 @@ export function usePendingMerge() {
     enabled: isWaiting,
     retry: false,
   });
-  return { error, isWaiting, tryAgain: () => void refetch() };
+  return {
+    error,
+    isWaiting,
+    tryAgain: () => void refetch(),
+    dismiss: () => client.removeQueries({ queryKey: ["merge"] }),
+  };
 }
