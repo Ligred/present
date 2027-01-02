@@ -4,8 +4,8 @@ import {
   dayNumber,
   fullDay,
   isBehind,
-  isDay,
   localDay,
+  monthInWords,
   shortMonth,
 } from "../src/features/events/day.js";
 
@@ -35,8 +35,8 @@ describe("the day of an event", () => {
     expect(isBehind({ state: "open", date: "2020-01-01" })).toBe(false);
   });
 
-  it("knows a day that is only half typed", () => {
-    expect(isDay("2026-12-31")).toBe(true);
-    for (const text of ["", "2026-12", "202-12-31", "2026-13-01"]) expect(isDay(text)).toBe(false);
+  it("names a month by itself", () => {
+    expect(monthInWords("2026-12", "uk")).toBe("Грудень 2026");
+    expect(monthInWords("2027-01", "en")).toBe("January 2027");
   });
 });

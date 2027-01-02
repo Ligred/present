@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Browser, type Page } from "@playwright/test";
-import { confirm, emailCode, newEmail, register } from "./account.js";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { codeField, confirm, emailCode, newEmail, register } from "./account.js";
 
 // What several journeys do on the way to their own subject.
 
@@ -9,12 +9,43 @@ export const heading = (page: Page, name: string, level = 1) =>
 export const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", typeof name === "string" ? { name, exact: true } : { name });
 export const dialog = (page: Page) => page.getByRole("dialog");
+/** One of a few in a row: a view, or a value in a form. */
+export const chip = (page: Page, name: string | RegExp) =>
+  page.getByRole("radio", typeof name === "string" ? { name, exact: true } : { name });
+
+/** A field whose value is chosen in a sheet of its own. */
+export const picker = (page: Page, field: string) => button(page, new RegExp(`^${field}`));
+
+async function pick(page: Page, field: string, choose: (sheet: Locator) => Promise<void>) {
+  await picker(page, field).click();
+  const sheet = page.getByRole("dialog", { name: field, exact: true });
+  await choose(sheet);
+  await sheet.getByRole("button", { name: "Готово" }).click();
+  await expect(sheet).toHaveCount(0);
+}
+
+/** Chooses the day of an event, such as 2026-12-31, in the calendar. */
+export const pickDay = (page: Page, date: string) =>
+  pick(page, "Коли", async (sheet) => {
+    const months = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
+    const shown = await sheet.locator("[data-value]").first().getAttribute("data-value");
+    for (let left = months(date) - months(shown ?? date); left > 0; left -= 1) {
+      await sheet.getByRole("button", { name: "Наступний місяць" }).click();
+    }
+    await sheet.locator(`[data-value="${date}"]`).click();
+  });
+
+/** Ticks people, or groups, in the sheet of their field. */
+export const pickNames = (page: Page, field: "Кого кличемо" | "Хто саме", ...names: string[]) =>
+  pick(page, field, async (sheet) => {
+    for (const name of names) await sheet.getByRole("checkbox", { name }).check();
+  });
 
 export async function signUp(page: Page, name: string) {
   const email = newEmail();
   await register(page, email, "a-password-123", name);
   await confirm(page, await emailCode(email));
-  await expect(page.getByLabel("Код", { exact: true })).toHaveCount(0);
+  await expect(codeField(page)).toHaveCount(0);
 }
 
 let visitors = 0;
@@ -62,7 +93,7 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill("Сім’я");
   await page.getByRole("radio", { name: "Дім" }).check();
-  await button(page, "Створити групу").click();
+  await dialog(page).getByRole("button", { name: "Створити групу" }).click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   await friend.goto(await page.getByLabel("Посилання").inputValue());
@@ -85,7 +116,7 @@ export async function party(owner: Page, browser: Browser) {
   const [first, second] = [await visitor(browser), await visitor(browser)];
   await befriend(owner, first, "Андрій");
   await owner.goto("/people");
-  await owner.getByRole("link", { name: /Сім’я Учасників/ }).click();
+  await owner.getByRole("link", { name: /Сім’я \d+ люд/ }).click();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
   await second.goto(await owner.getByLabel("Посилання").inputValue());
@@ -99,13 +130,69 @@ export async function party(owner: Page, browser: Browser) {
 
 /** Closes a sheet by its cross, and waits until it has slid away. */
 export async function closeSheet(page: Page, name = "Закрити") {
+  // the one before it may still be going
+  await expect(dialog(page)).toHaveCount(1);
   await button(page, name).click();
   await expect(dialog(page)).toHaveCount(0);
+}
+
+/** Waits until nothing moves but what never stops; a sheet fades in without motion too. */
+const stillness = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        ({ effect, playState }) =>
+          playState === "finished" || effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
+
+/** Presses on something, pulls it far down and lets go. */
+export async function pullDown(page: Page, what: Locator) {
+  // one that is still coming in does not let itself be pulled
+  await stillness(page);
+  await what.click({ trial: true });
+  const box = await what.boundingBox();
+  if (!box) throw new Error("nothing to pull");
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  // a hand sets out from there: a first step right into the form would be a pull at the form
+  await page.mouse.move(x, y + 6);
+  await page.mouse.move(x, Math.min(y + 600, 830), { steps: 12 });
+  await page.mouse.up();
 }
 
 /** A picture of a screen; CI keeps them with the run. */
 export const picture = (page: Page, name: string) =>
   page.screenshot({ path: `e2e/test-results/screens/${name}.png`, animations: "disabled" });
 
-export const expectNoViolations = async (page: Page) =>
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+export const expectNoSidewaysScroll = async (page: Page) =>
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    page.url(),
+  ).toBeLessThanOrEqual(0);
+
+export async function expectNoViolations(page: Page) {
+  await stillness(page);
+  // one motion can start when another ends
+  await page.waitForTimeout(100);
+  await stillness(page);
+  // what scrolls in a sheet under another one is out of reach, and axe asks for a way into it
+  const above = '[role="dialog"]';
+  const { violations } = await new AxeBuilder({ page })
+    .exclude(`.overflow-y-auto:has(~ div ${above})`)
+    .exclude(`div:has(~ div ${above}) .overflow-y-auto`)
+    .analyze();
+  expect(violations).toEqual([]);
+}
+
+/** Where the app says what was done. */
+export const toasts = (page: Page) =>
+  page.getByRole("region", { name: /^(Сповіщення|Notifications)$/ });
+
+/** What was done is told once, and never over a sheet or a question (#15). Ask at once: it goes. */
+export async function expectTold(page: Page, text: string) {
+  await expect(toasts(page)).toHaveText(text);
+  expect(await page.locator('[role$="dialog"][data-open]').count()).toBe(0);
+}

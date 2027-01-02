@@ -35,7 +35,22 @@ test("what was being typed is still there when the connection is back (FR-042)",
   // the form is behind this, and nothing done here closes it
   await page.mouse.click(20, 20);
   await page.keyboard.press("Escape");
+  const again = button(page, "Спробувати ще");
+  await again.click();
+  await expect(page.getByText("Зв’язку все ще немає.", { exact: false })).toBeVisible();
   await context.setOffline(false);
+  await expect(page.getByLabel("Назва")).toHaveValue("Синя чашка");
+
+  // a browser that is wrong about the connection: the server is asked, and nothing loads anew
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+    window.dispatchEvent(new Event("offline"));
+  });
+  await expect(heading(page, "Немає зв’язку")).toBeVisible();
+  await expectNoViolations(page);
+  await picture(page, "offline");
+  await again.click();
+  await expect(heading(page, "Немає зв’язку")).toHaveCount(0);
   await expect(page.getByLabel("Назва")).toHaveValue("Синя чашка");
   await button(page, "Додати в список").click();
   await expect(dialog(page)).toHaveCount(0);
@@ -99,17 +114,17 @@ test("a group that cannot be read says so and can be tried again", async ({ page
   await page.getByRole("radio", { name: "Спорт" }).check();
   await expectNoViolations(page);
   await picture(page, "group-new");
-  await button(page, "Створити групу").click();
+  await dialog(page).getByRole("button", { name: "Створити групу" }).click();
   await expect(heading(page, "⚽ Друзі")).toBeVisible();
 
   const broken = "**/api/groups/*";
   await page.route(broken, (route) => route.fulfill({ status: 500, json: {} }));
   await page.reload();
   await expect(page.getByRole("alert")).toHaveText("Щось пішло не так. Спробуй ще раз.");
-  await expect(heading(page, "Нічого немає")).toHaveCount(0);
+  await expect(heading(page, "Тут нічого немає")).toHaveCount(0);
   await page.unroute(broken);
   await button(page, "Спробувати ще раз").click();
   await expect(heading(page, "⚽ Друзі")).toBeVisible();
   await page.goto("/groups/00000000-0000-4000-8000-000000000000");
-  await expect(heading(page, "Нічого немає")).toBeVisible();
+  await expect(heading(page, "Тут нічого немає")).toBeVisible();
 });

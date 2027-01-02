@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef } from "react";
 
-const productName = "present";
+export const productName = "present";
 
 /** Whether a page is hidden behind the word on the connection or on the sleeping server. */
 export const Covered = createContext(false);

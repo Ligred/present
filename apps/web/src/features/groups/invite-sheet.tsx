@@ -5,12 +5,14 @@ import { useCreateInvite, useInvites } from "../../api/groups.js";
 import { useAction } from "../../api/change.js";
 import { useMe } from "../../api/me.js";
 import { primaryButton } from "../auth/field.js";
+import { daysUntil, localDay } from "../events/day.js";
+import { useToday } from "../shell/use-today.js";
 import { row } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 import { LinkToCopy } from "../ui/link-to-copy.js";
 import { Sheet } from "../ui/sheet.js";
-import { Tick } from "../ui/tick.js";
+import { SwitchRow } from "../ui/switch-row.js";
 
 type MayRevoke = (createdBy: string) => boolean;
 
@@ -47,14 +49,12 @@ function NewLink({ groupId }: { groupId: string }) {
         <LinkToCopy url={linkFor(create.data.token)} />
       ) : (
         <>
-          <div className="mb-3 rounded-card bg-soft px-4">
-            <Tick
-              label={t("invite.forOne")}
-              hint={t("invite.forOneHint")}
-              checked={forOne}
-              onChange={() => setForOne(!forOne)}
-            />
-          </div>
+          <SwitchRow
+            label={t("invite.forOne")}
+            hint={t("invite.forOneHint")}
+            checked={forOne}
+            onChange={setForOne}
+          />
           <button
             type="button"
             className={primaryButton}
@@ -73,38 +73,74 @@ function NewLink({ groupId }: { groupId: string }) {
 function ActiveInvites({ groupId, mayRevoke }: { groupId: string; mayRevoke: MayRevoke }) {
   const { t } = useTranslation();
   const invites = useInvites(groupId);
-  if (!invites.data?.length) return null;
+  const revoke = useAction();
 
   return (
-    <section className="mt-4">
-      <h3 className="font-extrabold">{t("invite.active")}</h3>
-      <ul>
-        {invites.data.map((invite) => (
-          <ActiveInvite key={invite.id} invite={invite} mayRevoke={mayRevoke(invite.createdBy)} />
-        ))}
-      </ul>
-    </section>
+    <>
+      {!!invites.data?.length && (
+        <section className="mt-4">
+          <h3 className="font-extrabold">{t("invite.active")}</h3>
+          <ul>
+            {invites.data.map((invite) => (
+              <ActiveInvite
+                key={invite.id}
+                invite={invite}
+                onRevoke={
+                  mayRevoke(invite.createdBy)
+                    ? () => revoke.mutateAsync({ method: "DELETE", path: `invites/${invite.id}` })
+                    : undefined
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {/* said here, because the sheet stays open */}
+      <p role="status" className="mt-2 text-ok-text">
+        {revoke.isSuccess && t("toast.removed")}
+      </p>
+    </>
   );
 }
 
-function ActiveInvite({ invite, mayRevoke }: { invite: Invite; mayRevoke: boolean }) {
-  const { t, i18n } = useTranslation();
-  const revoke = useAction();
+/** How long a link still works, and how many have joined by it once somebody has. */
+export function useInviteWords() {
+  const { t } = useTranslation();
+  const today = useToday();
+
+  return ({ expiresAt, uses }: Invite): string => {
+    const days = daysUntil(localDay(new Date(expiresAt)), today);
+    return [
+      days > 0 ? t("invite.works", { count: days }) : t("invite.worksToday"),
+      uses > 0 && t("invite.joined", { count: uses }),
+    ]
+      .filter(Boolean)
+      .join(", ");
+  };
+}
+
+function ActiveInvite({
+  invite,
+  onRevoke,
+}: {
+  invite: Invite;
+  /** Absent for who may not. */
+  onRevoke: (() => Promise<unknown>) | undefined;
+}) {
+  const { t } = useTranslation();
+  const words = useInviteWords();
   const { data: me } = useMe();
-  const until = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long" });
 
   return (
     <li className={row}>
       <span className="flex-1 text-small">
-        <span className="block">
-          {t("invite.until", { date: until.format(new Date(invite.expiresAt)), uses: invite.uses })}
-        </span>
+        <span className="block">{words(invite)}</span>
         {invite.createdBy === me?.id && (
           <span className="block text-muted">{t("invite.mine")}</span>
         )}
         {invite.maxUses === 1 && <span className="block text-muted">{t("invite.forOne")}</span>}
       </span>
-      {mayRevoke && (
+      {onRevoke && (
         <span>
           <Confirm
             trigger={t("invite.revoke")}
@@ -112,7 +148,7 @@ function ActiveInvite({ invite, mayRevoke }: { invite: Invite; mayRevoke: boolea
             body={t("invite.revokeQuestion.body")}
             action={t("invite.revoke")}
             back={t("common.keep")}
-            onConfirm={() => revoke.mutateAsync({ method: "DELETE", path: `invites/${invite.id}` })}
+            onConfirm={onRevoke}
           />
         </span>
       )}

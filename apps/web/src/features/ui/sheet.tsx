@@ -12,14 +12,24 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@ui-sdk/react/drawer";
-import { useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  type ComponentProps,
+  type ComponentType,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useIsAsleep } from "../../api/query-client.js";
+import { useSilence } from "../../toast.js";
 import { Icon } from "../shell/icons.js";
 import { useOnline } from "../shell/use-online.js";
 import { iconButton } from "./buttons.js";
+import { reachByKeys } from "./reach-by-keys.js";
 import { Confirm } from "./confirm.js";
-import { scrim } from "./scrim.js";
+import { fadingScrim, scrim } from "./scrim.js";
 import { SheetFoot } from "./sheet-footer.js";
 import { Unsaved } from "./use-unsaved.js";
 import { useWide } from "./use-wide.js";
@@ -30,6 +40,7 @@ interface Parts {
     onOpenChange: (open: boolean) => void;
     dismissible: boolean;
     onDismissAttempt: () => void;
+    container: HTMLElement | null;
     children: ReactNode;
   }>;
   Trigger: ComponentType<Omit<ComponentProps<"button">, "value" | "defaultValue" | "onChange">>;
@@ -38,9 +49,15 @@ interface Parts {
   Title: ComponentType<{ className: string; children: ReactNode }>;
 }
 
+// about 380 and 220 ms
+const slidingUp = { response: 0.26 };
+const slidingDown = { response: 0.15 };
+
 const bottomSheet: Parts = {
   // the driver that leaves a swipe inside the form to the form
-  Root: (props) => <Drawer driver="pointer" {...props} />,
+  Root: (props) => (
+    <Drawer driver="pointer" physics={props.open ? slidingUp : slidingDown} {...props} />
+  ),
   Trigger: DrawerTrigger,
   Backdrop: DrawerBackdrop,
   Content: DrawerContent,
@@ -64,13 +81,29 @@ const sizes = {
 
 const panel = "raised flex flex-col outline-none [--sheet-end:calc(var(--gutter)_+_var(--safe))]";
 // what is under its edge shows when it is pulled up too far
-const bottomPanel = `${panel} relative max-h-[92%] w-full rounded-t-sheet [--gutter:1.25rem] [--safe:env(safe-area-inset-bottom,0px)] after:absolute after:inset-x-0 after:top-full after:h-30 after:bg-bg`;
-const windowPanel = `${panel} fixed inset-0 m-auto max-h-[min(46rem,calc(100dvh-3rem))] w-[calc(100%-3rem)] rounded-card shadow-window [--gutter:1.75rem] [--safe:0px]`;
+const bottomPanel = `${panel} relative max-h-[92%] w-full rounded-t-sheet [--gutter:max(1.25rem,env(safe-area-inset-left),env(safe-area-inset-right))] [--safe:env(safe-area-inset-bottom,0px)] after:absolute after:inset-x-0 after:top-full after:h-30 after:bg-bg`;
+const windowPanel = `${panel} popping fixed inset-0 m-auto max-h-[min(46rem,calc(100dvh-3rem))] w-[calc(100%-3rem)] rounded-card shadow-window [--gutter:1.75rem] [--safe:0px]`;
+
+/**
+ * Where a sheet puts one that is opened from it: beside what scrolls in it, so that Enter in the
+ * other does not send the form and a pull on the other is not taken for a swipe in the form.
+ */
+export const Above = createContext<HTMLElement | null>(null);
+
+/** The same for a form on a page: a place that is hidden with the page when the app covers it. */
+export const OverPage = createContext<HTMLElement | null>(null);
+/** How a form in a sheet is opened: by its own button, or from somewhere else. */
+export type Opener = Pick<
+  ComponentProps<typeof Sheet>,
+  "trigger" | "className" | "open" | "onClosed"
+>;
 
 /** A sheet at the bottom of a phone, a window in the middle of a wide screen. */
 export function Sheet({
   trigger,
   triggerLabel,
+  triggerRef,
+  describedBy,
   className,
   title,
   size = "form",
@@ -81,6 +114,9 @@ export function Sheet({
   /** The button that opens it; without one, `open` does. */
   trigger?: ReactNode;
   triggerLabel?: string;
+  triggerRef?: Ref<HTMLButtonElement> | undefined;
+  /** The id of what is wrong with the field that the button is. */
+  describedBy?: string | undefined;
   className?: string;
   title: string;
   size?: keyof typeof sizes;
@@ -91,9 +127,12 @@ export function Sheet({
   const { t } = useTranslation();
   const [pressed, setPressed] = useState(false);
   const open = opened ?? pressed;
+  useSilence(open);
   const [unsaved, setUnsaved] = useState(0);
   const [asking, setAsking] = useState(false);
   const [foot, setFoot] = useState<HTMLElement | null>(null);
+  const [above, setAbove] = useState<HTMLElement | null>(null);
+  const container = useContext(Above);
   const wide = useWide();
   // an open one stays what it is when a tablet is turned, so nothing in it is lost
   const [isWindow, setIsWindow] = useState(wide);
@@ -116,13 +155,19 @@ export function Sheet({
       onOpenChange={change}
       dismissible={shown && !unsaved}
       onDismissAttempt={() => setAsking(shown)}
+      container={container}
     >
       {trigger && (
-        <Trigger className={className} aria-label={triggerLabel}>
+        <Trigger
+          ref={triggerRef}
+          className={className}
+          aria-label={triggerLabel}
+          aria-describedby={describedBy}
+        >
           {trigger}
         </Trigger>
       )}
-      <Backdrop className={scrim} />
+      <Backdrop className={isWindow ? fadingScrim : scrim} />
       <Content
         // and not the field: that would bring up the keyboard of a phone over half of the form
         initialFocus="content"
@@ -148,12 +193,15 @@ export function Sheet({
           </button>
         </div>
         <div
+          ref={reachByKeys}
           data-drawer-no-drag
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--gutter)"
         >
           <div className="pt-1.5 pb-(--sheet-end) group-has-data-sheet-footer/sheet:pb-3">
             <SheetFoot value={foot}>
-              <Unsaved value={setUnsaved}>{children(close)}</Unsaved>
+              <Above value={above}>
+                <Unsaved value={setUnsaved}>{children(close)}</Unsaved>
+              </Above>
             </SheetFoot>
           </div>
           <Confirm
@@ -166,6 +214,7 @@ export function Sheet({
           />
         </div>
         <div ref={setFoot} data-drawer-no-drag className="shrink-0" />
+        <div ref={setAbove} />
       </Content>
     </Root>
   );

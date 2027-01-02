@@ -1,4 +1,4 @@
-import { useLocation, useRouter } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/client.js";
@@ -8,6 +8,8 @@ import { useSession } from "../../auth/use-session.js";
 import { AuthScreen } from "../auth/auth-screen.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { loadPending } from "../auth/flow.js";
+import { StatusScreen } from "../shell/status-screen.js";
+import { linkButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { GuestEntry } from "./guest-entry.js";
@@ -33,7 +35,13 @@ export function InviteScreen() {
       </Card>
     );
   }
-  if (!preview.data) return <Loading />;
+  if (!preview.data) {
+    return (
+      <main className="mx-auto max-w-sm p-6">
+        <Loading shape="form" titled />
+      </main>
+    );
+  }
   if (signingIn) {
     const leave = () => setSigningIn(false);
     return <AuthScreen onSignedIn={leave} onBack={leave} />;
@@ -113,22 +121,17 @@ function Join({ token }: { token: string }) {
 
 function DeadInvite() {
   const { t } = useTranslation();
-  const router = useRouter();
 
   return (
-    <Card>
-      <p role="alert" className="font-bold">
-        {t("join.invalid")}
-      </p>
-      <p className="mb-6 text-muted">{t("join.askAgain")}</p>
-      <button
-        type="button"
-        className={quietButton}
-        onClick={() => void router.navigate({ to: "/" })}
-      >
-        {t("notFound.home")}
-      </button>
-    </Card>
+    <main className="px-4 py-6">
+      <div role="alert">
+        <StatusScreen icon="link" title={t("join.invalid")} body={t("join.askAgain")}>
+          <Link to="/" className={linkButton}>
+            {t("notFound.home")}
+          </Link>
+        </StatusScreen>
+      </div>
+    </main>
   );
 }
 

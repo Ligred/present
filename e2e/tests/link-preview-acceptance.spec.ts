@@ -53,7 +53,7 @@ test("a guest is told that links are read only with an account, and saves by han
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill("Сім’я");
   await page.getByRole("radio", { name: "Дім" }).check();
-  await button(page, "Створити групу").click();
+  await dialog(page).getByRole("button", { name: "Створити групу" }).click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   const guest = await visitor(browser);

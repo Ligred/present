@@ -35,7 +35,7 @@ export function EventRow({ event }: { event: EventSummary }) {
     draw && t(`event.drawn.${draw}`),
     otherYear(event.date, today),
     ...words(event),
-    t("event.people", { total: event.peopleCount }),
+    t("people.total", { count: event.peopleCount }),
   ].filter(Boolean);
 
   return (

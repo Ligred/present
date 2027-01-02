@@ -6,10 +6,12 @@ interface Unfinished {
   open: number;
   /** Changes on their way to the server. */
   changes: number;
+  /** What was done and is being told. */
+  toasts: number;
 }
 
-export const mayTakeOver = ({ forms, open, changes }: Unfinished): boolean =>
-  forms + open + changes === 0;
+export const mayTakeOver = ({ forms, open, changes, toasts }: Unfinished): boolean =>
+  forms + open + changes + toasts === 0;
 
 const everyHour = 60 * 60_000;
 

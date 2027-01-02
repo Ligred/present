@@ -20,7 +20,7 @@ apps/api            NestJS 12
   src/modules/<module>/     controller, service, repository, domain/ (pure rules)
   src/modules/access/       the only place that decides who can read what
 packages/contracts  Zod schemas and types for every request and response
-e2e                 Playwright (mobile viewports)
+e2e                 Playwright (a phone; `*.desktop.spec.ts` in a window)
 ```
 
 ## Code map
@@ -40,8 +40,9 @@ Start here instead of searching the repository.
 | `apps/api/src/modules/link-preview` | reads a shop's page for a wish: `public-address` (which addresses are outside, and the only way out), `page-reader` (redirects, time, size), `product-facts` (pure: title, photo, price). Nothing else in the API may fetch an address that a person gave |
 | `apps/api/src/no-store.ts`, `database/unreachable.ts` | headers of every answer; a database that does not answer is `503 DATABASE_UNAVAILABLE` |
 | `apps/web/src/api` | queries and changes; `change` re-reads every screen after a change; `query-client` notices a sleeping database and asks until it wakes; answers are read with `readAnswer`, which drops fields that an installed, older app does not know |
-| `apps/web/src/update.ts` | when a new version takes over an app that is open: never over a form, a sheet or a change being sent |
-| `apps/web/src/features/<feature>` | screens; `home` only puts together what the other screens read; `ui` holds shared parts (a long form in a `Sheet` has its button in `SheetFooter` and tells it what is unsaved with `use-unsaved`), `shell` the frame, tab bar, offline, "waking up" and a guest in no group |
+| `apps/web/src/update.ts` | when a new version takes over an app that is open: never over a form, a sheet, a change being sent or a toast |
+| `apps/web/src/toast.ts` | `say`: what is told once an action is over. A `Sheet` or a question that is open holds it back until it closes; what a sheet that stays open has done is said in the sheet |
+| `apps/web/src/features/<feature>` | screens; `home` only puts together what the other screens read; `ui` holds shared parts (a long form in a `Sheet` has its button in `SheetFooter` and tells it what is unsaved with `use-unsaved`; a value chosen in a sheet of its own, such as a day or people, is a `PickField`), `create` what the create button offers and the forms it opens, `shell` the frame (`screen`: header row, width, `columns`), tab bar and rail, how a screen comes in (`moving`), a screen that says why there is none (`status-screen`: not found, offline, "waking up", a dead link) and a guest in no group |
 | `scripts` | `.env` and demo data for the local stack (README); encrypted backup, restore and the drill that proves it ([docs/BACKUP.md](docs/BACKUP.md)); `lighthouse`: speed of Home and axe on every screen ([docs/RELEASE_CHECK.md](docs/RELEASE_CHECK.md)) |
 | `apps/*/test`, `apps/api/test/integration` | unit tests; tests on Postgres through `startApi` |
 | `e2e/tests` | one journey per story; pictures for the product check in `test-results/screens` |
@@ -89,7 +90,7 @@ Locks are taken in one order: person (`lockPerson`), their lists, items, groups,
 | --- | --- | --- |
 | Unit | `vp test` | domain rules, components |
 | Integration | `vp test` + Postgres | repositories, access matrix (SC-003), surprise test (SC-002), claim race (SC-004) |
-| E2E | Playwright | one journey per user story at 390×844, plus axe checks; pictures of the screens are the CI artifacts `screens-1` to `screens-4` |
+| E2E | Playwright | one journey per user story at 390×844, the layout at 834 to 1600 px, plus axe checks; pictures of the screens are the CI artifacts `screens-1` to `screens-4` |
 
 ## Decisions
 

@@ -84,7 +84,7 @@ function StepForm({ flow, step }: { flow: Flow; step: FormStep }) {
   const { t } = useTranslation();
 
   return (
-    <main className="mx-auto max-w-sm p-6">
+    <main key={step} className="mx-auto max-w-sm animate-across p-6">
       <StepHeading className="mb-4 text-heading font-extrabold tracking-tight">
         {t(`auth.${step}.title`)}
       </StepHeading>
@@ -122,19 +122,14 @@ function Resend({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
 
   return (
-    <div className="mt-3">
-      <button
-        type="button"
-        className={quietButton}
-        disabled={!flow.canResend}
-        onClick={() => void flow.sendNewCode()}
-      >
-        {t("auth.resend")}
-      </button>
-      <p role="status" className="text-ok-text">
-        {flow.resent && t("auth.resent")}
-      </p>
-    </div>
+    <button
+      type="button"
+      className={`${quietButton} mt-3`}
+      disabled={!flow.canResend}
+      onClick={() => void flow.sendNewCode()}
+    >
+      {t("auth.resend")}
+    </button>
   );
 }
 

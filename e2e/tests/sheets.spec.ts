@@ -5,12 +5,20 @@ import {
   closeSheet,
   dialog,
   expectNoViolations,
+  expectTold,
   newList,
   picture,
+  pullDown,
   signUp,
+  toasts,
 } from "./people.js";
 
-test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
+// with the motion, because a sheet is dragged, and is closed while it still comes in
+test.use({
+  locale: "uk-UA",
+  storageState: { cookies: [], origins: [] },
+  contextOptions: { reducedMotion: "no-preference" },
+});
 test.describe.configure({ timeout: 90_000 });
 
 const question = (page: Page) => page.getByRole("alertdialog");
@@ -19,21 +27,6 @@ const answer = (page: Page, name: string) =>
 const title = (page: Page) => page.getByLabel("Назва");
 /** The strip of the page that a sheet leaves free above itself. */
 const tapBeside = (page: Page) => page.mouse.click(20, 15);
-
-/** Presses on something, pulls it far down and lets go. */
-async function pullDown(page: Page, what: Locator) {
-  // once it has stopped moving
-  await what.click({ trial: true });
-  const box = await what.boundingBox();
-  if (!box) throw new Error("nothing to pull");
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  // a hand sets out from there: a first step right into the form would be a pull at the form
-  await page.mouse.move(x, y + 6);
-  await page.mouse.move(x, Math.min(y + 600, 830), { steps: 12 });
-  await page.mouse.up();
-}
 
 interface Watcher extends EventTarget {
   destroy(): void;
@@ -173,6 +166,16 @@ test.describe("on a wide screen", () => {
     await signUp(page, "Оля");
     await newList(page, "Мої бажання");
     await addWish(page, "Плед");
+
+    // in the corner, and it stays there under the pointer
+    await expectTold(page, "Додано в список");
+    expect(await toasts(page).boundingBox()).toEqual({ x: 876, y: 724, width: 380, height: 52 });
+    await toasts(page).hover();
+    await picture(page, "toast-wide");
+    await page.waitForTimeout(3000);
+    await expect(toasts(page)).toBeVisible();
+    await page.mouse.move(640, 20);
+    await expect(toasts(page)).toHaveCount(0);
 
     const more = button(page, "Дії зі списком");
     const item = (name: string) => page.getByRole("menuitem", { name });

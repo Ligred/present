@@ -4,21 +4,39 @@ import { localSupabase } from "./tests/local-supabase.js";
 const baseURL = "http://localhost:4173";
 const apiPort = "3199";
 const supabase = localSupabase();
+const wide = /\.desktop\.spec\.ts$/;
+const storageState = "e2e/test-results/signed-in.json";
 
 export default defineConfig({
   testDir: "./tests",
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL, trace: "on-first-retry" },
+  use: {
+    baseURL,
+    trace: "on-first-retry",
+    // a text that is still fading in has too little contrast for axe; motion.spec has the motion
+    contextOptions: { reducedMotion: "reduce" },
+  },
   projects: [
     { name: "setup", testMatch: /\.setup\.ts$/ },
     {
       name: "mobile",
+      testIgnore: wide,
       dependencies: ["setup"],
       use: {
         ...devices["Pixel 7"],
         viewport: { width: 390, height: 844 },
-        storageState: "e2e/test-results/signed-in.json",
+        storageState,
+      },
+    },
+    {
+      name: "desktop",
+      testMatch: wide,
+      dependencies: ["setup"],
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
+        storageState,
       },
     },
   ],

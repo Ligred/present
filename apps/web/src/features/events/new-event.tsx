@@ -7,13 +7,14 @@ import { useMe } from "../../api/me.js";
 import { secretSanta } from "../../i18n/locale.js";
 import { primaryButton } from "../auth/field.js";
 import { NotFound } from "../shell/not-found.js";
+import { Columns } from "../shell/columns.js";
 import { Screen } from "../shell/screen.js";
 import { Choice } from "../ui/choice.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
-import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
+import { PeopleField, shownAmong } from "../ui/people-choice.js";
 import { Select } from "../ui/select.js";
-import { EventFields, useEventFields } from "./event-fields.js";
+import { BudgetField, EventFields, useEventFields } from "./event-fields.js";
 
 type Type = CreateEvent["type"];
 
@@ -24,9 +25,9 @@ export function NewEvent() {
   if (me.data?.isGuest) return <NotFound />;
 
   return (
-    <Screen title={t("event.new")} back={{ to: "/events", search: {} }}>
+    <Screen title={t("event.new")} width="columns" back={{ to: "/events", search: {} }}>
       <Failure error={me.error} onRetry={() => void me.refetch()} />
-      {me.data ? <NewEventForm me={me.data} /> : me.isPending && <Loading />}
+      {me.data ? <NewEventForm me={me.data} /> : me.isPending && <Loading shape="form" />}
     </Screen>
   );
 }
@@ -63,6 +64,7 @@ function useEventPeople(type: Type) {
       setTicked(undefined);
     },
     choice: {
+      groupId,
       candidates,
       error: people.error,
       retry: () => void people.refetch(),
@@ -83,7 +85,6 @@ function NewEventForm({ me }: { me: Me }) {
 
   return (
     <form
-      className="max-w-md space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         fields.submit((values) => {
@@ -94,42 +95,51 @@ function NewEventForm({ me }: { me: Me }) {
         });
       }}
     >
-      <Choice
-        legend={t("event.kind")}
-        name="event-type"
-        options={[
-          { value: "secret_santa", label: secretSanta, hint: t("event.santaHint") },
-          { value: "occasion", label: t("event.occasion"), hint: t("event.occasionHint") },
-        ]}
-        value={type}
-        onChange={setType}
-      />
-      <EventFields
-        fields={fields}
-        titleHint={t(santa ? "event.santaName" : "event.occasionName")}
-      />
-      <Failure error={who.groups.error} onRetry={() => void who.groups.refetch()} />
-      <Select label={t("pool.group")} value={groupId ?? ""} onChange={who.setGroup}>
-        {who.groups.data?.map((group) => (
-          <option key={group.id} value={group.id}>
-            {group.emoji} {group.name}
-          </option>
-        ))}
-        <option value="">{t("pool.noGroup")}</option>
-      </Select>
-      {!santa && (
-        <Honoree me={me} people={who.known ?? []} value={honoreeId} onChange={who.setPerson} />
-      )}
-      <PeopleChoice
-        {...choice}
-        hint={t(groupId ? "pool.onlyGroup" : "pool.onlyYours")}
-        nobody={t(groupId ? "pool.nobodyInGroup" : "pool.nobody")}
-      />
-      {santa && <p className="rounded-button bg-soft p-4">{t("event.needThree")}</p>}
-      <button type="submit" className={primaryButton} disabled={create.isPending}>
-        {t("event.create")}
-      </button>
-      <Failure error={create.error} />
+      <Columns
+        left={
+          <div className="space-y-4">
+            <Choice
+              legend={t("event.kind")}
+              options={[
+                { value: "secret_santa", label: secretSanta, hint: t("event.santaHint") },
+                { value: "occasion", label: t("event.occasion"), hint: t("event.occasionHint") },
+              ]}
+              value={type}
+              onChange={setType}
+            />
+            <EventFields
+              fields={fields}
+              titleHint={t(santa ? "event.santaName" : "event.occasionName")}
+            />
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <Failure error={who.groups.error} onRetry={() => void who.groups.refetch()} />
+          <Select label={t("pool.group")} value={groupId ?? ""} onChange={who.setGroup}>
+            {who.groups.data?.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.emoji} {group.name}
+              </option>
+            ))}
+            <option value="">{t("pool.noGroup")}</option>
+          </Select>
+          {!santa && (
+            <Honoree me={me} people={who.known ?? []} value={honoreeId} onChange={who.setPerson} />
+          )}
+          <BudgetField fields={fields} />
+          <PeopleField
+            {...choice}
+            hint={t(groupId ? "pool.onlyGroup" : "pool.onlyYours")}
+            nobody={t(groupId ? "pool.nobodyInGroup" : "pool.nobody")}
+          />
+          {santa && <p className="rounded-button bg-soft p-4">{t("event.needThree")}</p>}
+          <button type="submit" className={primaryButton} disabled={create.isPending}>
+            {t("event.create")}
+          </button>
+          <Failure error={create.error} />
+        </div>
+      </Columns>
     </form>
   );
 }

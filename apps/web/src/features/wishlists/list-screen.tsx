@@ -20,7 +20,7 @@ export function ListScreen() {
   if (list.isError && !list.data) {
     return <Failure error={list.error} onRetry={() => void list.refetch()} />;
   }
-  if (!list.data) return <Loading />;
+  if (!list.data) return <Loading shape="tiles" titled />;
   return list.data.role === "owner" ? (
     <OwnList key={listId} list={list.data} />
   ) : (

@@ -18,7 +18,12 @@ export function OwnList({ list }: { list: OwnWishlist }) {
   const me = useMe();
 
   return (
-    <Screen title={list.title} back={{ to: "/lists" }} action={<ListMenu list={list} />}>
+    <Screen
+      title={list.title}
+      width="wishes"
+      back={{ to: "/lists" }}
+      action={<ListMenu list={list} />}
+    >
       {list.description && (
         <p className="mb-4 break-words whitespace-pre-line text-muted">{list.description}</p>
       )}

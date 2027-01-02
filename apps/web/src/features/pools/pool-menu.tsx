@@ -2,7 +2,8 @@ import type { Pool } from "@present/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAction } from "../../api/change.js";
+import { useAction, useSaving } from "../../api/change.js";
+import { say } from "../../toast.js";
 import { primaryButton } from "../auth/field.js";
 import type { Action } from "../ui/action-face.js";
 import { ActionMenu } from "../ui/action-menu.js";
@@ -41,6 +42,7 @@ export function PoolMenu({ pool, myId }: { pool: Pool; myId: string }) {
       danger: true,
       question: leaving.question,
       run: leaving.leave,
+      said: "left",
     },
     {
       icon: "trash",
@@ -58,6 +60,7 @@ export function PoolMenu({ pool, myId }: { pool: Pool; myId: string }) {
           path: `pools/${pool.id}`,
           body: { status: "cancelled" },
         }),
+      said: "cancelled",
     },
   ];
 
@@ -76,7 +79,7 @@ export function PoolMenu({ pool, myId }: { pool: Pool; myId: string }) {
 
 function ChangeTarget({ pool, close }: { pool: Pool; close: () => void }) {
   const { t } = useTranslation();
-  const action = useAction(close);
+  const action = useSaving(close);
   const amount = useAmount(typedPrice(pool.target), pool.target.currency);
 
   return (
@@ -102,7 +105,7 @@ function ChangeTarget({ pool, close }: { pool: Pool; close: () => void }) {
 function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
   const { t } = useTranslation();
   const formId = useId();
-  const action = useAction(close);
+  const action = useSaving(close);
   const [chosen, setChosen] = useState<string[]>([]);
   const { wish } = pool;
   const groupId = pool.group?.id ?? null;
@@ -126,6 +129,7 @@ function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
         error={all.error}
         retry={all.retry}
         candidates={candidates}
+        groupId={groupId}
         hint={t(hintFor(wish !== null, groupId))}
         nobody={t("pool.nobodyElse")}
         chosen={people}
@@ -171,5 +175,14 @@ export function LeavePool({ pool, myId }: { pool: Pool; myId: string }) {
   const { t } = useTranslation();
   const { question, leave } = useLeaving(pool, myId);
 
-  return <Confirm trigger={t("pool.leave")} {...question} onConfirm={leave} />;
+  return (
+    <Confirm
+      trigger={t("pool.leave")}
+      {...question}
+      onConfirm={async () => {
+        await leave();
+        say("left");
+      }}
+    />
+  );
 }

@@ -16,12 +16,14 @@ import { InviteSheet } from "../groups/invite-sheet.js";
 import { NewGroup } from "../groups/new-group.js";
 import { mayRevoke } from "../groups/permissions.js";
 import { PersonLine } from "../groups/person-line.js";
+import { Columns } from "../shell/columns.js";
 import { Screen } from "../shell/screen.js";
 import { useToday } from "../shell/use-today.js";
 import { Avatar } from "../ui/avatar.js";
 import { linkButton, row, softButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
+import { Rising } from "../ui/rising.js";
 import { Section } from "../ui/section.js";
 import { EmptyList } from "../wishlists/empty-list.js";
 import { NewItem } from "../wishlists/new-item.js";
@@ -49,7 +51,7 @@ export function HomeScreen() {
   const all = Object.values(reads);
   const today = useToday();
   // all at once, so nothing moves under a finger while the rest arrives
-  if (all.some((read) => read.isPending)) return <Loading />;
+  if (all.some((read) => read.isPending)) return <Loading shape="home" />;
   // a guest whose group is gone may read nothing but themselves, which is no failure
   const failed = all.filter((read) => read.error && !isRefusal(read.error));
 
@@ -62,8 +64,7 @@ export function HomeScreen() {
       ahead={nextEvents(readable(reads.events) ?? [], today)}
       giving={
         <Giving
-          // the order is settled by a fresh answer, not by what is remembered
-          key={String(reads.gifts.isFetchedAfterMount)}
+          isFresh={reads.gifts.isFetchedAfterMount}
           gifts={readable(reads.gifts) ?? []}
           pools={readable(reads.pools) ?? []}
         />
@@ -98,26 +99,33 @@ function Home({
 }) {
   const { t } = useTranslation();
   const { next, others } = closest(people ?? [], today);
-  const isAlone = groups?.length === 0;
+  const rest = (
+    <>
+      <Start me={me} groups={groups} people={people} />
+      {giving}
+      <Ahead events={ahead} isAlone={groups?.length === 0} />
+      <Groups groups={groups ?? []} />
+      <Closest people={others} />
+    </>
+  );
 
   return (
     <Screen
       title={titleFor(t, !!next || ahead.some((event) => isSoon(event, today)), me)}
       action={me && <ProfileLink me={me} />}
+      width={next ? "columns" : "column"}
     >
       <GuestNotice />
       <NameNotice />
       {failure}
-      {next && <NextBirthday person={next} />}
-      <Start me={me} groups={groups} people={people} />
-      {giving}
-      {/* nobody to plan anything with, so there is no need to say that nothing is planned */}
-      {(!isAlone || ahead.length > 0) && <NextEvents events={ahead} />}
-      <Groups groups={groups ?? []} />
-      <Closest people={others} />
+      {next ? <Columns left={<NextBirthday person={next} />}>{rest}</Columns> : rest}
     </Screen>
   );
 }
+
+/** With nobody to plan anything with there is no need to say that nothing is planned. */
+const Ahead = ({ events, isAlone }: { events: EventSummary[]; isAlone: boolean }) =>
+  isAlone && events.length === 0 ? null : <NextEvents events={events} />;
 
 const isSoon = ({ state, date }: EventSummary, today: Date) =>
   state !== "cancelled" && daysUntil(date, today) <= soonDays;
@@ -189,7 +197,7 @@ function Groups({ groups }: { groups: GroupSummary[] }) {
               <span aria-hidden="true" className="text-muted">
                 {group.memberCount}
               </span>
-              <span className="sr-only">{t("people.members", { total: group.memberCount })}</span>
+              <span className="sr-only">{t("people.total", { count: group.memberCount })}</span>
             </Link>
           </li>
         ))}
@@ -208,7 +216,7 @@ function Closest({ people }: { people: Person[] }) {
       title={t("home.people")}
       all={{ to: "/people", label: t("home.allPeople") }}
     >
-      <ul>
+      <Rising>
         {people.slice(0, peopleShown).map((person) => (
           <li key={person.userId}>
             <Link to="/people/$userId" params={{ userId: person.userId }} className={row}>
@@ -217,7 +225,7 @@ function Closest({ people }: { people: Person[] }) {
             </Link>
           </li>
         ))}
-      </ul>
+      </Rising>
     </Section>
   );
 }

@@ -1,6 +1,7 @@
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { iconButton } from "../ui/buttons.js";
 import { Icon } from "./icons.js";
 
 /** The screen above one that is not a tab, with the view of it that shows this one. */
@@ -30,7 +31,7 @@ export function BackLink({ back }: { back: Back }) {
         router.history.back();
       }}
       aria-label={t("common.back")}
-      className="mb-3 flex size-11 items-center justify-center rounded-pill bg-soft"
+      className={iconButton}
     >
       <Icon name="back" />
     </Link>

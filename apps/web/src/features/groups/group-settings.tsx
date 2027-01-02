@@ -2,7 +2,8 @@ import type { Group } from "@present/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAction } from "../../api/change.js";
+import { useAction, useSaving } from "../../api/change.js";
+import { say } from "../../toast.js";
 import type { Action } from "../ui/action-face.js";
 import { ActionMenu } from "../ui/action-menu.js";
 import { Confirm } from "../ui/confirm.js";
@@ -31,6 +32,7 @@ export function GroupSettings({ group }: { group: Group }) {
       back: t("common.keep"),
     },
     run: useGoodbye(`groups/${group.id}`),
+    said: "deleted",
   };
 
   return (
@@ -51,7 +53,7 @@ export function GroupSettings({ group }: { group: Group }) {
 
 function EditGroup({ group, close }: { group: Group; close: () => void }) {
   const { t } = useTranslation();
-  const action = useAction(close);
+  const action = useSaving(close);
 
   return (
     <>
@@ -76,7 +78,10 @@ export function LeaveGroup({ groupId, userId }: { groupId: string; userId: strin
       title={t("group.leaveQuestion.title")}
       body={t("group.leaveQuestion.body")}
       action={t("group.leave")}
-      onConfirm={leave}
+      onConfirm={async () => {
+        await leave();
+        say("left");
+      }}
     />
   );
 }

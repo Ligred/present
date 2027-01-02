@@ -23,7 +23,7 @@ Manrope, self-hosted so the installed app works offline. Weights 500 to 800. Scr
 
 ## Layout
 
-One column, 16 to 20px gutter, two-column masonry for wishes. Details and choices open in bottom sheets. The bar is frosted: Головна, Списки, add, Дарую, Люди. Touch targets are at least 44px.
+One column, 16 to 20px gutter, two-column masonry for wishes. Details and choices open in bottom sheets. The bar is frosted: Головна, Списки, a round button that opens “Створити”, Дарую, Люди. Touch targets are at least 44px.
 
 ## States on a wish
 
@@ -61,7 +61,7 @@ Motion answers an action and shows what changed. Curves: `ease` cubic-bezier(.2,
 | Bottom sheet | slides up over the scrim; closes downward | 380ms; 220ms |
 | Wish photo in a sheet | settles from 114% | 700ms ease |
 | Dialog | scales in from 70% | 280ms spring |
-| Toast | drops from the top, leaves after 2.4s | 450ms spring |
+| Toast | drops from the top, or rises in the corner of a wide screen; leaves after 2.4s | 450ms spring |
 | Press | any button shrinks to 96% | 180ms spring |
 | Badge, status, chosen row | pops | 300 to 400ms spring |
 | Switch | knob springs across | 280ms |
@@ -73,6 +73,8 @@ Motion answers an action and shows what changed. Curves: `ease` cubic-bezier(.2,
 | Form error | field shakes | 400ms |
 
 With reduced motion, everything appears in place with no animation.
+
+The animations are tokens in [tokens.css](tokens.css). Rows rise when they are first shown, never after they are read again. Of the closed Secret Santa card only the words breathe, so that its button stands still.
 
 ## Desktop
 
@@ -91,7 +93,7 @@ From 1024px the same screens are laid out for a wide window. Every screen, sheet
 | Entry screens | Photo mosaic on the left, form on the right |
 | Group, pool, event, profile | Two columns |
 
-Hover: rows and pick rows tint `soft`, cards lift 4px, buttons brighten.
+Hover, only where there is a pointer: rows and pick rows tint `soft`, cards lift 4px, a tile’s photo grows to 105%, buttons brighten.
 
 ## Behaviour
 
@@ -145,8 +147,8 @@ Hover: rows and pick rows tint `soft`, cards lift 4px, buttons brighten.
 | --- | --- |
 | up to 767 | Phone, tab bar |
 | 768 to 1023 | 80px icon rail, one column, three-column wish grid |
-| 1024 to 1439 | 232px rail, two columns, four-column grid |
-| 1440 and wider | Content up to 1320px, six-column grid |
+| 1024 to 1439 | 232px rail, content up to 1000px (720px for one column), two columns, four-column grid |
+| 1440 and wider | Grids of wishes up to 1320px, six columns; the rest as before |
 
 In two columns the object, its status and the main action go left (sticky), people go right.
 
@@ -166,7 +168,7 @@ In two columns the object, its status and the main action go left (sticky), peop
 | Switch | `switch` |
 | Quantity | `number-input` |
 | Email code | `otp-input`, `autocomplete="one-time-code"` |
-| Event date | `date-picker` |
+| Event date | `calendar` in a sheet |
 
 ## Screen inventory
 

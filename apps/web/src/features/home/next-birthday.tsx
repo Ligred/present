@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useList, useListsOf } from "../../api/wishlists.js";
-import { nextBirthday } from "../groups/birthday.js";
+import { daysLeft, nextBirthday } from "../groups/birthday.js";
+import { Icon } from "../shell/icons.js";
 import { useToday } from "../shell/use-today.js";
 import { Avatar } from "../ui/avatar.js";
 import { firstToOpen } from "../wishlists/first-list.js";
@@ -22,7 +23,7 @@ export function NextBirthday({ person }: { person: Person }) {
       to="/people/$userId"
       params={{ userId: person.userId }}
       // the height stays while pictures load, and is the same without any
-      className="relative mb-6 flex h-80 items-end overflow-hidden rounded-card bg-[#2b2b30] text-white shadow-hero md:h-96"
+      className="relative flex h-80 items-end overflow-hidden rounded-card bg-[#2b2b30] text-white shadow-hero md:h-105 lg:h-155"
     >
       {covers.length > 0 ? (
         <Collage covers={covers} />
@@ -31,7 +32,7 @@ export function NextBirthday({ person }: { person: Person }) {
       )}
       <span className="absolute inset-0 bg-linear-to-t from-black/85 via-black/60 via-45% to-transparent" />
       <span className="absolute top-4 left-4 rounded-pill bg-badge px-3 py-1.5 text-caption font-extrabold text-on-badge">
-        {days < 2 ? t(days ? "home.tomorrow" : "people.today") : t("home.inDays", { days })}
+        {daysLeft(t, days)}
       </span>
       <span className="relative min-w-0 flex-1 p-5">
         <span className="line-clamp-2 text-hero leading-tight font-extrabold tracking-tight break-words">
@@ -42,6 +43,9 @@ export function NextBirthday({ person }: { person: Person }) {
         </span>
         {/* always a line, so nothing moves when the answer comes */}
         <span className="line-clamp-1 min-h-5 text-small font-semibold">{words}</span>
+      </span>
+      <span className="relative mr-4 mb-5 flex size-12 shrink-0 items-center justify-center rounded-pill bg-badge text-on-badge">
+        <Icon name="forward" />
       </span>
     </Link>
   );
@@ -72,7 +76,10 @@ const isFree = (item: ReaderItem) => item.left > 0;
 
 const wordsFor = (t: TFunction, items: ReaderItem[]) =>
   items.length
-    ? t("home.wishes", { total: items.length, free: items.filter(isFree).length })
+    ? [
+        t("lists.items", { count: items.length }),
+        t("home.free", { count: items.filter(isFree).length }),
+      ].join(", ")
     : t("list.noWishes");
 
 /** What is still free is worth more to see than what somebody has already. */

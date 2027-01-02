@@ -1,10 +1,11 @@
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import type { ComponentProps } from "react";
+import { Icon } from "../shell/icons.js";
 import { Avatar } from "./avatar.js";
+import { pickedRow } from "./pick.js";
+import { RowWords } from "./row-words.js";
 
-export const toggled = (ids: string[], id: string) =>
-  ids.includes(id) ? ids.filter((each) => each !== id) : [...ids, id];
-
-/** One line of a list from which several can be chosen. */
+/** One row of a list from which several can be chosen. */
 export function Tick({
   label,
   hint,
@@ -14,24 +15,20 @@ export function Tick({
 }: {
   label: string;
   /** Whose face stands before the name, for a person. */
-  face?: ComponentProps<typeof Avatar>["person"];
+  face?: ComponentProps<typeof Avatar>["person"] | undefined;
   hint?: string | undefined;
   checked: boolean;
   onChange: () => void;
 }) {
   return (
-    <label className="flex min-h-12 items-center gap-3">
-      {face && <Avatar person={face} className="my-1.5 size-9 text-small" />}
-      <span className="min-w-0 flex-1 break-words">
-        <span className="line-clamp-2">{label}</span>
-        {hint && <span className="block text-small text-muted">{hint}</span>}
+    <Checkbox checked={checked} onCheckedChange={onChange} className={`group/tick ${pickedRow}`}>
+      {face && <Avatar person={face} className="size-9 text-small" />}
+      <RowWords label={label} hint={hint} />
+      <span className="flex size-5.5 shrink-0 items-center justify-center rounded-[0.4375rem] border-2 border-muted [&_svg]:size-4 group-data-checked/tick:border-ink group-data-checked/tick:bg-ink group-data-checked/tick:text-bg">
+        <CheckboxIndicator>
+          <Icon name="check" />
+        </CheckboxIndicator>
       </span>
-      <input
-        type="checkbox"
-        className="size-5 shrink-0 accent-ink"
-        checked={checked}
-        onChange={onChange}
-      />
-    </label>
+    </Checkbox>
   );
 }

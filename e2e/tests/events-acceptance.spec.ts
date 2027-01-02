@@ -2,11 +2,14 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   addWish,
   button,
+  chip,
   dialog,
   expectNoViolations,
   heading,
   newList,
   party,
+  pickDay,
+  picker,
   picture,
   signUp,
 } from "./people.js";
@@ -31,14 +34,14 @@ async function plan(page: Page, title: string, kind: RegExp) {
   await page.goto("/events/new");
   await page.getByRole("radio", { name: kind }).check();
   await page.getByLabel("Назва").fill(title);
-  await page.getByLabel("Коли").fill(day(30));
+  await pickDay(page, day(30));
 }
 
 /** A Secret Santa of three, run by Olya, which the other two accepted. Leaves its address. */
 async function santaOfThree(page: Page, browser: Browser, title: string) {
   const { first, second } = await party(page, browser);
   await plan(page, title, /^Secret Santa/);
-  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  await expect(picker(page, "Кого кличемо")).toHaveText(/(Андрій, Ірина|Ірина, Андрій)$/);
   await button(page, "Створити подію").click();
   await expect(heading(page, title)).toBeVisible();
   await expect(page).toHaveURL(/\/events\/[\da-f-]{36}$/);
@@ -159,9 +162,9 @@ test("long names fit a narrow phone, in English too, and a past event can only b
   await expect(first.getByRole("alertdialog")).toHaveCount(0);
 
   await first.goto("/events");
-  await expect(first.getByRole("link", { name: /Найдовша.*people: 3.*you are in/ })).toBeVisible();
+  await expect(first.getByRole("link", { name: /Найдовша.*3 people.*you are in/ })).toBeVisible();
   expect(await fits(first)).toBe(true);
-  await button(first, "Past").click();
+  await chip(first, "Past").click();
   await expect(heading(first, "No past events", 2)).toBeVisible();
   await expectNoViolations(first);
   await picture(first, "events-past-empty-english");
@@ -179,7 +182,7 @@ test("long names fit a narrow phone, in English too, and a past event can only b
   });
   await first.goto("/events");
   await expect(heading(first, "No events yet", 2)).toBeVisible();
-  await button(first, "Past").click();
+  await chip(first, "Past").click();
   await first.getByRole("link", { name: /Найдовша/ }).click();
   await expect(first.getByText("This event is over. It can only be read.")).toBeVisible();
   await expect(button(first, "I cannot take part")).toHaveCount(0);

@@ -1,14 +1,14 @@
 import type { EventDetails } from "@present/contracts";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAction } from "../../api/change.js";
+import { useAction, useSaving } from "../../api/change.js";
 import { usePeople } from "../../api/groups.js";
 import type { Action } from "../ui/action-face.js";
 import { ActionMenu } from "../ui/action-menu.js";
 import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
 import { SheetFooter } from "../ui/sheet-footer.js";
 import { Sheet } from "../ui/sheet.js";
-import { EventFields, useEventFields } from "./event-fields.js";
+import { BudgetField, EventFields, useEventFields } from "./event-fields.js";
 
 /** What the organizer can change while the event is ahead. */
 export function EventMenu({ event }: { event: EventDetails }) {
@@ -35,6 +35,7 @@ export function EventMenu({ event }: { event: EventDetails }) {
         back: t("common.keep"),
       },
       run: () => cancel.mutateAsync({ method: "DELETE", path: `events/${event.id}` }),
+      said: "cancelled",
     },
   ];
 
@@ -54,7 +55,7 @@ export function EventMenu({ event }: { event: EventDetails }) {
 function EditEvent({ event, close }: { event: EventDetails; close: () => void }) {
   const { t } = useTranslation();
   const formId = useId();
-  const action = useAction(close);
+  const action = useSaving(close);
   const fields = useEventFields(event);
 
   return (
@@ -72,6 +73,7 @@ function EditEvent({ event, close }: { event: EventDetails; close: () => void })
         fields={fields}
         titleHint={t(event.santa ? "event.santaName" : "event.occasionName")}
       />
+      <BudgetField fields={fields} />
       <p className="text-small text-muted">{t("event.fixed")}</p>
       <SheetFooter
         form={formId}
@@ -87,7 +89,7 @@ function EditEvent({ event, close }: { event: EventDetails; close: () => void })
 export function InviteMore({ event, close }: { event: EventDetails; close: () => void }) {
   const { t } = useTranslation();
   const formId = useId();
-  const action = useAction(close);
+  const action = useSaving(close);
   const people = usePeople();
   const [ticked, setTicked] = useState<string[]>([]);
   const { group, honoree } = event;
@@ -116,6 +118,7 @@ export function InviteMore({ event, close }: { event: EventDetails; close: () =>
     >
       <PeopleChoice
         candidates={candidates}
+        groupId={group?.id ?? null}
         error={people.error}
         retry={() => void people.refetch()}
         hint={t(group ? "pool.onlyGroup" : "pool.onlyYours")}

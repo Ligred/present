@@ -9,9 +9,10 @@ import {
 } from "@ui-sdk/react/alert-dialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSilence } from "../../toast.js";
 import { dangerButton } from "./buttons.js";
 import { Failure } from "./failure.js";
-import { scrim } from "./scrim.js";
+import { fadingScrim } from "./scrim.js";
 
 /** What is asked: one question, then what follows from a yes. */
 export interface Question {
@@ -57,24 +58,22 @@ export function Confirm({
 }) {
   const { t } = useTranslation();
   const [pressed, setPressed] = useState(false);
+  const open = opened ?? pressed;
+  useSilence(open);
   const change = (next: boolean) => {
     setPressed(next);
     if (!next) onClosed?.();
   };
 
   return (
-    <AlertDialog
-      open={opened ?? pressed}
-      onOpenChange={change}
-      pendingAnnouncement={t("common.loading")}
-    >
+    <AlertDialog open={open} onOpenChange={change} pendingAnnouncement={t("common.loading")}>
       {trigger && (
         <AlertDialogTrigger className={className} aria-label={triggerLabel}>
           {trigger}
         </AlertDialogTrigger>
       )}
-      <AlertDialogBackdrop className={scrim} />
-      <AlertDialogContent className="raised fixed inset-0 m-auto h-fit max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] max-w-105 space-y-3 overflow-y-auto rounded-card p-5 pt-6">
+      <AlertDialogBackdrop className={fadingScrim} />
+      <AlertDialogContent className="raised popping fixed inset-0 m-auto h-fit max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] max-w-105 space-y-3 overflow-y-auto rounded-card p-5 pt-6">
         <AlertDialogTitle className="text-sheet font-extrabold tracking-tight break-words">
           {title}
         </AlertDialogTitle>

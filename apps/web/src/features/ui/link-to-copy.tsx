@@ -21,7 +21,16 @@ export async function copyLink(
 }
 
 /** A link to pass on: to copy, or to hand to the phone's own list of chats. */
-export function LinkToCopy({ url, disabled = false }: { url: string; disabled?: boolean }) {
+export function LinkToCopy({
+  url,
+  disabled = false,
+  isNew = false,
+}: {
+  url: string;
+  disabled?: boolean;
+  /** It has just taken the place of another. */
+  isNew?: boolean;
+}) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   // of which link: when it is replaced by another, that one is not copied yet
@@ -53,7 +62,7 @@ export function LinkToCopy({ url, disabled = false }: { url: string; disabled?: 
         </button>
       )}
       <p role="status" className={result === "byHand" ? "font-bold" : "text-ok-text"}>
-        {result && t(`link.${result}`)}
+        {result ? t(`link.${result}`) : isNew && t("link.renewed")}
       </p>
     </div>
   );

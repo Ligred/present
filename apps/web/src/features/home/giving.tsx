@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GiftDetails, isGiven, nameOf } from "../gifting/gifts-screen.js";
 import { WishGone } from "../gifting/wish-gone.js";
-import { usePoolMoney } from "../pools/pool-progress.js";
+import { usePoolState } from "../pools/pool-progress.js";
 import { Section } from "../ui/section.js";
 import { Sheet } from "../ui/sheet.js";
+import { Rising } from "../ui/rising.js";
 import { Photo } from "../wishlists/photo.js";
 
 const shown = 6;
@@ -15,13 +16,28 @@ const card = "block w-full min-w-0 text-left";
 const isBought = (gift: Gift) => gift.claim.status === "bought";
 
 /** What the person is giving, alone and with others: what still has to be bought comes first. */
-export function Giving({ gifts, pools }: { gifts: Gift[]; pools: PoolSummary[] }) {
+export function Giving({
+  gifts,
+  pools,
+  isFresh,
+}: {
+  gifts: Gift[];
+  pools: PoolSummary[];
+  /** They have been read for this visit and are not what is remembered of the last one. */
+  isFresh: boolean;
+}) {
   const { t } = useTranslation();
   const [gone, setGone] = useState(false);
   const own = gifts.filter((gift) => !isGiven(gift));
   const open = pools.filter((pool) => pool.status === "open");
   // one that is bought here stays in its place until the next visit, with its sheet open
-  const [before] = useState(() => new Set(own.filter(isBought).map((gift) => gift.itemId)));
+  const boughtNow = () => new Set(own.filter(isBought).map((gift) => gift.itemId));
+  const [before, setBefore] = useState(boughtNow);
+  const [isSettled, setSettled] = useState(isFresh);
+  if (isFresh && !isSettled) {
+    setSettled(true);
+    setBefore(boughtNow());
+  }
   if (own.length + open.length === 0 && !gone) return null;
 
   const cards = [
@@ -37,7 +53,7 @@ export function Giving({ gifts, pools }: { gifts: Gift[]; pools: PoolSummary[] }
       all={{ to: "/gifting", label: t("home.allGifts") }}
     >
       <WishGone shown={gone} />
-      <ul className="grid grid-cols-3 gap-2.5 md:grid-cols-6">
+      <Rising className="grid grid-cols-3 gap-2.5">
         {cards.map((each) => (
           <li key={"itemId" in each ? each.itemId : each.id} className="min-w-0">
             {"itemId" in each ? (
@@ -47,7 +63,7 @@ export function Giving({ gifts, pools }: { gifts: Gift[]; pools: PoolSummary[] }
             )}
           </li>
         ))}
-      </ul>
+      </Rising>
     </Section>
   );
 }
@@ -73,15 +89,14 @@ function GiftCard({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => voi
         />
       }
     >
-      {() => <GiftDetails gift={gift} onGone={onGone} />}
+      {(close) => <GiftDetails gift={gift} onGone={onGone} close={close} />}
     </Sheet>
   );
 }
 
 function PoolCard({ pool }: { pool: PoolSummary }) {
   const { t } = useTranslation();
-  const money = usePoolMoney(pool);
-  const words = `${money(pool.pledgedMinor)} / ${money(pool.target.minor)}`;
+  const { collected, words } = usePoolState(pool);
 
   return (
     <Link to="/pools/$poolId" params={{ poolId: pool.id }} className={card}>
@@ -90,7 +105,7 @@ function PoolCard({ pool }: { pool: PoolSummary }) {
         title={pool.title}
         person={pool.recipient?.displayName}
         words={`${t("home.together")}: ${words}`}
-        done={false}
+        done={collected}
       />
     </Link>
   );

@@ -1,6 +1,7 @@
 import type { EventDetails } from "@present/contracts";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
+import { say } from "../../toast.js";
 import { primaryButton } from "../auth/field.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
@@ -31,7 +32,7 @@ export function SantaDesk({ event, santa }: { event: EventDetails; santa: Santa 
       <div role="status">
         {drawn && (
           <p
-            className={`mb-3 rounded-button bg-soft p-4 ${santa.needsRedraw ? "font-bold" : "text-ok-text"}`}
+            className={`mb-3 animate-pop rounded-button bg-soft p-4 ${santa.needsRedraw ? "font-bold" : "text-ok-text"}`}
           >
             {t(santa.needsRedraw ? "santa.broken" : "santa.done")}
           </p>
@@ -61,8 +62,8 @@ function Draw({
   const name = t(drawn ? "santa.redraw" : "santa.draw");
   const details = [
     drawn && t("santa.allChange"),
-    t("santa.inDraw", { total: coming }),
-    silent > 0 && t("santa.silent", { total: silent }),
+    t("santa.inDraw", { count: coming }),
+    silent > 0 && t("santa.silent", { count: silent }),
     hint && t(hint),
   ].filter(Boolean);
 
@@ -84,11 +85,10 @@ function Draw({
           action={name}
           calm
           onConfirm={() =>
-            action.mutate({
-              method: "POST",
-              path: `events/${eventId}/draw`,
-              body: { again: drawn },
-            })
+            action.mutate(
+              { method: "POST", path: `events/${eventId}/draw`, body: { again: drawn } },
+              { onSuccess: () => say("drawn") },
+            )
           }
         />
       )}

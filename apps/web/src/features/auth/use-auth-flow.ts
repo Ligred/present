@@ -1,12 +1,15 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { useRef, useState } from "react";
 import { supabase } from "../../auth/supabase.js";
+import { say } from "../../toast.js";
 import {
   errorKey,
   isTaken,
+  isWholeCode,
   loadPending,
   needsCaptcha,
   savePending,
+  showsCodeHint,
   type FormStep,
   type Step,
   type Values,
@@ -29,14 +32,12 @@ export function useAuthFlow(onSignedIn: () => void) {
   const verified = useRef(false);
   // a reload forgets the password, which is never stored, so the code step asks for it again
   const [askPassword, setAskPassword] = useState(pending.step === "confirm");
-  const [resent, setResent] = useState(false);
   // an unconfirmed sign-in is owed a code as soon as there is a fresh CAPTCHA token
   const owesCode = useRef(false);
 
   const go = (next: Step) => {
     savePending(next, values.email);
     setError(undefined);
-    setResent(false);
     if (next === "confirm") setAskPassword(false);
     setStep(next);
   };
@@ -129,7 +130,6 @@ export function useAuthFlow(onSignedIn: () => void) {
   async function resend(token: string, quiet: string[] = []): Promise<boolean> {
     setBusy(true);
     setError(undefined);
-    setResent(false);
     const { error: failed } = await supabase.auth.resend({
       type: "signup",
       email: values.email,
@@ -142,7 +142,7 @@ export function useAuthFlow(onSignedIn: () => void) {
   }
 
   async function sendNewCode() {
-    if (!busy) setResent(await resend(captcha));
+    if (!busy && (await resend(captcha))) say("resent");
   }
 
   const onCaptcha = (token: string) => {
@@ -153,7 +153,10 @@ export function useAuthFlow(onSignedIn: () => void) {
     void resend(token, ["over_email_send_rate_limit"]);
   };
 
-  const canSubmit = !busy && (!needsCaptcha(step) || captcha !== "");
+  const canSubmit =
+    !busy &&
+    (!needsCaptcha(step) || captcha !== "") &&
+    (!showsCodeHint(step) || isWholeCode(values.code));
 
   async function submit() {
     if (step === "welcome" || busy) return;
@@ -175,7 +178,6 @@ export function useAuthFlow(onSignedIn: () => void) {
     canSubmit,
     attempt,
     askPassword,
-    resent,
     canResend: !busy && captcha !== "",
     sendNewCode,
     onCaptcha,

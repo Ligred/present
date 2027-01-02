@@ -9,6 +9,16 @@ export function usePoolMoney({ target }: Pick<PoolSummary, "target">) {
   return (minor: number) => formatPrice({ minor, currency: target.currency }, i18n.language);
 }
 
+/** How a pool stands, for a row or a card: what is pledged of what is needed, until it is all there. */
+export function usePoolState(pool: PoolSummary) {
+  const { t } = useTranslation();
+  const money = usePoolMoney(pool);
+  const { pledgedMinor, target } = pool;
+  const collected = pledgedMinor >= target.minor;
+  const words = collected ? t("pool.collected") : `${money(pledgedMinor)} / ${money(target.minor)}`;
+  return { collected, words };
+}
+
 /** How much is pledged, of how much, and what is still missing (US5.2). */
 export function PoolProgress({
   pool,
@@ -33,7 +43,7 @@ export function PoolProgress({
         aria-valuetext={`${money(pledgedMinor)} ${t("pool.of", { target: money(target.minor) })}`}
       >
         <MeterTrack className="h-3 overflow-hidden rounded-pill bg-soft">
-          <MeterIndicator className="h-full rounded-pill bg-ok" />
+          <MeterIndicator className="h-full animate-fill rounded-pill bg-ok" />
         </MeterTrack>
       </Meter>
       {/* nothing more is asked for once it is over */}

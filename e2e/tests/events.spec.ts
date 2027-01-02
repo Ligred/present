@@ -5,9 +5,13 @@ import {
   button,
   dialog,
   expectNoViolations,
+  expectTold,
   heading,
   newList,
   party,
+  pickDay,
+  picker,
+  pickNames,
   picture,
   signUp,
   visitor,
@@ -33,7 +37,7 @@ async function newEvent(page: Page, title: string, { santa }: { santa: boolean }
   await page.goto("/events/new");
   if (!santa) await page.getByRole("radio", { name: /^Свято/ }).check();
   await page.getByLabel("Назва").fill(title);
-  await page.getByLabel("Коли").fill(day(30));
+  await pickDay(page, day(30));
   await expect(page.getByLabel("Група")).toContainText("Сім’я");
 }
 
@@ -61,18 +65,16 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
 
   await newEvent(first, "День народження", { santa: false });
   // everyone in the group is asked, until someone turns out to be whom it is for
-  await expect(first.getByRole("checkbox")).toHaveCount(2);
+  const invited = picker(first, "Кого кличемо");
+  await expect(invited).toHaveText(/Ірина, Оля$/);
   await first.getByLabel("Для кого").selectOption({ label: "Оля" });
-  await expect(first.getByRole("checkbox")).toHaveCount(1);
-  await expect(first.getByRole("checkbox", { name: "Ірина" })).toBeChecked();
-  await expect(first.getByText(/Оля побачить подію і хто прийде/)).toBeVisible();
+  await expect(invited).toHaveText(/Кого кличемоІрина$/);
+  await expect(first.getByText(/Оля побачить подію й тих, хто прийде/)).toBeVisible();
   await first.getByLabel("Бюджет на подарунок").fill("1500");
-  await first.getByLabel("Коли").fill(day(-3));
-  await expect(first.getByText("Ця дата вже минула. Обери іншу.")).toBeVisible();
-  await first.getByLabel("Коли").fill(day(30));
   await expectNoViolations(first);
   await picture(first, "event-new-occasion");
   await button(first, "Створити подію").click();
+  await expectTold(first, "Створено");
 
   await expect(heading(first, "День народження")).toBeVisible();
   await expect(participant(first, "Ірина")).toContainText("без відповіді");
@@ -103,7 +105,7 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
   await second.getByLabel("Що даруємо").fill("Квиток");
   await second.getByLabel("Скільки треба").fill("3000");
   await expect(dialog(second).getByLabel("Група")).toHaveCount(0);
-  await dialog(second).getByRole("checkbox", { name: "Андрій" }).check();
+  await pickNames(second, "Кого кличемо", "Андрій");
   await expectNoViolations(second);
   await picture(second, "event-pool-start");
   await dialog(second).getByRole("button", { name: "Почати збір" }).click();
@@ -129,6 +131,7 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
   await button(first, "Скасувати подію").click();
   await expect(question(first)).toContainText("Спільні збори, якщо вони є, триватимуть.");
   await confirmWith(first, "Скасувати подію");
+  await expectTold(first, "Скасовано");
   await expect(first.getByText("Подію скасовано.")).toBeVisible();
   await expect(button(first, "Дії з подією")).toHaveCount(0);
   await second.goto("/events");
@@ -142,7 +145,7 @@ async function santaOfFour(page: Page, browser: Browser) {
   const { first, second } = await party(page, browser);
   const third = await visitor(browser);
   await page.goto("/people");
-  await page.getByRole("link", { name: /Сім’я Учасників/ }).click();
+  await page.getByRole("link", { name: /Сім’я \d+ люд/ }).click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   await third.goto(await page.getByLabel("Посилання").inputValue());
@@ -152,7 +155,9 @@ async function santaOfFour(page: Page, browser: Browser) {
   await expect(heading(third, "🏡 Сім’я")).toBeVisible();
 
   await newEvent(page, "Новий рік", { santa: true });
-  await expect(page.getByRole("checkbox")).toHaveCount(3);
+  for (const name of ["Андрій", "Дід", "Ірина"]) {
+    await expect(picker(page, "Кого кличемо")).toContainText(name);
+  }
   await button(page, "Створити подію").click();
   await expect(heading(page, "Новий рік")).toBeVisible();
   return { first, second, third };
@@ -203,7 +208,7 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
     await expect(dialog(page)).toHaveCount(0);
   }
   await button(page, "Провести жеребкування").click();
-  await expect(question(page)).toContainText("Беруть участь: 4.");
+  await expect(question(page)).toContainText("Беруть участь 4 людини.");
   await expect(question(page)).toContainText("зовсім мало вибору");
   await expectNoViolations(page);
   await picture(page, "santa-draw-question");
@@ -221,6 +226,7 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   }
   await button(page, "Провести жеребкування").click();
   await confirmWith(page, "Провести жеребкування");
+  await expectTold(page, "Жеребкування проведено");
   await expect(page.getByText(/Готово\. Кожен бачить лише свого отримувача/)).toBeVisible();
   await expectNoViolations(page);
   await picture(page, "santa-drawn-organizer");
@@ -312,7 +318,7 @@ test("a guest answers but cannot plan, and someone taken out sees the event no m
   await confirmWith(page, "Прибрати з події");
   await expect(participant(page, "Андрій")).toHaveCount(0);
   await friend.reload();
-  await expect(heading(friend, "Нічого немає")).toBeVisible();
+  await expect(heading(friend, "Тут нічого немає")).toBeVisible();
   await expect(friend.getByText("Такої події немає, або тебе в ній уже немає.")).toBeVisible();
   await button(page, "Покликати ще").click();
   await dialog(page).getByRole("checkbox", { name: "Андрій" }).check();

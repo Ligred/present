@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { english, keepAccountLanguage } from "./account.js";
+import { english, keepAccountLanguage, seeded } from "./account.js";
 import { homeTitle } from "./home-title.js";
 
 const tabs = [
   { link: "Головна", path: "/", title: homeTitle.uk },
-  { link: "Списки", path: "/lists", title: "Списки" },
-  { link: "Додати", path: "/new", title: "Додати" },
+  { link: "Списки", path: "/lists", title: "Мої списки" },
   { link: "Дарую", path: "/gifting", title: "Я дарую" },
   { link: "Люди", path: "/people", title: "Люди" },
 ];
@@ -154,7 +153,7 @@ test.describe("connection lost mid-session", () => {
     await expect(heading(page, "Немає зв’язку")).toBeVisible();
 
     await context.setOffline(false);
-    await expect(heading(page, "Списки")).toBeVisible();
+    await expect(heading(page, "Мої списки")).toBeVisible();
   });
 
   test("an unknown address that loses the connection shows the offline state", async ({
@@ -162,12 +161,12 @@ test.describe("connection lost mid-session", () => {
     context,
   }) => {
     await page.goto("/nothing-here");
-    await expect(heading(page, "Нічого немає")).toBeVisible();
+    await expect(heading(page, "Тут нічого немає")).toBeVisible();
 
     await context.setOffline(true);
     await expect(heading(page, "Немає зв’язку")).toBeVisible();
     await context.setOffline(false);
-    await expect(heading(page, "Нічого немає")).toBeVisible();
+    await expect(heading(page, "Тут нічого немає")).toBeVisible();
   });
 });
 
@@ -297,6 +296,12 @@ test.describe("deep links", () => {
     });
   }
 
+  test("/new opens directly with a query and a fragment", async ({ page }) => {
+    await page.goto("/new?q=%F0%9F%8E%81#top");
+    await expect(heading(page, "Створити")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button", { name: /^Бажання/ })).toBeVisible();
+  });
+
   const unknown = [
     "/подарунки",
     "/%F0%9F%8E%81",
@@ -319,7 +324,7 @@ test.describe("deep links", () => {
 
       await page.goto(path);
 
-      await expect(heading(page, "Нічого немає")).toBeVisible();
+      await expect(heading(page, "Тут нічого немає")).toBeVisible();
       await page.getByRole("link", { name: "На головну" }).click();
       await expect(heading(page, homeTitle.uk)).toBeVisible();
       expect(dialogs).toEqual([]);
@@ -336,7 +341,7 @@ test.describe("deep links", () => {
 
     await expect(heading(page, "Немає зв’язку")).toBeVisible();
     await context.setOffline(false);
-    await expect(heading(page, "Нічого немає")).toBeVisible();
+    await expect(heading(page, "Тут нічого немає")).toBeVisible();
   });
 });
 
@@ -355,11 +360,18 @@ test.describe("keyboard only", () => {
       await page.keyboard.press("Tab");
     }
 
-    for (const [index, tab] of tabs.entries()) {
+    const link = (name: string) => nav(page).getByRole("link", { name });
+    const stops = [
+      link("Головна"),
+      link("Списки"),
+      nav(page).getByRole("button", { name: "Створити" }),
+      link("Дарую"),
+      link("Люди"),
+    ];
+    for (const [index, stop] of stops.entries()) {
       if (index > 0) await page.keyboard.press("Tab");
-      const link = nav(page).getByRole("link", { name: tab.link });
-      await expect(link).toBeFocused();
-      expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+      await expect(stop).toBeFocused();
+      expect(await stop.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
     }
 
     await page.keyboard.press("Shift+Tab");
@@ -402,11 +414,13 @@ test.describe("every visible string is translated", () => {
       for (const path of screens) {
         await page.goto(path);
         // the language picker names English in English; Home greets the person by their own name
-        // and shows its first letter
+        // and shows its first letter, and so does the profile, with the address; Secret Santa is called so in both languages
         const text = (await screenText(page))
           .replace("English", "")
+          .replace("Secret Santa", "")
           .replace("Alice Test", "")
-          .replace(/^A$/m, "");
+          .replace(seeded.email, "")
+          .replace(/^A$/gm, "");
         expect(text, path).not.toMatch(/[A-Za-z]/);
       }
 

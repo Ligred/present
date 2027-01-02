@@ -9,10 +9,10 @@ import { softButton } from "../ui/buttons.js";
 import { Currency } from "../ui/currency.js";
 import { SheetFooter } from "../ui/sheet-footer.js";
 import { Sheet } from "../ui/sheet.js";
-import { useUnsaved } from "../ui/use-unsaved.js";
+import { useUnsavedFields } from "../ui/use-unsaved.js";
 import { typedPrice } from "../wishlists/money.js";
 import { AmountField, useAmount } from "./amount-field.js";
-import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
+import { PeopleField, shownAmong } from "../ui/people-choice.js";
 import { Select } from "../ui/select.js";
 import { hintFor, usePoolCandidates } from "./pool-people.js";
 
@@ -66,7 +66,12 @@ function useChoice(recipientId: string, itemId: string | undefined, event: PoolE
   );
   const [ticked, onChange] = useState<string[]>([]);
   const chosen = shownAmong(ticked, candidates);
-  return { groups, groupId, setGroup, choice: { candidates, error, retry, chosen, onChange } };
+  return {
+    groups,
+    groupId,
+    setGroup,
+    choice: { candidates, groupId, error, retry, chosen, onChange },
+  };
 }
 
 type Within = ReturnType<typeof usePoolCandidates>["within"];
@@ -101,11 +106,11 @@ export function StartPoolForm({
   const { t } = useTranslation();
   const formId = useId();
   const [title, setTitle] = useState("");
-  useUnsaved(title !== "");
   // a pool takes the whole wish, however many are asked for
   const price = wish?.price && { ...wish.price, minor: wish.price.minor * wish.quantity };
   const usable = price && price.minor <= maxPriceMinor ? price : null;
   const [currency, setCurrency] = useState(price?.currency ?? "UAH");
+  useUnsavedFields([title, currency]);
   const amount = useAmount(typedPrice(usable), currency);
   const { groups, groupId, setGroup, choice } = useChoice(recipient.userId, wish?.id, event);
   const { candidates, chosen: people } = choice;
@@ -134,10 +139,8 @@ export function StartPoolForm({
           onChange={({ target }) => setTitle(target.value)}
         />
       )}
-      <div className="grid grid-cols-2 items-start gap-3">
-        <AmountField amount={amount} label={t("pool.target")} />
-        <Currency value={currency} onChange={setCurrency} />
-      </div>
+      <AmountField amount={amount} label={t("pool.target")} />
+      <Currency value={currency} onChange={setCurrency} />
       {!event && (
         <Select label={t("pool.group")} value={groupId ?? ""} onChange={setGroup}>
           {groups.map((each) => (
@@ -148,7 +151,7 @@ export function StartPoolForm({
           <option value="">{t("pool.noGroup")}</option>
         </Select>
       )}
-      <PeopleChoice
+      <PeopleField
         {...choice}
         hint={t(event ? "event.onlyHere" : hintFor(wish !== undefined, groupId))}
         nobody={t(event ? "event.nobodyHere" : groupId ? "pool.nobodyInGroup" : "pool.nobody")}

@@ -2,12 +2,20 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { english, keepAccountLanguage } from "./account.js";
 import { homeTitle } from "./home-title.js";
-import { picture } from "./people.js";
+import {
+  button,
+  chip,
+  closeSheet,
+  dialog,
+  expectNoSidewaysScroll,
+  expectNoViolations,
+  expectTold,
+  picture,
+} from "./people.js";
 
 const tabs = [
   { link: "Головна", path: "/" },
   { link: "Списки", path: "/lists" },
-  { link: "Додати", path: "/new" },
   { link: "Дарую", path: "/gifting" },
   { link: "Люди", path: "/people" },
 ];
@@ -46,12 +54,11 @@ test.describe("shell in Ukrainian", () => {
   }) => {
     const title = page.getByRole("heading", { level: 1 });
     await page.goto("/lists");
-    await expect(page).toHaveTitle("Списки · present");
+    await expect(page).toHaveTitle("Мої списки · present");
     // whoever has just opened the app starts at the top of the page
     await expect(title).not.toBeFocused();
 
     for (const [link, name] of [
-      ["Додати", "Додати"],
       ["Дарую", "Я дарую"],
       ["Люди", "Люди"],
     ] as const) {
@@ -81,17 +88,87 @@ test.describe("shell in Ukrainian", () => {
 
   test("an unknown address says so and leads home", async ({ page }) => {
     await page.goto("/nothing-here");
-    await expect(heading(page, "Нічого немає")).toBeVisible();
+    await expect(heading(page, "Тут нічого немає")).toBeVisible();
     await page.getByRole("link", { name: "На головну" }).click();
     await expect(heading(page, homeTitle.uk)).toBeVisible();
   });
 
   test("tab targets are at least 44px", async ({ page }) => {
     await page.goto("/");
-    for (const link of await nav(page).getByRole("link").all()) {
-      const box = await link.boundingBox();
+    const links = await nav(page).getByRole("link").all();
+    for (const target of [...links, button(page, "Створити")]) {
+      const box = await target.boundingBox();
       expect(box?.width).toBeGreaterThanOrEqual(44);
       expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("the middle button makes things over the screen, which stays as it was (#16)", async ({
+    page,
+  }) => {
+    await page.goto("/gifting?tab=past");
+    const chosen = chip(page, "Минулі");
+    await expect(chosen).toBeChecked();
+    const create = button(page, "Створити");
+    await create.click();
+    await expect(dialog(page).getByRole("button")).toHaveText([
+      "",
+      /^Бажання/,
+      /^Список/,
+      /^Подію/,
+      /^Групу/,
+    ]);
+    await expectNoViolations(page);
+    await picture(page, "create");
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(create).toBeFocused();
+    await expect(chosen).toBeChecked();
+
+    await create.click();
+    await button(page, /^Список/).click();
+    await expect(page.getByLabel("Назва")).toBeVisible();
+    await closeSheet(page);
+    await create.click();
+    await button(page, /^Подію/).click();
+    await expect(page).toHaveURL("/events/new");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(heading(page, "Нова подія")).toBeFocused();
+    await page.goBack();
+    await expect(chosen).toBeChecked();
+  });
+
+  test("nothing can be made while there is no connection (#16)", async ({ page, context }) => {
+    await page.goto("/lists");
+    await button(page, "Створити").click();
+    await button(page, /^Бажання/).click();
+    await page.getByLabel("Назва").fill("Синя чашка");
+    await context.setOffline(true);
+    await expect(heading(page, "Немає зв’язку")).toBeVisible();
+    await expect(page.getByLabel("Назва")).toBeHidden();
+    await expect(page.locator("nav button:visible")).toBeDisabled();
+    await context.setOffline(false);
+    await expect(page.getByLabel("Назва")).toHaveValue("Синя чашка");
+  });
+
+  test("on a narrow phone nothing scrolls sideways or ends under the bar (#16)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    for (const path of ["/", "/lists", "/new", "/gifting", "/events", "/people", "/profile"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await expectNoSidewaysScroll(page);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const end = await page.evaluate(() => {
+        const main = document.querySelector("main");
+        return main
+          ? main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom)
+          : Infinity;
+      });
+      const top = (await nav(page).boundingBox())?.y ?? 0;
+      expect(end, path).toBeLessThanOrEqual(top);
     }
   });
 
@@ -156,7 +233,7 @@ test.describe("installable and offline", () => {
     await expect(heading(page, "Немає зв’язку")).toBeVisible();
 
     await context.setOffline(false);
-    await expect(heading(page, "Списки")).toBeVisible();
+    await expect(heading(page, "Мої списки")).toBeVisible();
   });
 
   test.describe("signed out", () => {
@@ -171,7 +248,7 @@ test.describe("installable and offline", () => {
       for (const path of ["/shared#x", "/welcome", "/invite#x"]) {
         await page.goto(path);
         await expect(heading(page, "Немає зв’язку")).toBeVisible();
-        await expect(page.getByRole("status")).toHaveCount(0);
+        await expect(page.getByText("Завантажуємо")).toBeHidden();
       }
       await picture(page, "invite-offline");
       await context.setOffline(false);
@@ -180,7 +257,7 @@ test.describe("installable and offline", () => {
 
     test("what was typed to sign in waits for the connection (#35)", async ({ page, context }) => {
       await page.goto("/welcome");
-      await page.getByRole("button", { name: "Увійти поштою" }).click();
+      await page.getByRole("button", { name: "Увійти з поштою" }).click();
       await page.getByLabel("Пошта").fill("alice@example.test");
       await context.setOffline(true);
       await expect(heading(page, "Немає зв’язку")).toBeVisible();
@@ -239,6 +316,13 @@ test.describe("review follow-ups", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(themeColor(page)).toHaveAttribute("content", "#ffffff");
+  });
+
+  test("an app that was just installed says so", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+    await expectTold(page, "present на головному екрані");
   });
 
   test("an iPad that presents itself as a Mac gets the install hint", async ({ page }) => {

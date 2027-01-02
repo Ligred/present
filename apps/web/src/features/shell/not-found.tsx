@@ -1,17 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { linkButton } from "../ui/buttons.js";
-import { Screen } from "./screen.js";
+import { StatusScreen } from "./status-screen.js";
 
 export function NotFound({ body }: { body?: string }) {
   const { t } = useTranslation();
 
   return (
-    <Screen title={t("notFound.title")}>
-      <p className="mb-4 text-muted">{body ?? t("notFound.body")}</p>
+    <StatusScreen icon="search" title={t("notFound.title")} body={body ?? t("notFound.body")}>
       <Link to="/" className={linkButton}>
         {t("notFound.home")}
       </Link>
-    </Screen>
+    </StatusScreen>
   );
 }

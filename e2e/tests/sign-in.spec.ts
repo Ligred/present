@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
+import { codeField, confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
 import { homeTitle } from "./home-title.js";
-import { picture } from "./people.js";
+import { expectTold, picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -12,7 +12,7 @@ const heading = (page: Page, name: string | RegExp) =>
 async function signOut(page: Page) {
   await page.goto("/profile");
   await page.getByRole("button", { name: "Вийти" }).click();
-  await expect(page.getByRole("button", { name: "Увійти поштою" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Увійти з поштою" })).toBeVisible();
 }
 
 test("a signed-out visitor is asked to sign in and then returns to the link", async ({ page }) => {
@@ -98,13 +98,13 @@ test("a password reset sets a new password and ends other sessions", async ({ pa
   const other = await browser.newContext({ locale: "uk-UA" });
   const second = await other.newPage();
   await second.goto("/welcome");
-  await second.getByRole("button", { name: "Увійти поштою" }).click();
+  await second.getByRole("button", { name: "Увійти з поштою" }).click();
   await second.getByRole("button", { name: "Не пам’ятаю пароль" }).click();
   await second.getByLabel("Пошта").fill(email);
   await page.waitForTimeout(1100);
   const sentBefore = Date.now();
   await second.getByRole("button", { name: "Надіслати код" }).click();
-  await second.getByLabel("Код").fill(await emailCode(email, sentBefore));
+  await codeField(second).fill(await emailCode(email, sentBefore));
   await second.getByLabel("Новий пароль").fill("third-password-3");
   await second.getByRole("button", { name: "Зберегти пароль" }).click();
   await expect(heading(second, homeTitle.uk)).toBeVisible();
@@ -138,12 +138,12 @@ test("a birthday can be added and cleared, and signing out forgets the person", 
   await page.getByLabel("День", { exact: true }).selectOption("29");
   await page.getByLabel("Місяць", { exact: true }).selectOption("2");
   await page.getByRole("button", { name: "Зберегти", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Збережено");
+  await expectTold(page, "Збережено");
   await page.reload();
   await expect(page.getByLabel("День", { exact: true })).toHaveValue("29");
 
   await page.getByRole("button", { name: "Прибрати дату" }).click();
-  await expect(page.getByRole("status")).toHaveText("Збережено");
+  await expectTold(page, "Збережено");
   await page.reload();
   await expect(page.getByLabel("День", { exact: true })).toHaveValue("");
 
@@ -162,7 +162,7 @@ test("the entry screens pass axe", async ({ page }) => {
     expect(violations).toEqual([]);
   };
   await check();
-  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await page.getByRole("button", { name: "Увійти з поштою" }).click();
   await check();
 });
 
@@ -182,7 +182,7 @@ test("an unconfirmed email gets a code on sign-in and can ask for another", asyn
   await page.waitForTimeout(1100);
   const atResend = Date.now();
   await page.getByRole("button", { name: "Надіслати новий код" }).click();
-  await expect(page.getByRole("status")).toHaveText("Надіслали новий код.");
+  await expectTold(page, "Новий код надіслано");
   await confirm(page, await emailCode(email, atResend));
 
   await expect(heading(page, homeTitle.uk)).toBeVisible();
@@ -214,7 +214,7 @@ test("a code step resumed after a reload asks for the password again", async ({ 
 
 test("registering with a taken address leads to signing in", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await page.getByRole("button", { name: "Увійти з поштою" }).click();
   await page.getByRole("button", { name: "Створити акаунт" }).click();
   await page.getByLabel("Ім’я").fill("Аліса");
   await page.getByLabel("Пошта").fill(seeded.email);

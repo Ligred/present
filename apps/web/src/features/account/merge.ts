@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../../api/client.js";
 import { useMe } from "../../api/me.js";
 import { supabase } from "../../auth/supabase.js";
+import { say } from "../../toast.js";
 
 // kept for this tab only: it survives the redirect of a Google sign-in
 const key = "present.merge";
@@ -61,6 +62,7 @@ export function usePendingMerge() {
       if (!me || !guest) return true;
       try {
         await merge(guest, me.id);
+        say("merged");
       } finally {
         // also after a refusal: everything may have moved with only the answer lost
         if (!waitingGuest(me.id)) {

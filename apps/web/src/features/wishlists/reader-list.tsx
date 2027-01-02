@@ -29,6 +29,7 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
     <Screen
       title={t("list.of", { name: list.owner.displayName })}
       face={list.owner}
+      width="wishes"
       back={{ to: "/people" }}
     >
       {connection?.birthday && <BirthdayLine birthday={connection.birthday} />}
@@ -120,7 +121,7 @@ function Wishes({
         </p>
       )}
       <ReaderItems items={shown} mark={mark}>
-        {(item) => <ClaimPanel item={item} owner={owner} onGone={onGone} />}
+        {(item, close) => <ClaimPanel item={item} owner={owner} onGone={onGone} close={close} />}
       </ReaderItems>
     </>
   );

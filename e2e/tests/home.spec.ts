@@ -5,6 +5,7 @@ import {
   closeSheet,
   dialog,
   expectNoViolations,
+  expectTold,
   heading,
   newList,
   party,
@@ -28,7 +29,7 @@ async function setBirthday(page: Page, fromNow: number) {
   await form.getByLabel("День", { exact: true }).selectOption(String(date.getDate()));
   await form.getByLabel("Місяць").selectOption(String(date.getMonth() + 1));
   await button(page, "Зберегти").first().click();
-  await expect(page.getByText("Збережено")).toBeVisible();
+  await expectTold(page, "Збережено");
 }
 
 test("home leads to the nearest birthday, the gifts, the groups and the people", async ({
@@ -44,8 +45,8 @@ test("home leads to the nearest birthday, the gifts, the groups and the people",
   await first.goto("/");
   await expect(heading(first, "Скоро свята")).toBeVisible();
   const hero = first.getByRole("link", { name: /Оля.*День народження/ });
-  await expect(hero).toContainText("через 12 дн.");
-  await expect(hero).toContainText("Бажань: 2, вільних: 2");
+  await expect(hero).toContainText("через 12 днів");
+  await expect(hero).toContainText("2 бажання, 2 вільні");
   // each person once: Оля leads, so she is not among the others
   await expect(part(first, "Близькі").getByRole("listitem")).toHaveText([/Ірина/]);
   await expect(part(first, "Ти даруєш")).toHaveCount(0);
@@ -59,7 +60,7 @@ test("home leads to the nearest birthday, the gifts, the groups and the people",
   await expect(dialog(first).getByText("Ти це даруєш.", { exact: false })).toBeVisible();
 
   await first.goto("/");
-  await expect(hero).toContainText("вільних: 1");
+  await expect(hero).toContainText("1 вільне");
   const giving = part(first, "Ти даруєш");
   await giving.getByRole("button", { name: "Чашка, Оля, Ще не куплено" }).click();
   await button(first, "Позначити купленим").click();
@@ -76,7 +77,7 @@ test("home leads to the nearest birthday, the gifts, the groups and the people",
   await owner.goto("/");
   await expect(part(owner, "Близькі")).toBeVisible();
   await expect(part(owner, "Ти даруєш")).toHaveCount(0);
-  await expect(owner.getByRole("main")).not.toContainText("вільних: 1");
+  await expect(owner.getByRole("main")).not.toContainText("1 вільне");
   await expect(owner.getByRole("main")).not.toContainText("Чашка");
 });
 
@@ -107,7 +108,7 @@ test("a guest’s home has their group and no way to make another", async ({ pag
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill("Сім’я");
   await page.getByRole("radio", { name: "Дім" }).check();
-  await button(page, "Створити групу").click();
+  await dialog(page).getByRole("button", { name: "Створити групу" }).click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   const guest = await visitor(browser);

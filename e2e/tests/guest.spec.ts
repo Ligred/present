@@ -1,14 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { confirm, emailCode, newEmail, register, signIn } from "./account.js";
-import { picture } from "./people.js";
+import { codeField, confirm, emailCode, newEmail, register, signIn } from "./account.js";
+import { expectTold, picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
 const password = "a-password-123";
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const codeField = (page: Page) => page.getByLabel("Код", { exact: true });
 
 async function fresh(browser: Browser) {
   const context = await browser.newContext({
@@ -35,7 +34,7 @@ async function invitation(browser: Browser) {
   await button(owner, "Нова група").click();
   await owner.getByLabel("Назва").fill("Сім’я");
   await owner.getByRole("radio", { name: "Дім" }).check();
-  await button(owner, "Створити групу").click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Створити групу" }).click();
   await expect(heading(owner, "🏡 Сім’я")).toBeVisible();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
@@ -71,6 +70,7 @@ test("a guest joins by link, adds an email and keeps the membership", async ({ b
   await codeField(guest).fill(await emailCode(email));
   await button(guest, "Підтвердити").click();
 
+  await expectTold(guest, "Акаунт створено. Усе на місці");
   await expect(guest.getByRole("heading", { name: "Зберегти доступ" })).toHaveCount(0);
   await guest.goto(group);
   await expect(mine(guest)).not.toContainText("гість");
@@ -106,7 +106,7 @@ test("a guest who waits for the code can go on after a reload, a new code or a t
   await guest.waitForTimeout(1500);
   const asked = Date.now();
   await button(guest, "Надіслати новий код").click();
-  await expect(guest.getByText("Надіслали новий код.")).toBeVisible();
+  await expectTold(guest, "Новий код надіслано");
   await codeField(guest).fill(await emailCode(email, asked));
   // it was never stored, so it is asked for again
   await guest.getByLabel("Новий пароль").fill(password);
@@ -146,6 +146,7 @@ test("a guest merges into an existing account, and a wrong password changes noth
   await button(guest, "Надіслати код").click();
   await guest.getByLabel("Пароль", { exact: true }).fill(password);
   await button(guest, "Увійти й перенести").click();
+  await expectTold(guest, "Перенесено у твій акаунт");
   await expect(guest.getByLabel("Ім’я")).toHaveValue("Андрій");
   await expect(button(guest, "Увійти й перенести")).toHaveCount(0);
 
@@ -169,7 +170,7 @@ test("a guest deletes the account and is gone from the group", async ({ browser 
   await guest.getByLabel("Напиши «видалити», щоб підтвердити").fill("видалити");
   await final.click();
 
-  await expect(button(guest, "Увійти поштою")).toBeVisible();
+  await expect(button(guest, "Увійти з поштою")).toBeVisible();
   await owner.reload();
   await expect(heading(owner, "🏡 Сім’я")).toBeVisible();
   await expect(mine(owner)).toHaveCount(0);
@@ -206,7 +207,7 @@ test("a guest who does not fit into the account waits, and moves later (#31)", a
   expect((await moved).status()).toBe(204);
   await expect(guest.getByRole("alert")).toHaveCount(0);
   await guest.goto("/people");
-  await expect(guest.getByRole("link", { name: /Сім’я Учасників/ })).toBeVisible();
+  await expect(guest.getByRole("link", { name: /Сім’я \d+ люд/ })).toBeVisible();
 });
 
 test("a guest whose group is gone is told so on every tab (#39)", async ({ browser }) => {
@@ -216,7 +217,7 @@ test("a guest whose group is gone is told so on every tab (#39)", async ({ brows
   const noGroup = guest.getByRole("heading", { name: "Ти зараз не в групі" });
   const tab = (name: string) => guest.getByRole("navigation").getByRole("link", { name });
   await tab("Списки").click();
-  await expect(heading(guest, "Списки")).toBeVisible();
+  await expect(heading(guest, "Мої списки")).toBeVisible();
 
   await owner.reload();
   await button(owner, "Дії: Гість Петро").click();

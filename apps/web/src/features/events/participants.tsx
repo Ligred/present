@@ -7,6 +7,7 @@ import { Avatar } from "../ui/avatar.js";
 import { row, softButton } from "../ui/buttons.js";
 import { Sheet } from "../ui/sheet.js";
 import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
+import { Rising } from "../ui/rising.js";
 import { InviteMore } from "./event-menu.js";
 
 type Participant = EventDetails["participants"][number];
@@ -20,12 +21,12 @@ export function Participants({ event, myId }: { event: EventDetails; myId: strin
   const kind = event.santa ? "santa" : "occasion";
 
   return (
-    <section aria-labelledby="participants" className="mt-6 lg:mt-0">
+    <section aria-labelledby="participants">
       <h2 id="participants" className="mb-2 text-title font-extrabold">
         {t("pool.members")}
       </h2>
       {participants.length === 0 && <p className="mb-2 text-muted">{t("event.nobody")}</p>}
-      <ul ref={list} tabIndex={-1} className="mb-4 outline-none">
+      <Rising ref={list} tabIndex={-1} className="mb-4 outline-none">
         {participants.map((person) => (
           <li key={person.userId} className={row}>
             <Avatar person={person} className="size-11" />
@@ -49,7 +50,7 @@ export function Participants({ event, myId }: { event: EventDetails; myId: strin
             {mayChange && person.userId !== myId && <TakeOut event={event} person={person} />}
           </li>
         ))}
-      </ul>
+      </Rising>
       {mayChange && (
         <Sheet trigger={t("pool.inviteMore")} className={softButton} title={t("pool.inviteMore")}>
           {(close) => <InviteMore event={event} close={close} />}
@@ -78,6 +79,7 @@ function TakeOut({ event, person }: { event: EventDetails; person: Participant }
         method: "DELETE",
         path: `events/${event.id}/participants/${person.userId}`,
       }),
+    said: "removed",
   };
 
   return <ActionMenu label={t("group.actions", { name })} actions={[remove]} />;

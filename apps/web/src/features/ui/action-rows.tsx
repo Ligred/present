@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { say } from "../../toast.js";
 import { ActionFace, actionRow, type Action } from "./action-face.js";
 import { ActionQuestions } from "./action-questions.js";
 
@@ -45,6 +46,7 @@ function ActionRow({ action, ask, done }: { action: Action; ask: () => void; don
       }
     }
     done();
+    if (action.said) say(action.said);
   };
 
   return (

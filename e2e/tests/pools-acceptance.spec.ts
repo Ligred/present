@@ -7,6 +7,7 @@ import {
   heading,
   openList,
   party,
+  pickNames,
   picture,
 } from "./people.js";
 
@@ -25,7 +26,7 @@ async function startPool(organizer: Page, wish: RegExp, ...people: string[]) {
   await button(organizer, wish).click();
   await button(organizer, "Скинутися разом").click();
   await organizer.getByLabel("Скільки треба").fill("3000");
-  for (const name of people) await dialog(organizer).getByRole("checkbox", { name }).check();
+  await pickNames(organizer, "Кого кличемо", ...people);
   await button(organizer, "Почати збір").click();
   await expect(organizer).toHaveURL(/\/pools\/[\da-f-]+$/);
   return organizer.url();
@@ -41,7 +42,7 @@ test("someone was faster: no pool starts, and the wish shows as taken (FR-024)",
   await button(first, /Камера/).click();
   await button(first, "Скинутися разом").click();
   await first.getByLabel("Скільки треба").fill("3000");
-  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await pickNames(first, "Кого кличемо", "Ірина");
 
   await openList(second);
   await button(second, /Камера/).click();
@@ -145,7 +146,7 @@ test("a long name fits a narrow phone, in English too, and passes on when its or
 
   // the owner of the group, whom the present is for, removes the organizer and learns nothing
   await page.goto("/people");
-  await page.getByRole("link", { name: /Сім’я Учасників/ }).click();
+  await page.getByRole("link", { name: /Сім’я \d+ люд/ }).click();
   await button(page, "Дії: Андрій").click();
   await button(page, "Прибрати з групи").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Прибрати з групи" }).click();
@@ -155,5 +156,5 @@ test("a long name fits a narrow phone, in English too, and passes on when its or
   await expect(second.getByText("Out of the pool")).toBeVisible();
   await expect(button(second, "Mark as bought")).toBeVisible();
   await first.goto(address);
-  await expect(heading(first, "Нічого немає")).toBeVisible();
+  await expect(heading(first, "Тут нічого немає")).toBeVisible();
 });

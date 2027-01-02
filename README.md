@@ -29,7 +29,7 @@ In a second terminal, in the same folder, fill it with people, lists, gifts and 
 pnpm demo-data
 ```
 
-Open <http://localhost:5173> and choose "Увійти поштою" ("Continue with email" in English). The password is `local-test-password`:
+Open <http://localhost:5173> and choose "Увійти з поштою" ("Sign in with email" in English). The password is `local-test-password`:
 
 | Email | Who |
 | --- | --- |

@@ -7,6 +7,7 @@ import {
   expectNoViolations,
   heading,
   newList,
+  pickNames,
   picture,
   signUp,
   visitor,
@@ -47,7 +48,7 @@ test("a closed list takes the reserved gift away and leaves the title of the bou
   await dialog(page)
     .getByRole("radio", { name: /Вибрані люди й групи/ })
     .check();
-  await dialog(page).getByRole("checkbox", { name: "🏡 Сім’я" }).check();
+  await pickNames(page, "Хто саме", "🏡 Сім’я");
   await button(page, "Зберегти").click();
   await expect(button(page, "Бачать: група «Сім’я»")).toBeVisible();
   await friend.goto("/people");
@@ -95,7 +96,7 @@ test("by link, only an account learns what is taken, and a name only who knows t
   await expect(heading(friend, "Мої бажання", 2)).toBeVisible();
   await button(friend, /Плед/).click();
   await dialog(friend)
-    .getByRole("checkbox", { name: /Показати моє ім’я/ })
+    .getByRole("switch", { name: /Показати моє ім’я/ })
     .check();
   await button(friend, "Подарую це").click();
   await expect(dialog(friend)).toContainText("Ти це даруєш.");

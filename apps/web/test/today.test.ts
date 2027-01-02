@@ -20,7 +20,7 @@ vi.mock("react", async (original) => ({
 }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, { days }: { days?: number } = {}) => `${key} ${days ?? ""}`,
+    t: (key: string, { count }: { count?: number } = {}) => `${key} ${count ?? ""}`,
     i18n: { language: "en" },
   }),
 }));
@@ -53,12 +53,12 @@ function open(birthday: NonNullable<Person["birthday"]> = { day: 4, month: 1 }) 
 
 it("counts the days again when the app is opened the next day", () => {
   const { shown, close } = open();
-  expect(shown[0]).toContain("people.daysLeft 2");
+  expect(shown[0]).toContain("days.in 2");
   // the device slept, and no timer went off
   vi.setSystemTime(new Date(2027, 0, 4, 8));
   page.dispatchEvent(new Event("visibilitychange"));
   expect(shown).toHaveLength(2);
-  expect(shown[1]).toContain("people.today");
+  expect(shown[1]).toContain("days.today");
   close();
 });
 
@@ -69,7 +69,7 @@ it("counts them again after midnight on a screen that is looked at, and only the
   expect(shown).toHaveLength(1);
   vi.advanceTimersByTime(2 * 60_000);
   expect(shown).toHaveLength(2);
-  expect(shown[1]).toContain("people.daysLeft 1");
+  expect(shown[1]).toContain("days.tomorrow");
   close();
   vi.advanceTimersByTime(48 * 60 * 60_000);
   expect(shown).toHaveLength(2);
@@ -87,9 +87,9 @@ it.each([
   process.env.TZ = place;
   vi.setSystemTime(new Date(before));
   const { shown, close } = open(birthday);
-  expect(shown[0]).toContain("people.daysLeft 2");
+  expect(shown[0]).toContain("days.in 2");
   vi.advanceTimersByTime(60_000);
   expect(shown).toHaveLength(2);
-  expect(shown[1]).toContain("people.daysLeft 1");
+  expect(shown[1]).toContain("days.tomorrow");
   close();
 });

@@ -1,27 +1,19 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useGroups } from "../../api/groups.js";
 import { useAddItem, useMyLists } from "../../api/wishlists.js";
+import { say } from "../../toast.js";
 import { useOpenNew } from "../shell/use-open-new.js";
 import { Failure } from "../ui/failure.js";
-import { Sheet } from "../ui/sheet.js";
+import { Sheet, type Opener } from "../ui/sheet.js";
 import { ItemForm } from "./item-form.js";
 import { emptyItem } from "./item-values.js";
 
 /** Adds a wish to a list; someone without lists gets their first one with it. */
-export function NewItem({
-  trigger,
-  className,
-  listId,
-}: {
-  trigger: ReactNode;
-  className: string;
-  listId?: string;
-}) {
+export function NewItem({ listId, ...opener }: Opener & { listId?: string }) {
   const { t } = useTranslation();
 
   return (
-    <Sheet trigger={trigger} className={className} title={t("item.new")}>
+    <Sheet {...opener} title={t("item.new")}>
       {(close) => <Form listId={listId} close={close} />}
     </Sheet>
   );
@@ -56,6 +48,7 @@ function Form({ listId, close }: { listId: string | undefined; close: () => void
             {
               onSuccess: (id) => {
                 close();
+                say("added");
                 open({ to: "/lists/$listId", params: { listId: id } });
               },
             },
