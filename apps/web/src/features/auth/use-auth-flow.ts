@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { supabase } from "../../auth/supabase.js";
 import {
   errorKey,
+  isTaken,
   loadPending,
   needsCaptcha,
   savePending,
@@ -20,7 +21,7 @@ export function useAuthFlow(onSignedIn: () => void) {
     password: "",
     code: "",
   });
-  const [error, setError] = useState<ReturnType<typeof errorKey>>();
+  const [error, setError] = useState<ReturnType<typeof errorKey> | "auth.errors.taken">();
   const [busy, setBusy] = useState(false);
   const [captcha, setCaptcha] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -95,11 +96,17 @@ export function useAuthFlow(onSignedIn: () => void) {
       return failed;
     },
     async register() {
-      const { error: failed } = await supabase.auth.signUp({
+      const { data, error: failed } = await supabase.auth.signUp({
         email: values.email,
         password: values.password,
         options: { data: { name: values.name.trim() }, captchaToken: captcha },
       });
+      if (isTaken(data.user, failed)) {
+        change("password", "");
+        go("signIn");
+        setError("auth.errors.taken");
+        return null;
+      }
       if (!failed) go("confirm");
       return failed;
     },

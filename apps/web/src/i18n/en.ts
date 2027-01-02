@@ -24,6 +24,7 @@ export const en: Translation = {
     errors: {
       credentials: "Email or password do not match.",
       code: "The code is wrong or has expired.",
+      taken: "You may have an account already. Sign in or reset the password.",
       weakPassword: "The password needs at least 8 characters.",
       captcha: "The check did not pass. Try again.",
       tooMany: "Too many attempts. Wait a little.",

@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
 import { homeTitle } from "./home-title.js";
+import { picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -207,6 +208,26 @@ test("a code step resumed after a reload asks for the password again", async ({ 
   await signIn(page, email, "first-password-1");
   await expect(page.getByRole("alert")).toHaveText("Пошта або пароль не підходять.");
   await page.getByLabel("Пароль").fill("second-password-2");
+  await page.getByRole("button", { name: "Увійти", exact: true }).click();
+  await expect(heading(page, homeTitle.uk)).toBeVisible();
+});
+
+test("registering with a taken address leads to signing in", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await page.getByRole("button", { name: "Створити акаунт" }).click();
+  await page.getByLabel("Ім’я").fill("Аліса");
+  await page.getByLabel("Пошта").fill(seeded.email);
+  await page.getByLabel("Пароль").fill("another-password-1");
+  await page.getByRole("button", { name: "Зареєструватися" }).click();
+
+  await expect(heading(page, "Вхід")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Можливо, акаунт уже є. Увійди або віднови пароль.",
+  );
+  await expect(page.getByLabel("Пошта")).toHaveValue(seeded.email);
+  await picture(page, "sign-in-taken");
+  await page.getByLabel("Пароль").fill(seeded.password);
   await page.getByRole("button", { name: "Увійти", exact: true }).click();
   await expect(heading(page, homeTitle.uk)).toBeVisible();
 });
