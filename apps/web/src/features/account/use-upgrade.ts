@@ -14,19 +14,46 @@ type Step = "email" | "code" | "exists";
 
 // the code step must survive a reload while the person reads their mail; the password is not kept
 const key = "present.upgrade";
+/** What the sheet shows while it is open, so that a reload opens it there again. */
+const shownKey = "present.upgrade.shown";
 const keepEmail = (email: string) => sessionStorage.setItem(key, email);
-export const forgetUpgrade = () => sessionStorage.removeItem(key);
 /** The account is a full one as soon as the code is accepted, and still has no password then. */
 export const isUpgrading = () => sessionStorage.getItem(key) !== null;
+
+interface Shown {
+  /** First of all there is a choice of ways. */
+  step: "ways" | Step;
+  email: string;
+}
+
+export const keepShown = (shown: Shown) => sessionStorage.setItem(shownKey, JSON.stringify(shown));
+export const forgetShown = () => sessionStorage.removeItem(shownKey);
+export function forgetUpgrade() {
+  sessionStorage.removeItem(key);
+  forgetShown();
+}
+export function lastShown(): Shown | null {
+  const shown = sessionStorage.getItem(shownKey);
+  return shown === null ? null : (JSON.parse(shown) as Shown);
+}
+
+const beginning = (): { step: Step; email: string } => {
+  const waiting = sessionStorage.getItem(key);
+  if (waiting) return { step: "code", email: waiting };
+  const shown = lastShown();
+  return shown && shown.step !== "ways"
+    ? { step: shown.step, email: shown.email }
+    : { step: "email", email: "" };
+};
 
 /** Adds an email and password to a guest, or moves the guest into the account that has it. */
 export function useUpgrade() {
   const client = useQueryClient();
-  const [pending] = useState(() => sessionStorage.getItem(key) ?? "");
-  const [step, setStep] = useState<Step>(pending ? "code" : "email");
+  const [start] = useState(beginning);
+  const [step, setStep] = useState(start.step);
   // a reload forgets the password
-  const [askPassword, setAskPassword] = useState(pending !== "");
-  const [values, setValues] = useState({ email: pending, password: "", code: "" });
+  const [askPassword, setAskPassword] = useState(start.step === "code");
+  const [values, setValues] = useState({ email: start.email, password: "", code: "" });
   // a code is consumed once, even if saving the password then fails
   const [accepted, setAccepted] = useState(false);
   const { data: me } = useMe();
@@ -37,6 +64,7 @@ export function useUpgrade() {
   const [busy, setBusy] = useState(false);
   const [captcha, setCaptcha] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [resent, setResent] = useState(false);
   const { email, password } = values;
 
   async function sendCode(): Promise<AuthError | null> {
@@ -91,7 +119,10 @@ export function useUpgrade() {
       forgetGuest();
       setCaptcha("");
       setAttempt((value) => value + 1);
-    } else await client.resetQueries();
+    } else {
+      setDone(true);
+      await client.resetQueries();
+    }
     return failed;
   }
 
@@ -109,6 +140,7 @@ export function useUpgrade() {
   async function run(action: () => Promise<AuthError | null>): Promise<boolean> {
     setBusy(true);
     setError(undefined);
+    setResent(false);
     const failed = await action();
     if (failed) setError(errorKey(failed));
     setBusy(false);
@@ -137,9 +169,10 @@ export function useUpgrade() {
     submit: () => run(actions[step]),
     resend: async () => {
       // the address may have got an account meanwhile, and then no code was sent
-      if ((await run(sendCode)) && isUpgrading()) say("resent");
+      if ((await run(sendCode)) && isUpgrading()) setResent(true);
     },
     signInWithGoogle: () => run(googleAndMove),
+    resent,
     changeEmail,
     askPassword: askPassword || verified,
     verified,

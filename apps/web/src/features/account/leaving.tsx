@@ -4,41 +4,39 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/client.js";
 import { supabase } from "../../auth/supabase.js";
-import { Field, primaryButton, quietButton } from "../auth/field.js";
-import { dangerButton } from "../ui/buttons.js";
+import { Field } from "../auth/field.js";
+import { wideSoftButton } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
 import { forgetGuest } from "./merge.js";
 
-/** Signing out and deleting the account. */
-export function Leaving({ guest, onSignOut }: { guest: boolean; onSignOut: () => void }) {
+/** Signing out and deleting the account; neither happens before it is asked about. */
+export function Leaving({ guest, onSignOut }: { guest: boolean; onSignOut: () => Promise<void> }) {
   const { t } = useTranslation();
-  const signOut = () => {
-    forgetGuest();
-    onSignOut();
-  };
 
   return (
-    <>
-      {guest ? (
-        // a guest cannot come back, so this asks first
-        <Confirm
-          trigger={t("profile.signOut")}
-          title={t("account.signOutGuest.title")}
-          body={t("account.signOutGuest.body")}
-          action={t("profile.signOut")}
-          onConfirm={signOut}
-        />
-      ) : (
-        <button type="button" className={quietButton} onClick={signOut}>
-          {t("profile.signOut")}
-        </button>
-      )}
-      <Sheet trigger={t("account.delete")} className={dangerButton} title={t("account.delete")}>
+    <div className="mt-6 space-y-2">
+      <Confirm
+        trigger={t("profile.signOut")}
+        className={wideSoftButton}
+        title={t(guest ? "account.signOutGuest.title" : "profile.signOutQuestion")}
+        body={t(guest ? "account.signOutGuest.body" : "profile.signOutHint")}
+        action={t("profile.signOut")}
+        calm={!guest}
+        onConfirm={() => {
+          forgetGuest();
+          return onSignOut();
+        }}
+      />
+      <Sheet
+        trigger={t("account.delete")}
+        className={`${wideSoftButton} text-hot`}
+        title={t("account.deleteQuestion")}
+      >
         {() => <DeleteForm />}
       </Sheet>
-    </>
+    </div>
   );
 }
 
@@ -74,7 +72,7 @@ function DeleteForm() {
       <Failure error={remove.error} />
       <button
         type="submit"
-        className={primaryButton}
+        className="min-h-12 w-full rounded-button bg-hot px-5 font-extrabold text-bg disabled:opacity-60"
         disabled={typed.trim().toLowerCase() !== word || remove.isPending}
       >
         {t("account.deleteFinal")}

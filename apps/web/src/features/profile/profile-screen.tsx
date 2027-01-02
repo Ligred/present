@@ -3,24 +3,17 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsGroupless } from "../../api/groups.js";
-import { useMe, useUpdateMe } from "../../api/me.js";
+import { useMe } from "../../api/me.js";
 import { readSession, supabase } from "../../auth/supabase.js";
-import { setLocale } from "../../i18n/index.js";
-import { localeNames, resolveLocale } from "../../i18n/locale.js";
-import { setTheme, storedTheme, themes } from "../../theme.js";
 import { KeepAccess } from "../account/keep-access.js";
-import { isUpgrading } from "../account/use-upgrade.js";
 import { Leaving } from "../account/leaving.js";
+import { isUpgrading } from "../account/use-upgrade.js";
 import { Screen } from "../shell/screen.js";
+import { Avatar } from "../ui/avatar.js";
 import { Account } from "./account.js";
-import { Choice } from "../ui/choice.js";
 import { Install } from "./install.js";
-
-const themeLabels = {
-  system: "profile.themeSystem",
-  light: "profile.themeLight",
-  dark: "profile.themeDark",
-} as const;
+import { Language, Theme } from "./preferences.js";
+import { Setting } from "./setting.js";
 
 export function ProfileScreen() {
   const router = useRouter();
@@ -30,42 +23,30 @@ export function ProfileScreen() {
     await supabase.auth.signOut({ scope: "local" });
     await router.navigate({ to: "/welcome", replace: true });
   };
-  const { t, i18n } = useTranslation();
-  const [theme, setChosenTheme] = useState(storedTheme);
+  const { t } = useTranslation();
   const { data: me } = useMe();
   const isGroupless = useIsGroupless();
-  const update = useUpdateMe();
 
   return (
     <Screen
       title={t("profile.title")}
-      face={me && { ...me, userId: me.id }}
+      titleInBar
       back={{ to: "/" }}
       beside={
         <>
           {me && (me.isGuest || isUpgrading()) && <KeepAccess />}
-          {/* nothing of it can be saved without a group (FR-013) */}
-          {me && !isGroupless && <Account key={me.id} me={me} />}
-          <Choice
-            legend={t("profile.theme")}
-            value={theme}
-            options={themes.map((value) => ({ value, label: t(themeLabels[value]) }))}
-            onChange={(value) => {
-              setTheme(value);
-              setChosenTheme(value);
-            }}
-          />
-          <Choice
-            legend={t("profile.language")}
-            value={resolveLocale(i18n.language, navigator.language)}
-            options={(["uk", "en"] as const).map((value) => ({ value, label: localeNames[value] }))}
-            onChange={(value) => {
-              void setLocale(value);
-              update.mutate({ locale: value });
-            }}
-          />
-          <Install />
-          {me && <Leaving guest={me.isGuest} onSignOut={() => void signOut()} />}
+          <ul>
+            {/* nothing of it can be saved without a group (FR-013) */}
+            {me && !isGroupless && (
+              <Setting icon="profile" label={t("profile.nameAndPhoto")}>
+                {(close) => <Account me={me} onSaved={close} />}
+              </Setting>
+            )}
+            <Theme />
+            <Language />
+            <Install />
+          </ul>
+          {me && <Leaving guest={me.isGuest} onSignOut={signOut} />}
         </>
       }
     >
@@ -74,19 +55,25 @@ export function ProfileScreen() {
   );
 }
 
-function WhoAmI({ me: { displayName, isGuest } }: { me: Me }) {
+function WhoAmI({ me }: { me: Me }) {
   const { t } = useTranslation();
+  const { id, displayName, isGuest } = me;
   const [email, setEmail] = useState<string>();
   useEffect(() => {
     void readSession().then((session) =>
       setEmail(session && session !== "asleep" ? session.user.email : undefined),
     );
-  }, [isGuest]);
+  }, [id, isGuest]);
 
   return (
-    <>
-      <p className="text-lead font-extrabold break-words">{displayName}</p>
-      <p className="min-h-6 break-words text-muted">{isGuest ? t("group.guest") : email}</p>
-    </>
+    <div className="flex flex-col items-center text-center">
+      <Avatar person={{ ...me, userId: id }} className="mb-3 size-21 text-heading" />
+      <p className="max-w-full text-heading font-extrabold tracking-tight break-words">
+        {displayName}
+      </p>
+      <p className="min-h-6 max-w-full break-words text-muted">
+        {isGuest ? t("profile.guest") : email}
+      </p>
+    </div>
   );
 }

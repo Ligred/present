@@ -25,7 +25,7 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 
 1. **Given** a visitor, **when** they sign in with Google, **then** a profile is created from their name and photo and they land on Home.
 2. **Given** a visitor, **when** they register with name, email and password, **then** they confirm the email with a 6-digit code and can then sign in. A forgotten password is reset with a code sent by email.
-3. **Given** a signed-in user on a phone, **when** they choose "Install" (or follow the iOS "Add to Home Screen" hint), **then** the app opens standalone with its own icon.
+3. **Given** a signed-in user on a phone, **when** they choose "Install" in the profile (in Safari on an iPhone or an iPad: follow its three steps), **then** the app opens standalone with its own icon. Where the app is installed already, or the browser cannot do it, nothing is offered.
 4. **Given** a signed-out visitor who opens an invite or share link, **when** they sign in, **then** they return to that link (only same-origin return paths are accepted).
 5. **Given** a user or a guest, **when** they add a birthday (day and month, no year) to their profile, or clear it, **then** their connections see the date and the days left next to them, and nobody else does.
 
@@ -44,7 +44,8 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 4. **Given** a guest, **then** they cannot create groups, events or gift pools, invite people, hold the admin or owner role, use the "anyone with the link" visibility or share links, or use link preview. Members see them marked "guest".
 5. **Given** a guest, **when** they add Google or email and password, **then** the same account becomes a full one and keeps everything.
 6. **Given** a guest whose Google account or email already belongs to another account, **when** they sign in to that account and confirm, **then** the guest's memberships, lists, reservations, pledges and event places move to it in one step and the guest account is deleted. No invite is needed. If both hold a claim or pledge on the same thing, the account's own is kept, except that money a pool's organizer already has is never lost: it counts instead of a pledge that was not handed over, and two received amounts are added; if both are in one drawn event, it asks for a redraw. A failed sign-in changes nothing.
-7. **Given** a guest, **then** the app says that access lives only in this browser and offers to create an account. The step with the code from the letter shows the address, survives a reload, and offers a new code and another address.
+7. **Given** a guest, **then** the app says that access lives only in this browser and offers to create an account. The sheet for it opens at the same step after a reload; the step with the code from the letter shows the address and offers a new code and another address.
+8. **Given** a guest, **then** their menu has three tabs: Home, what they are giving, and their lists, and no create button. Wishes and lists are made on the screen of the lists; people, groups and events are reached from Home.
 
 ### US3 (P1) Wishlists, items and visibility
 
@@ -182,8 +183,9 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 - **Offline:** the tab bar stays live; leaving a page gives up what was typed in it, as it does online.
 - **Back:** a list chosen on somebody's page takes the place of the last one in the history.
 - **Group icons:** the app offers ready ones; the API takes any short text, so older icons stay.
+- **Leaving:** signing out asks first, and tells a guest that it is for good.
 - **Tab bar:** its glass is denser than in the design (0.92 light, 0.88 dark), so that its labels keep a contrast of 4.5.
-- **Design against product:** where the canvas and this file differ, this file wins. An event's group and person stay as created, a guest has the same Home as everyone, an invite never shows the faces of members, and the app's longer warnings stay.
+- **Design against product:** where the canvas and this file differ, this file wins. An event's group and person stay as created, a guest has the same Home as everyone and a first tab called so, an invite never shows the faces of members, and the app's longer warnings stay.
 
 ## Assumptions
 

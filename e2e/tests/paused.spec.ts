@@ -1,6 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { homeTitle } from "./home-title.js";
-import { button, dialog, expectNoViolations, heading, picture, signUp, visitor } from "./people.js";
+import {
+  button,
+  dialog,
+  editProfile,
+  expectNoViolations,
+  heading,
+  picture,
+  signUp,
+  visitor,
+} from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 test.describe.configure({ timeout: 90_000 });
@@ -53,8 +62,8 @@ test("the app says that it is waking up, and goes on by itself", async ({ page }
 test("what was being typed is still there afterwards", async ({ page }) => {
   await page.goto("/");
   await signUp(page, "Оля");
-  await page.goto("/profile");
-  await page.getByLabel("Ім’я").fill("Оля Коваль");
+  await editProfile(page);
+  await page.getByLabel("Ім’я", { exact: true }).fill("Оля Коваль");
 
   const wake = await sleep(page);
   // the screens are read again when the person comes back to the app
@@ -62,7 +71,7 @@ test("what was being typed is still there afterwards", async ({ page }) => {
   await expect(waking(page)).toBeVisible();
   await wake();
   await expect(waking(page)).toHaveCount(0);
-  await expect(page.getByLabel("Ім’я")).toHaveValue("Оля Коваль");
+  await expect(page.getByLabel("Ім’я", { exact: true })).toHaveValue("Оля Коваль");
 });
 
 test("an invite opens by itself once the server is awake", async ({ page, browser }) => {

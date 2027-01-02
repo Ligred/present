@@ -1,6 +1,15 @@
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 import { newEmail } from "./account.js";
-import { button, dialog, expectNoViolations, heading, picture, signUp, visitor } from "./people.js";
+import {
+  button,
+  dialog,
+  editProfile,
+  expectNoViolations,
+  heading,
+  picture,
+  signUp,
+  visitor,
+} from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -42,7 +51,7 @@ test("a name of only spaces does not pass any form (#38)", async ({ page, browse
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   const link = await dialog(page).getByLabel("Посилання").inputValue();
-  await page.goto("/profile");
+  await editProfile(page);
   await expectRefused(page, "Ім’я", button(page, "Зберегти"));
 
   const guest = await visitor(browser);

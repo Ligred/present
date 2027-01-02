@@ -37,7 +37,7 @@ It passes when three people out of three need less than 2:00. Write down where e
 
 | | iPhone, Safari | Android, Chrome |
 | --- | --- | --- |
-| Install | the app's hint, then Share → Add to Home Screen | the app's own button or the browser's menu → Install app |
+| Install | Profile → Install the app: three steps, then those steps | the app's own button or the browser's menu → Install app |
 | It opens from its icon with no browser bar | | |
 | Still signed in after closing it and opening it again | | |
 | Nothing is under the notch or the bottom bar | | |

@@ -17,6 +17,7 @@ const widths = {
 
 export function Screen({
   title,
+  titleInBar = false,
   face,
   action,
   back,
@@ -25,6 +26,8 @@ export function Screen({
   children,
 }: {
   title: string;
+  /** Small, between the way back and the edge, where the screen has something larger to show. */
+  titleInBar?: boolean;
   /** Whose screen it is. */
   face?: ComponentProps<typeof Avatar>["person"] | undefined;
   action?: ReactNode;
@@ -40,7 +43,7 @@ export function Screen({
     <h1
       ref={heading}
       tabIndex={-1}
-      className="line-clamp-2 min-w-0 text-heading font-extrabold tracking-tight break-words outline-none"
+      className={`line-clamp-2 min-w-0 font-extrabold break-words outline-none ${titleInBar ? "text-body" : "text-heading tracking-tight"}`}
     >
       {title}
     </h1>
@@ -48,7 +51,7 @@ export function Screen({
   const main = (
     <>
       {face && <Avatar person={face} className="mb-3 size-20 text-heading" />}
-      {back && <div className="mb-4">{name}</div>}
+      {back && !titleInBar && <div className="mb-4">{name}</div>}
       {children}
     </>
   );
@@ -60,7 +63,9 @@ export function Screen({
     >
       <header className="mb-4 flex min-h-11 items-center justify-between gap-3">
         {back ? <BackLink back={back} /> : name}
-        {action}
+        {titleInBar && name}
+        {/* as wide as the way back, so that the title is in the middle */}
+        {titleInBar ? <span className="size-11" /> : action}
       </header>
       {beside ? <Columns left={main}>{beside}</Columns> : main}
     </div>

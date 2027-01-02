@@ -16,6 +16,11 @@ const paths = {
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
   link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
+  theme: "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5",
+  language:
+    "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9S9 6 12 3",
+  install: "M7 3h10v18H7zM12 7v7M9 11.5l3 3 3-3M11 18h2",
+  addToScreen: "M5 5h14v14H5zM12 9v6M9 12h6",
   external: "M14 5h5v5M19 5l-8 8M10 6H5v13h13v-5",
   up: "M12 20V5M6 11l6-6 6 6",
   trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13",

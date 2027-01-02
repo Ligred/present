@@ -1,5 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addWish, button, dialog, heading, newList, openList, party, signUp } from "./people.js";
+import {
+  addWish,
+  button,
+  dialog,
+  editProfile,
+  heading,
+  newList,
+  openList,
+  party,
+  signUp,
+} from "./people.js";
 
 // What moves, and that nothing does for who asked for that (#15). Everywhere else the browser asks
 // for no motion.
@@ -66,8 +76,9 @@ test.describe("with motion", () => {
   });
 
   test("a field shakes once when it gets an error", async ({ page }) => {
-    await page.goto("/profile");
+    await page.goto("/");
     await signUp(page, "Оля");
+    await editProfile(page);
     const begun = await watch(page);
     await page.getByLabel("Посилання на фото").fill("http://photo.example.test/me.png");
     await button(page, "Зберегти").click();

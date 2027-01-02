@@ -1,11 +1,14 @@
-import type { Me, UpdateMe } from "@present/contracts";
+import type { Me } from "@present/contracts";
 import { displayNameMaxLength } from "@present/contracts";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isUnanswered } from "../../api/client.js";
 import { useUpdateMe } from "../../api/me.js";
 import { say } from "../../toast.js";
-import { Field, fieldClass, primaryButton, quietButton, someText } from "../auth/field.js";
+import { Field, labelClass, quietButton, someText } from "../auth/field.js";
+import { Avatar } from "../ui/avatar.js";
+import { Select } from "../ui/select.js";
+import { SheetFooter } from "../ui/sheet-footer.js";
+import { useUnsavedFields } from "../ui/use-unsaved.js";
 import { PhotoField, photoAddress } from "./photo-field.js";
 
 const days = Array.from({ length: 31 }, (_, index) => index + 1);
@@ -13,80 +16,86 @@ const months = Array.from({ length: 12 }, (_, index) => index + 1);
 
 const asText = (value: number | undefined) => (value === undefined ? "" : String(value));
 
-export function Account({ me }: { me: Me }) {
+/** The form of what others see of a person; it closes once that is saved. */
+export function Account({ me, onSaved }: { me: Me; onSaved: () => void }) {
   const { t } = useTranslation();
   const update = useUpdateMe();
-  const save = (changes: UpdateMe) => update.mutate(changes, { onSuccess: () => say("saved") });
+  const id = useId();
   const [name, setName] = useState(me.displayName);
   const [photo, setPhoto] = useState(me.avatarUrl ?? "");
   const [photoFault, setPhotoFault] = useState(false);
+  const [shownPhoto, setShownPhoto] = useState(me.avatarUrl);
+  const [broken, setBroken] = useState<string>();
   const [birthday, setBirthday] = useState(() => ({
     day: asText(me.birthday?.day),
     month: asText(me.birthday?.month),
   }));
   const [fault, setFault] = useState<Fault>();
+  useUnsavedFields({ name, photo, birthday });
 
   return (
-    <form
-      className="mb-6 space-y-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const wrong = faultIn(birthday);
-        const avatarUrl = photoAddress(photo);
-        setFault(wrong);
-        setPhotoFault(avatarUrl === undefined);
-        // what was saved before is not what is there now
-        if (wrong || avatarUrl === undefined) return update.reset();
-        setPhoto(avatarUrl ?? "");
-        save({ displayName: name, avatarUrl, birthday: parseBirthday(birthday) });
-      }}
-    >
-      <Field
-        label={t("auth.name")}
-        maxLength={displayNameMaxLength}
-        pattern={someText}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-      />
-      <PhotoField
-        person={{ ...me, userId: me.id }}
-        value={photo}
-        isWrong={photoFault}
-        onChange={(next) => {
-          setPhotoFault(false);
-          setPhoto(next);
+    <>
+      <form
+        id={id}
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const wrong = faultIn(birthday);
+          const avatarUrl = photoAddress(photo);
+          setFault(wrong);
+          setPhotoFault(avatarUrl === undefined);
+          // what the server said about an earlier try is not about this one
+          if (wrong || avatarUrl === undefined) return update.reset();
+          update.mutate(
+            { displayName: name, avatarUrl, birthday: parseBirthday(birthday) },
+            {
+              onSuccess: () => {
+                say("saved");
+                onSaved();
+              },
+            },
+          );
         }}
-      />
-      <BirthdayFields
-        value={birthday}
-        fault={fault}
-        onChange={(next) => {
-          setFault(undefined);
-          setBirthday(next);
-        }}
-      />
-      <button type="submit" className={primaryButton} disabled={update.isPending}>
-        {t("profile.save")}
-      </button>
-      {me.birthday && (
-        <button
-          type="button"
-          className={quietButton}
-          onClick={() => {
-            setFault(undefined);
-            setBirthday({ day: "", month: "" });
-            save({ birthday: null });
+      >
+        <Avatar
+          person={{ ...me, userId: me.id, avatarUrl: shownPhoto }}
+          className="mx-auto size-21 text-heading"
+          onBroken={setBroken}
+        />
+        <Field
+          label={t("auth.name")}
+          maxLength={displayNameMaxLength}
+          pattern={someText}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <PhotoField
+          value={photo}
+          isWrong={photoFault}
+          // a page about a photo is an address too, and would show nobody anything
+          isBroken={broken !== undefined && photoAddress(photo) === broken}
+          onChange={(next) => {
+            setPhotoFault(false);
+            setPhoto(next);
           }}
-        >
-          {t("profile.clearBirthday")}
-        </button>
-      )}
-      {update.error && (
-        <p role="alert" className="font-bold text-hot">
-          {t(isUnanswered(update.error) ? "errors.unanswered" : "profile.saveFailed")}
-        </p>
-      )}
-    </form>
+          onLeave={() => setShownPhoto(photoAddress(photo) ?? null)}
+        />
+        <BirthdayFields
+          value={birthday}
+          fault={fault}
+          onChange={(next) => {
+            setFault(undefined);
+            setBirthday(next);
+          }}
+        />
+      </form>
+      <SheetFooter
+        form={id}
+        submit={t("profile.save")}
+        disabled={update.isPending}
+        error={update.error}
+      />
+    </>
   );
 }
 
@@ -119,39 +128,51 @@ function BirthdayFields({
 }) {
   const { t, i18n } = useTranslation();
   const hintId = useId();
+  const fields = useRef<HTMLFieldSetElement>(null);
   const monthName = new Intl.DateTimeFormat(i18n.language, { month: "long", timeZone: "UTC" });
 
   return (
-    <fieldset aria-describedby={hintId}>
-      <legend className="mb-1 text-small font-bold">{t("profile.birthday")}</legend>
+    <fieldset ref={fields} tabIndex={-1} aria-describedby={hintId} className="outline-none">
+      <legend className={labelClass}>{t("profile.birthday")}</legend>
       <div className="grid grid-cols-2 gap-3">
-        <select
-          aria-label={t("profile.day")}
-          className={fieldClass}
+        <Select
+          label={t("profile.day")}
           value={value.day}
-          onChange={(event) => onChange({ ...value, day: event.target.value })}
+          onChange={(day) => onChange({ ...value, day })}
         >
-          <option value="">{t("profile.day")}</option>
+          <option value="">—</option>
           {days.map((day) => (
             <option key={day} value={day}>
               {day}
             </option>
           ))}
-        </select>
-        <select
-          aria-label={t("profile.month")}
-          className={fieldClass}
+        </Select>
+        <Select
+          label={t("profile.month")}
           value={value.month}
-          onChange={(event) => onChange({ ...value, month: event.target.value })}
+          onChange={(month) => onChange({ ...value, month })}
         >
-          <option value="">{t("profile.month")}</option>
+          <option value="">—</option>
           {months.map((month) => (
             <option key={month} value={month}>
               {monthName.format(Date.UTC(2000, month - 1, 1))}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
+      {(value.day || value.month) && (
+        <button
+          type="button"
+          className={quietButton}
+          onClick={() => {
+            onChange({ day: "", month: "" });
+            // the button goes away with the date, and the focus would go with it
+            fields.current?.focus();
+          }}
+        >
+          {t("profile.clearBirthday")}
+        </button>
+      )}
       <p id={hintId} className="mt-1 text-small text-muted">
         {t("profile.birthdayHint")}
       </p>

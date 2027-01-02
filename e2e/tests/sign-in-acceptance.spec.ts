@@ -1,5 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { codeField, confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
+import {
+  codeField,
+  confirm,
+  emailCode,
+  newEmail,
+  register,
+  seeded,
+  signIn,
+  signOut,
+} from "./account.js";
 import { localSupabase } from "./local-supabase.js";
 import { homeTitle } from "./home-title.js";
 
@@ -10,12 +19,6 @@ test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
 const heading = (page: Page, name: string | RegExp) =>
   page.getByRole("heading", { level: 1, name });
-
-async function signOut(page: Page) {
-  await page.goto("/profile");
-  await page.getByRole("button", { name: "Вийти" }).click();
-  await expect(page.getByRole("button", { name: "Увійти з поштою" })).toBeVisible();
-}
 
 async function expectOnlyPassword(page: Page, email: string, wrong: string, right: string) {
   await signIn(page, email, wrong);

@@ -54,6 +54,14 @@ export async function register(page: Page, email: string, password: string, name
   await expect(page.getByRole("heading", { name: "Код із листа" })).toBeVisible();
 }
 
+/** From the profile, which asks first. */
+export async function signOut(page: Page) {
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Вийти" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Вийти" }).click();
+  await expect(page.getByRole("button", { name: "Увійти з поштою" })).toBeVisible();
+}
+
 /** The boxes of the emailed code are one field. */
 export const codeField = (page: Page) => page.getByLabel("Код", { exact: true });
 

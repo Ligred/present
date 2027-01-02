@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { say } from "../../toast.js";
+import { primaryButton } from "../auth/field.js";
+import { shareButtonAt } from "./ios.js";
+import { Line, Setting } from "./setting.js";
 
 type InstallPrompt = Event & { prompt: () => Promise<unknown> };
 
@@ -27,32 +30,79 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-// iPadOS calls itself a Mac; unlike a Mac it has a touch screen
-const isIos = () =>
-  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-  (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
+const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches;
 
-const isIosBrowser = () => isIos() && !window.matchMedia("(display-mode: standalone)").matches;
-
+/** Nothing where the app is installed already, or where this browser cannot do it. */
 export function Install() {
   const { t } = useTranslation();
   const available = useSyncExternalStore(subscribe, () => prompt);
+  const share = shareButtonAt(navigator);
+  const row = {
+    icon: "install",
+    label: t("profile.install"),
+    hint: t("profile.installHint"),
+  } as const;
 
   if (available) {
     return (
-      <button
-        type="button"
-        className="min-h-11 rounded-button bg-ink px-5 font-bold text-bg"
-        onClick={() => {
-          // a prompt can be used only once
-          setPrompt(null);
-          void available.prompt();
-        }}
-      >
-        {t("profile.install")}
-      </button>
+      <Setting {...row} title={t("profile.installSheet.title")}>
+        {(close) => (
+          <>
+            <p className="text-small font-semibold text-muted">{t("profile.installSheet.body")}</p>
+            <img
+              src="/icons/icon-192.png"
+              alt=""
+              className="mx-auto my-6 size-21 rounded-button border border-line"
+            />
+            <button
+              type="button"
+              className={primaryButton}
+              onClick={() => {
+                close();
+                // a prompt can be used only once
+                setPrompt(null);
+                void available.prompt();
+              }}
+            >
+              {t("profile.installSheet.action")}
+            </button>
+          </>
+        )}
+      </Setting>
     );
   }
+  if (!share || isInstalled()) return null;
 
-  return isIosBrowser() ? <p className="text-muted">{t("profile.installIos")}</p> : null;
+  return (
+    <Setting {...row} title={t("profile.installSteps.title")}>
+      {(close) => (
+        <>
+          <ol className="mb-4">
+            <li className={step}>
+              <Line
+                icon="share"
+                label={t("profile.installSteps.share")}
+                hint={t(`profile.installSteps.${share}`)}
+              />
+            </li>
+            <li className={step}>
+              <Line
+                icon="addToScreen"
+                label={t("profile.installSteps.toScreen")}
+                hint={t("profile.installSteps.toScreenHint")}
+              />
+            </li>
+            <li className={step}>
+              <Line icon="check" label={t("profile.installSteps.add")} />
+            </li>
+          </ol>
+          <button type="button" className={primaryButton} onClick={close}>
+            {t("profile.installSteps.seen")}
+          </button>
+        </>
+      )}
+    </Setting>
+  );
 }
+
+const step = "flex min-h-15 items-center gap-3";
