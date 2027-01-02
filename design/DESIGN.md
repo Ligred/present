@@ -114,7 +114,7 @@ Hover, only where there is a pointer: rows and pick rows tint `soft`, cards lift
 
 - A link reader (signed in, no shared group) sees that one list only: no other lists, pools, giver names or birthday, and the only action is “Подарую це”. After signing in from a link they land back on it.
 - “Поділитися” on a list that is not public asks “Зробити список доступним за посиланням?” first.
-- A guest never leaves their group: every route to home, events, people or another group leads to the group home; “Я дарую” shows only gifts inside the group.
+- A guest has three tabs, Home, “Я дарую” and “Мої списки”, and the same Home as everyone; people, each of their groups and events are reached from it. They never meet a control that the server would refuse.
 - Someone not invited to a pool sees “Купують разом”, with no faces and no sums.
 - A person’s or group’s “⋯” opens the menu of exactly that person or group. An admin cannot change roles.
 

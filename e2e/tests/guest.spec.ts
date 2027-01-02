@@ -137,6 +137,10 @@ test("a guest who waits for the code can go on after a reload, a new code or a t
   // nothing is lost by closing it
   await button(guest, "Закрити").click();
   await expect(dialog(guest)).toHaveCount(0);
+  // and it does not come back by itself
+  await guest.reload();
+  await expect(button(guest, "Створити")).toBeVisible();
+  await expect(dialog(guest)).toHaveCount(0);
   await button(guest, "Створити").click();
 
   await guest.waitForTimeout(1500);

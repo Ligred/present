@@ -163,7 +163,7 @@ test("a guest has three tabs, and everything else is reached from them", async (
     await expect(heading(guest, title)).toBeVisible();
   }
   await guest.goto("/lists");
-  await expect(button(guest, "Новий список")).toBeVisible();
+  await expect(button(guest, "Створити список")).toBeVisible();
 
   await guest.goto("/profile");
   await expect(guest.getByText("Гість", { exact: true })).toBeVisible();

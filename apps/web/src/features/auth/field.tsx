@@ -23,7 +23,6 @@ export function Field({
   error?: string | undefined;
 } & InputHTMLAttributes<HTMLInputElement>) {
   const noteId = useId();
-  const note = error ?? hint;
 
   return (
     <div className={error && "animate-shake"}>
@@ -33,13 +32,19 @@ export function Field({
           className={fieldClass}
           required
           aria-invalid={error ? true : undefined}
-          aria-describedby={note ? noteId : undefined}
+          aria-describedby={(error ?? hint) ? noteId : undefined}
           {...input}
         />
       </label>
-      {note && (
-        <p id={noteId} className={error ? errorClass : "mt-1 text-small font-semibold text-muted"}>
-          {note}
+      {hint && !error && (
+        <p id={noteId} className="mt-1 text-small font-semibold text-muted">
+          {hint}
+        </p>
+      )}
+      {/* an element of its own: a screen reader says an alert that comes, not one that changes */}
+      {error && (
+        <p id={noteId} role="alert" className={errorClass}>
+          {error}
         </p>
       )}
     </div>

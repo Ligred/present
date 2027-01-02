@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { returnPath } from "./auth/return-path.js";
 import { hasSession, readSession } from "./auth/supabase.js";
 import { AuthScreen } from "./features/auth/auth-screen.js";
+import { loadPending, savePending } from "./features/auth/flow.js";
 import { EventScreen } from "./features/events/event-screen.js";
 import { EventsScreen } from "./features/events/events-screen.js";
 import { NewEvent } from "./features/events/new-event.js";
@@ -32,7 +33,17 @@ import { ListsScreen } from "./features/wishlists/lists-screen.js";
 import { PersonLists } from "./features/wishlists/person-lists.js";
 import { SharedScreen } from "./features/wishlists/shared-screen.js";
 
-const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: () => <NotFound /> });
+const rootRoute = createRootRoute({
+  // the code of a sign-in that was finished elsewhere, as in another tab, is not asked for any
+  // more; a guest may still be waiting for one
+  beforeLoad: async () => {
+    if (loadPending().step === "welcome") return;
+    const session = await readSession();
+    if (session && session !== "asleep" && !session.user.is_anonymous) savePending("welcome", "");
+  },
+  component: Outlet,
+  notFoundComponent: () => <NotFound />,
+});
 
 /** Names the tab for a page outside the shell, which has a heading of its own. */
 const named = (title: "auth.title" | "join.title" | "shared.title", Page: () => React.ReactNode) =>

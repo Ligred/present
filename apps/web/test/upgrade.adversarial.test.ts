@@ -83,6 +83,8 @@ const askCode = async () => {
   type({ email, password });
   await upgrade().submit();
 };
+/** The sheet was open at that step when the page was read anew. */
+const wasOpen = (at: string = email) => keepShown({ step: "code", email: at });
 
 beforeAll(async () => {
   await i18next.use(initReactI18next).init({
@@ -110,9 +112,9 @@ describe("the step with the code", () => {
   it("shows the address, survives a reload, and keeps the password nowhere (US8.7)", async () => {
     await askCode();
     expect(upgrade()).toMatchObject({ step: "code", askPassword: false, busy: false });
-    expect(screen()).toContain(email);
     expect([...stored]).toEqual([[key, email]]);
 
+    wasOpen();
     reload();
     expect(upgrade()).toMatchObject({ step: "code", askPassword: true, values: { email } });
     const html = screen();
@@ -154,6 +156,7 @@ describe("the step with the code", () => {
     await upgrade().resend();
     expect(upgrade()).toMatchObject({ step: "code", error: undefined, resent: true });
     expect(auth.updateUser).toHaveBeenLastCalledWith({ email });
+    wasOpen();
     // in the sheet itself, over which nothing else is said
     expect(screen()).toContain(uk.toast.resent);
     expect(toast.say).not.toHaveBeenCalled();
@@ -177,6 +180,7 @@ describe("the step with the code", () => {
     await upgrade().submit();
     expect(upgrade()).toMatchObject({ verified: true, askPassword: true });
     expect(upgrade().error).toBe("auth.errors.weakPassword");
+    wasOpen();
     const html = screen();
     expect(html).toContain(uk.account.newPassword);
     for (const text of [uk.auth.code, uk.auth.resend, uk.account.otherEmail])
@@ -230,6 +234,7 @@ describe("the step with the code", () => {
   it("shows a long or odd address as text", () => {
     const odd = `<img src=x>${"a".repeat(240)}@example.test`;
     stored.set(key, odd);
+    wasOpen(odd);
     const html = screen();
     expect(html).not.toContain("<img");
     expect(html).toMatch(/<p class="break-words[^>]*>[^<]*a{240}@example\.test/);
@@ -272,6 +277,11 @@ describe("the sheet after a reload (#25)", () => {
     const html = screen();
     expect(html).toContain(uk.account.guest);
     expect(html).not.toContain(uk.account.keepHint);
+    // also for who closed it while a code is on its way
+    stored.set(key, email);
+    reload();
+    expect(upgrade().step).toBe("code");
+    expect(screen()).not.toContain(uk.auth.code);
   });
 
   it("is open at the same step", () => {
@@ -304,6 +314,7 @@ describe("another address, asked for before the server has answered", () => {
     let answer: (sent: typeof ok) => void = () => undefined;
     auth.updateUser.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const sending = upgrade().resend();
+    wasOpen();
     // only what can be pressed is pressed
     const isOpen = !/<button[^>]*disabled=""[^>]*>Інша пошта/.test(screen());
     if (isOpen) upgrade().changeEmail();
@@ -332,6 +343,7 @@ describe("the profile once the code is accepted but the password is not saved", 
     auth.updateUser.mockResolvedValue(no("weak_password"));
     type({ code: "123456" });
     await upgrade().submit();
+    wasOpen();
     reload();
     account.me = me;
     expect(screen(ProfileScreen)).toContain(uk.account.newPassword);

@@ -136,6 +136,11 @@ describe("the lists (#20)", () => {
     expect(show(ListsScreen, {})).not.toContain(uk.lists.noWishes);
   });
 
+  it("offer a guest, who has no create button, a first wish with its list (US8.8)", () => {
+    reads.me = { isGuest: true };
+    expect(buttons(show(ListsScreen, {}))).toEqual([uk.item.addTo, uk.list.create]);
+  });
+
   it("do not call a list empty when its wishes only have no photo", () => {
     reads.wishlists = [{ ...summary("first"), itemCount: 3 }];
     expect(show(ListsScreen, {})).not.toContain(uk.lists.noWishes);

@@ -1,5 +1,6 @@
 import type { Me } from "@present/contracts";
 import { useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsGroupless } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
@@ -8,6 +9,7 @@ import { useAccountEmail } from "../../auth/use-session.js";
 import { KeepAccess } from "../account/keep-access.js";
 import { Leaving } from "../account/leaving.js";
 import { isUpgrading } from "../account/use-upgrade.js";
+import { errorClass } from "../auth/field.js";
 import { Screen } from "../shell/screen.js";
 import { Avatar } from "../ui/avatar.js";
 import { Account } from "./account.js";
@@ -57,12 +59,20 @@ export function ProfileScreen() {
 
 function WhoAmI({ me }: { me: Me }) {
   const { t } = useTranslation();
-  const { id, displayName, isGuest } = me;
+  const { id, displayName, avatarUrl, isGuest } = me;
   const email = useAccountEmail();
+  const [broken, setBroken] = useState<string>();
 
   return (
     <div className="flex flex-col items-center text-center">
-      <Avatar person={{ ...me, userId: id }} className="mb-3 size-21 text-heading" />
+      <Avatar
+        person={{ ...me, userId: id }}
+        className="mb-3 size-21 text-heading"
+        onBroken={setBroken}
+      />
+      {avatarUrl && avatarUrl === broken && (
+        <p className={`mb-2 ${errorClass}`}>{t("profile.photoBroken")}</p>
+      )}
       <p className="max-w-full text-heading font-extrabold tracking-tight break-words">
         {displayName}
       </p>

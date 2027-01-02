@@ -79,7 +79,8 @@ test("a guest is told that links are read only with an account, and saves by han
   await button(guest, "Приєднатися").click();
   await expect(heading(guest, "🏡 Сім’я")).toBeVisible();
 
-  await newList(guest, "Мої бажання");
+  // the first list comes with the first wish
+  await guest.goto("/lists");
   await button(guest, "Додати бажання").click();
   await link(guest).fill("https://shop.example.test/cup");
   await expect(guest.getByText("Заповнення з посилання є тільки з акаунтом.")).toBeVisible();

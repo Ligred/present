@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { befriend, button, editProfile, expectTold, revoking, signUp, visitor } from "./people.js";
+import {
+  befriend,
+  button,
+  dialog,
+  editProfile,
+  expectTold,
+  revoking,
+  signUp,
+  visitor,
+} from "./people.js";
 
 // T065, by the tester: what only a browser shows.
 
@@ -41,9 +50,11 @@ test("a photo that does not load leaves the letter, and can be taken away", asyn
   await expectTold(page, "Збережено");
   await asked;
   await expect(page.locator("main img")).toHaveCount(0);
+  const broken = "Фото за цим посиланням не відкривається.";
+  await expect(page.locator("main").getByText(broken)).toBeVisible();
   await editProfile(page);
   await expect(page.getByLabel("Посилання на фото")).toHaveValue(photo);
-  await expect(page.getByText("Фото за цим посиланням не відкривається.")).toBeVisible();
+  await expect(dialog(page).getByText(broken)).toBeVisible();
   await page.getByLabel("Посилання на фото").fill("");
   await button(page, "Зберегти").click();
   await expectTold(page, "Збережено");

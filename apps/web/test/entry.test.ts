@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { initReactI18next } from "react-i18next";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AuthScreen } from "../src/features/auth/auth-screen.js";
+import { Field } from "../src/features/auth/field.js";
 import { InviteScreen } from "../src/features/invite/invite-screen.js";
 import { CodeField } from "../src/features/ui/code-field.js";
 import { en } from "../src/i18n/en.js";
@@ -127,15 +128,21 @@ describe("an invitation (#21)", () => {
     expect(words(invite())).toEqual(
       expect.arrayContaining([uk.join.why, uk.join.signIn, uk.join.asGuest]),
     );
+    now.me = undefined;
+    expect(words(invite())).toEqual(["Т", uk.common.loading]);
     now.me = { isGuest: true, displayName: "Дід" };
     expect(words(invite())).toEqual(expect.arrayContaining([uk.join.why, uk.join.join]));
   });
 });
 
-it("the code says what is wrong with it, to the ear too (#21)", () => {
-  const field = (error?: string) => html(CodeField, { value: "", onChange: nothing, error });
-  expect(field()).not.toMatch(/aria-invalid|animate-shake/);
-  const described = /aria-describedby="([^"]+)"/.exec(field("Код застарів"))?.[1];
-  expect(field("Код застарів")).toContain(`id="${described}"`);
-  expect(field("Код застарів")).toMatch(/animate-shake.*aria-invalid="true"/);
+it.each([
+  ["the code", (error?: string) => html(CodeField, { value: "", onChange: nothing, error })],
+  ["any other field", (error?: string) => html(Field, { label: "Пароль", hint: "8", error })],
+])("%s says what is wrong with it, to the ear too (#21)", (_name, field) => {
+  expect(field()).not.toMatch(/aria-invalid="true"|animate-shake|alert/);
+  const refused = field("Не підходить");
+  const described = /aria-describedby="([^"]+)"/.exec(refused)?.[1];
+  // said although the keyboard is there already
+  expect(refused).toContain(`<p id="${described}" role="alert"`);
+  expect(refused).toMatch(/animate-shake.*aria-invalid="true"/);
 });

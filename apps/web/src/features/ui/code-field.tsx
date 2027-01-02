@@ -43,7 +43,7 @@ export function CodeField({
         </OTPInputGroup>
       </OTPInput>
       {error && (
-        <p id={errorId} className={errorClass}>
+        <p id={errorId} role="alert" className={errorClass}>
           {error}
         </p>
       )}

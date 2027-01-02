@@ -7,14 +7,7 @@ import { Banner } from "../ui/banner.js";
 import { wideSoftButton } from "../ui/buttons.js";
 import { CodeField } from "../ui/code-field.js";
 import { Sheet } from "../ui/sheet.js";
-import {
-  forgetShown,
-  googleReturn,
-  isUpgrading,
-  keepShown,
-  lastShown,
-  useUpgrade,
-} from "./use-upgrade.js";
+import { forgetShown, googleReturn, keepShown, lastShown, useUpgrade } from "./use-upgrade.js";
 
 type Upgrade = ReturnType<typeof useUpgrade>;
 
@@ -32,7 +25,7 @@ export function KeepAccess() {
   const upgrade = useUpgrade();
   const { step, done } = upgrade;
   const { email } = upgrade.values;
-  const [open, setOpen] = useState(() => isUpgrading() || lastShown() !== null);
+  const [open, setOpen] = useState(() => lastShown() !== null);
   const [byEmail, setByEmail] = useState(() => lastShown()?.step === "email");
   const shown = step === "email" && !byEmail ? "ways" : step;
   const isOpen = open && !done;

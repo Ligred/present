@@ -119,6 +119,7 @@ function SignedIn({ token, title, visitor }: { token: string; title: string; vis
   const me = useMe();
   const email = useAccountEmail();
   const { join, busy, error } = useJoin(token);
+  if (!me.data && !me.error) return <Loading shape="form" titled />;
   if (me.data?.isGuest && !me.data.displayName) return visitor;
 
   const account = email ? t("join.account", { email }) : undefined;
