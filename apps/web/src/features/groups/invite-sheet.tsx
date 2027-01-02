@@ -35,12 +35,15 @@ const linkFor = (token: string) => `${window.location.origin}/invite#${token}`;
 function NewLink({ groupId }: { groupId: string }) {
   const { t } = useTranslation();
   const create = useCreateInvite(groupId);
+  const invites = useInvites(groupId);
   const [forOne, setForOne] = useState(false);
+  // the links were read again before this one came, so one that is not among them is dead
+  const isDead = invites.isSuccess && !invites.data.some((invite) => invite.id === create.data?.id);
 
   return (
     <>
       <p className="mb-3 text-muted">{t("invite.expires")}</p>
-      {create.data ? (
+      {create.data && !isDead ? (
         <LinkToCopy url={linkFor(create.data.token)} />
       ) : (
         <>

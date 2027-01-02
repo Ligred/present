@@ -158,4 +158,9 @@ test("a link that cannot be copied is selected, and a revoked one is not offered
   expect(selected).toBe(await field.inputValue());
   await expectNoViolations(page);
   await page.screenshot({ path: "e2e/test-results/screens/invite-copy-by-hand.png" });
+
+  await button(page, "Відкликати").click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Відкликати" }).click();
+  await expect(field).toHaveCount(0);
+  await expect(button(page, "Створити посилання")).toBeVisible();
 });
