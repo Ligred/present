@@ -84,7 +84,7 @@ const picturesOf = (items: ReaderItem[]) =>
 function Collage({ covers }: { covers: string[] }) {
   return (
     <span
-      className={`absolute inset-0 grid gap-0.5 ${covers.length > 1 ? "grid-cols-[1.5fr_1fr]" : ""} ${covers.length > 2 ? "grid-rows-2" : ""}`}
+      className={`absolute inset-0 grid animate-drift gap-0.5 ${covers.length > 1 ? "grid-cols-[1.5fr_1fr]" : ""} ${covers.length > 2 ? "grid-rows-2" : ""}`}
     >
       {covers.map((url, index) => (
         <Photo
