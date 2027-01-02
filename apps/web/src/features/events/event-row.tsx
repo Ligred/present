@@ -5,6 +5,7 @@ import { useToday } from "../shell/use-today.js";
 import { row } from "../ui/buttons.js";
 import { dayNumber, otherYear, shortMonth } from "./day.js";
 import { useEventWords } from "./event-words.js";
+import { Tag } from "./tag.js";
 
 /** Said to everyone in a draw, because nothing else tells them that there are pairs, or new ones. */
 function drawOf({ state, santa }: EventSummary) {
@@ -50,11 +51,7 @@ export function EventRow({ event }: { event: EventSummary }) {
         <span className="line-clamp-2 font-bold break-words">{event.title}</span>
         <span className="line-clamp-3 text-small break-words text-muted">{facts.join(" · ")}</span>
       </span>
-      {mark && (
-        <span className="shrink-0 rounded-pill bg-soft px-3 py-1 text-small font-bold">
-          {t(`event.mark.${mark}`)}
-        </span>
-      )}
+      {mark && <Tag tone={mark === "invited" ? "hot" : "plain"}>{t(`event.mark.${mark}`)}</Tag>}
     </Link>
   );
 }

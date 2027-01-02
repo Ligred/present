@@ -116,12 +116,19 @@ body {
 }
 
 /*
- * What lies over the page: lighter than it in the dark theme, with the fills in it, and with text
- * that is not like the text around the button that opened it.
+ * What lies over the page: lighter than it in the dark theme, with the fills in it, with the colors
+ * of the theme whatever the page has, and with text that is not like the text around the button
+ * that opened it.
  */
 @utility raised {
   --bg: var(--raised);
   --soft: var(--raised-soft);
+  --line: var(--own-line);
+  --ink: var(--own-ink);
+  --muted: var(--own-muted);
+  --ok-text: var(--own-ok-text);
+  --hot: var(--own-hot);
+  --focus: var(--own-focus);
   background-color: var(--bg);
   color: var(--ink);
   font-size: 1rem;

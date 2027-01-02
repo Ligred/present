@@ -1,12 +1,11 @@
 import type { EventDetails } from "@present/contracts";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
-import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 
 type Answer = NonNullable<EventDetails["answer"]>;
 
-/** "Are you coming?" Whoever is in the draw is asked again before leaving it. */
+/** "Are you coming?" Not for who is in the draw already: they leave it from its own screen. */
 export function MyAnswer({ event, answer }: { event: EventDetails; answer: Answer }) {
   const { t } = useTranslation();
   const action = useAction();
@@ -15,21 +14,6 @@ export function MyAnswer({ event, answer }: { event: EventDetails; answer: Answe
     action.mutate({ method: "PUT", path: `events/${event.id}/rsvp`, body: { answer: next } });
   // shown at once, so the choice does not jump back while the answer is on its way
   const shown = action.isPending ? (action.variables.body as { answer: Answer }).answer : answer;
-
-  if (drawn && answer === "yes") {
-    return (
-      <div className="mb-4">
-        <Confirm
-          trigger={t("event.leaveDraw")}
-          title={t("event.leaveDrawQuestion.title")}
-          body={t("event.leaveDrawQuestion.body")}
-          action={t("event.leaveDrawAction")}
-          onConfirm={() => say("no")}
-        />
-        <Failure error={action.error} />
-      </div>
-    );
-  }
 
   return (
     <fieldset className="mb-6">

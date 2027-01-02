@@ -225,7 +225,7 @@ describe("a group", () => {
         "Посилання",
       ]),
     );
-    expect(html(GroupScreen)).toContain('aria-label="Відкликати «Посилання: Оля»"');
+    expect(html(GroupScreen)).toContain('aria-label="Відкликати «Посилання: Оля, ');
 
     reads.invites = [invite(me.id)];
     expect(open("member")).toContain("Твої запрошення");

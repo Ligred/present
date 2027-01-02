@@ -13,6 +13,7 @@ import {
   picker,
   pickNames,
   picture,
+  santaCard,
   signUp,
   visitor,
 } from "./people.js";
@@ -58,7 +59,8 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
   await expect(heading(first, "Подій ще немає", 2)).toBeVisible();
   await expectNoViolations(first);
   await picture(first, "events-empty");
-  await first.getByRole("link", { name: "Нова подія" }).click();
+  await expect(first.getByRole("link", { name: "Нова подія" })).toHaveCount(0);
+  await first.getByRole("link", { name: "Створити подію" }).click();
   await expect(heading(first, "Нова подія")).toBeVisible();
   await expectNoViolations(first);
   await picture(first, "event-new-santa");
@@ -78,6 +80,10 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
 
   await expect(heading(first, "День народження")).toBeVisible();
   await expect(participant(first, "Ірина")).toContainText("без відповіді");
+  // who has answered stands before who has not
+  await expect(first.getByRole("region", { name: "Учасники" }).getByRole("listitem")).toContainText(
+    ["іде", "без відповіді"],
+  );
   await expect(first.getByText(/для: Оля.*до 1\s500\s₴.*ти організатор/)).toBeVisible();
   await expectNoViolations(first);
   await picture(first, "event-organizer");
@@ -122,6 +128,10 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
 
   await button(first, "Дії з подією").click();
   await button(first, "Змінити подію").click();
+  // by its name, because the menu that led to it is still fading out
+  await expect(first.getByRole("dialog", { name: "Змінити подію" })).toContainText(
+    /Що плануємо\s*Свято\s*Група\s*🏡 Сім’я\s*Для кого\s*Оля\s*Після створення не змінюється/,
+  );
   await first.getByLabel("Назва").fill("Ювілей");
   await expectNoViolations(first);
   await picture(first, "event-edit");
@@ -163,20 +173,42 @@ async function santaOfFour(page: Page, browser: Browser) {
   return { first, second, third };
 }
 
+const theCard = (page: Page) => page.getByRole("region", { name: "Кому ти даруєш" });
+const names = ["Оля", "Андрій", "Ірина", "Дід"];
+
 const reveal = async (page: Page) => {
   await openEvent(page, "Новий рік");
-  await button(page, "Показати").click();
-  const card = page.getByRole("region", { name: "Кому ти даруєш" });
-  await expect(card).toContainText("Твій отримувач");
-  const name = ["Оля", "Андрій", "Ірина", "Дід"];
-  const text = await card.innerText();
-  return name.filter((each) => text.includes(each));
+  // the organizer comes to their card from the screen where they draw
+  const toCard = page.getByRole("link", { name: "Побачити отримувача" });
+  if (await toCard.isVisible()) await toCard.click();
+  await santaCard(page).click();
+  await expect(theCard(page)).toContainText("Твій отримувач");
+  const text = await theCard(page).innerText();
+  return names.filter((each) => text.includes(each));
 };
+
+const pairs = (page: Page) => page.getByRole("dialog", { name: "Хто кому не дарує" });
+const removePair = (page: Page, one: string, other: string) =>
+  pairs(page).getByRole("button", {
+    name: new RegExp(`^Прибрати пару: (${one} і ${other}|${other} і ${one})$`),
+  });
+async function takeApart(page: Page, one: string, other: string) {
+  // the change before this one is over
+  await expect(removePair(page, one, other)).toHaveAttribute("aria-busy", "false");
+  await removePair(page, one, other).click();
+  await expect(removePair(page, one, other)).toHaveCount(0);
+}
+async function closePairs(page: Page) {
+  await pairs(page).getByRole("button", { name: "Готово" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+}
 
 test("Secret Santa: everyone learns only their own giftee, and a leaver breaks the draw (US6)", async ({
   page,
   browser,
 }) => {
+  // four people, and each screen of the draw in both themes
+  test.setTimeout(180_000);
   const { first, second, third } = await santaOfFour(page, browser);
   await expect(button(page, "Провести жеребкування")).toBeDisabled();
   await expect(page.getByText("Мають погодитися щонайменше троє.")).toBeVisible();
@@ -184,10 +216,23 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   await picture(page, "santa-too-few");
 
   for (const who of [first, second, third]) {
+    if (who === third) {
+      // whoever would be left out is named
+      await page.reload();
+      await button(page, "Провести жеребкування").click();
+      await expect(question(page)).toContainText(
+        "Беруть участь 3 людини. Без відповіді: Дід. У жеребкування ця людина не потрапить.",
+      );
+      await expectNoViolations(page);
+      await picture(page, "santa-silent");
+      await confirmWith(page, "Скасувати");
+    }
     await openEvent(who, "Новий рік");
     await expect(who.getByText(/Жеребкування ще не було/)).toBeVisible();
     await button(who, "Так").click();
     await expect(button(who, "Так")).toHaveAttribute("aria-pressed", "true");
+    // the button shows the answer before the API has it
+    await expect(button(who, "Так")).toHaveAttribute("aria-busy", "false");
   }
   await expectNoViolations(third);
   await picture(third, "santa-waiting");
@@ -196,34 +241,42 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   // too many exclusions: nobody can give to Olya
   await page.reload();
   await expect(page.getByText("Погодилися: 4 з 4")).toBeVisible();
+  await button(page, "Змінити").click();
+  await expect(pairs(page)).toContainText("Пар ще немає.");
+  const pair = page.getByRole("dialog", { name: "Нова пара" });
+  const add = pair.getByRole("button", { name: "Додати", exact: true });
   for (const name of ["Андрій", "Ірина", "Дід"]) {
-    await button(page, "Додати пару").click();
-    await dialog(page).getByLabel("Перша людина").selectOption({ label: "Оля" });
-    await dialog(page).getByLabel("Друга людина").selectOption({ label: name });
+    await pairs(page).getByRole("button", { name: "Додати пару" }).click();
+    await expect(add).toBeDisabled();
+    await pair.getByRole("checkbox", { name: "Оля" }).check();
+    await pair.getByRole("checkbox", { name }).check();
     if (name === "Дід") {
       await expectNoViolations(page);
       await picture(page, "santa-new-pair");
     }
-    await button(page, "Додати").click();
-    await expect(dialog(page)).toHaveCount(0);
+    await add.click();
+    await expect(pair).toHaveCount(0);
+    await expect(removePair(page, "Оля", name)).toBeVisible();
   }
+  await expectNoViolations(page);
+  await picture(page, "santa-exclusions");
+  await closePairs(page);
   await button(page, "Провести жеребкування").click();
   await expect(question(page)).toContainText("Беруть участь 4 людини.");
+  await expect(question(page)).not.toContainText("Без відповіді");
   await expect(question(page)).toContainText("зовсім мало вибору");
   await expectNoViolations(page);
   await picture(page, "santa-draw-question");
   await confirmWith(page, "Провести жеребкування");
-  await expect(page.getByText(/З такими винятками скласти пари неможливо/)).toBeVisible();
+  const refused = page.getByRole("alert");
+  await expect(refused).toContainText("З такими винятками скласти пари неможливо");
   await expectNoViolations(page);
   await picture(page, "santa-impossible");
-  for (const name of ["Ірина", "Дід"]) {
-    await page
-      .getByRole("listitem")
-      .filter({ hasText: new RegExp(`(Оля і ${name}|${name} і Оля)`) })
-      .getByRole("button")
-      .click();
-    await expect(page.getByText(new RegExp(`(Оля і ${name}|${name} і Оля)`))).toHaveCount(0);
-  }
+  await refused.getByRole("button", { name: "Змінити" }).click();
+  for (const name of ["Ірина", "Дід"]) await takeApart(page, "Оля", name);
+  await closePairs(page);
+  // what was said of the old exclusions is gone with them
+  await expect(refused).toHaveCount(0);
   await button(page, "Провести жеребкування").click();
   await confirmWith(page, "Провести жеребкування");
   await expectTold(page, "Жеребкування проведено");
@@ -231,13 +284,15 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   await expectNoViolations(page);
   await picture(page, "santa-drawn-organizer");
   // to take an exclusion back would undo the draw, so it is asked first
-  await page.getByRole("button", { name: /^Прибрати пару: (Оля і Андрій|Андрій і Оля)$/ }).click();
+  await button(page, "Змінити").click();
+  await removePair(page, "Оля", "Андрій").click();
   await expect(question(page)).toContainText("Прибрати виняток?");
   await expect(question(page)).toContainText(/Оля і Андрій|Андрій і Оля/);
   await expect(question(page)).toContainText("жеребкування треба буде провести заново");
   await expectNoViolations(page);
   await confirmWith(page, "Скасувати");
   await expect(question(page)).toHaveCount(0);
+  await closePairs(page);
   await first.goto("/events");
   await expect(
     first.getByRole("link", { name: /Новий рік.*жеребкування проведено/ }),
@@ -246,26 +301,26 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   const given = [];
   for (const who of [page, first, second, third]) given.push(...(await reveal(who)));
   expect(given.toSorted()).toEqual(["Андрій", "Дід", "Ірина", "Оля"].toSorted());
-  await expectNoViolations(third);
-  await picture(third, "santa-open");
-  await button(third, "Сховати").click();
-  await expect(third.getByText("Твій отримувач")).toHaveCount(0);
-  await expectNoViolations(third);
-  await picture(third, "santa-closed");
+  await keepsTheSecret(third);
 
   // a list of the giftee opens from the card
   await newList(first, "Мої бажання");
   await addWish(first, "Шарф");
   const santa = await whoGivesTo("Андрій", [page, second, third]);
-  await santa.getByRole("link", { name: "Список: Мої бажання" }).click();
+  await santa.getByRole("link", { name: "Відкрити список" }).click();
   await expect(heading(santa, "Список: Андрій")).toBeVisible();
 
   await openEvent(second, "Новий рік");
+  await button(second, "Участь").click();
+  await expectNoViolations(second);
+  await picture(second, "santa-menu");
   await button(second, "Не зможу брати участь").click();
   await expect(question(second)).toContainText("Вийти з жеребкування?");
   await expectNoViolations(second);
   await picture(second, "santa-leave");
   await confirmWith(second, "Вийти з жеребкування");
+  await expectTold(second, "Готово, тебе там більше немає");
+  await expect(santaCard(second)).toHaveCount(0);
   await expect(button(second, "Не зможу")).toHaveAttribute("aria-pressed", "true");
   await openEvent(third, "Новий рік");
   await expect(third.getByText(/Зачекай із подарунком/)).toBeVisible();
@@ -283,15 +338,72 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   await expect(question(page)).toContainText("Коли вас лише троє");
   await confirmWith(page, "Перекинути заново");
   await expect(page.getByText(/скласти пари неможливо/)).toBeVisible();
-  await page
-    .getByRole("listitem")
-    .filter({ hasText: /Оля і Андрій|Андрій і Оля/ })
-    .getByRole("button")
-    .click();
+  await page.getByRole("alert").getByRole("button", { name: "Змінити" }).click();
+  await takeApart(page, "Оля", "Андрій");
+  await closePairs(page);
   await button(page, "Перекинути заново").click();
   await confirmWith(page, "Перекинути заново");
   await expect(page.getByText(/Готово\. Кожен бачить/)).toBeVisible();
+
+  // the card of the organizer is a step of its own, and back leads to where they draw
+  await page.getByRole("link", { name: "Побачити отримувача" }).click();
+  await expect(page).toHaveURL(/\?view=card$/);
+  await expect(heading(page, "Новий рік")).toBeFocused();
+  await expect(santaCard(page)).toBeVisible();
+  await expect(button(page, "Перекинути заново")).toHaveCount(0);
+  await expectNoViolations(page);
+  await picture(page, "santa-organizer-card");
+  await page.getByRole("link", { name: "Назад" }).click();
+  await expect(button(page, "Перекинути заново")).toBeVisible();
+  await expect(santaCard(page)).toHaveCount(0);
+  await page.goto(`${page.url()}?view=card`);
+  await button(page, "Участь").click();
+  await button(page, "Не зможу брати участь").click();
+  await confirmWith(page, "Вийти з жеребкування");
+  await expect(page.getByText(/Пари треба скласти заново/)).toBeVisible();
+  await expect(page).not.toHaveURL(/view=card/);
+  await expect(page.getByRole("link", { name: "Побачити отримувача" })).toHaveCount(0);
 });
+
+/** Until the card is touched, nobody is named on it or asked for; the keyboard opens it too. */
+async function keepsTheSecret(page: Page) {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/my-giftee")) asked.push(request.url());
+  });
+  const named = new RegExp(names.join("|"));
+  await openEvent(page, "Новий рік");
+  await expect(santaCard(page)).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(asked).toEqual([]);
+  await expect(theCard(page)).not.toContainText(named);
+  const color = page.locator('meta[name="theme-color"]');
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(122, 31, 43)");
+    await expect(color).toHaveAttribute("content", "#7a1f2b");
+    await expectNoViolations(page);
+    await picture(page, `santa-closed-${colorScheme}`);
+
+    await santaCard(page).focus();
+    await page.keyboard.press(colorScheme === "light" ? "Enter" : "Space");
+    await expect(theCard(page)).toBeFocused();
+    await expect(theCard(page).getByRole("status")).toContainText(
+      new RegExp(`Твій отримувач\\s*(${names.join("|")})`),
+    );
+    // at once, without a flip
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await expectNoViolations(page);
+    await picture(page, `santa-open-${colorScheme}`);
+    await button(page, "Сховати").click();
+    await expect(santaCard(page)).toBeFocused();
+    await expect(theCard(page)).not.toContainText(named);
+  }
+  expect(asked).not.toEqual([]);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/events");
+  await expect(color).toHaveAttribute("content", "#ffffff");
+}
 
 async function whoGivesTo(name: string, people: Page[]): Promise<Page> {
   for (const page of people) if ((await reveal(page)).includes(name)) return page;

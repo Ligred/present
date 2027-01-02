@@ -11,6 +11,7 @@ import {
   pickDay,
   picker,
   picture,
+  santaCard,
   signUp,
 } from "./people.js";
 
@@ -85,7 +86,7 @@ test("a draw or a giftee that does not get through can be asked for again (US6.2
   // closed until it is touched, for who looks over the shoulder
   await expect(card).toContainText("Кому ти даруєш?");
   await expect(card).not.toContainText(/Оля|Ірина/);
-  await button(first, "Показати").click();
+  await santaCard(first).click();
   // it is tried a few times before anything is said
   await expect(card.getByRole("alert")).toBeVisible({ timeout: 20_000 });
   await expectNoViolations(first);
@@ -94,10 +95,10 @@ test("a draw or a giftee that does not get through can be asked for again (US6.2
   await button(first, "Спробувати ще раз").click();
   await expect(card).toContainText(/Твій отримувач\s*(Оля|Ірина)/);
   // whom the draw gave is chance, and of the two only Olya has a list
-  const lists = card.getByRole("link", { name: /^Список: / });
+  const lists = card.getByRole("link");
   const noLists = card.getByText("Списків, які ти можеш бачити, поки немає.", { exact: true });
   if (await card.getByText("Оля", { exact: true }).isVisible()) {
-    await expect(lists).toHaveText(["Список: Мої бажання"]);
+    await expect(lists).toHaveText(["Відкрити список"]);
     await expect(noLists).toHaveCount(0);
   } else {
     await expect(noLists).toBeVisible();
@@ -137,7 +138,8 @@ test("long names fit a narrow phone, in English too, and a past event can only b
   await button(page, "Провести жеребкування").click();
   await confirmWith(page, "Провести жеребкування");
   await expect(page.getByText(/^Готово/)).toBeVisible();
-  // whoever is drawn has a list with a long name, so that the card always shows one
+  // whoever is drawn has two lists, one with a long name, so that the card always names it
+  await newList(second, "Мої бажання");
   await newList(second, title);
   await newList(page, title);
   await addWish(page, "Чашка");
@@ -147,7 +149,8 @@ test("long names fit a narrow phone, in English too, and a past event can only b
   await first.goto(address);
   await expect(heading(first, title)).toBeVisible();
   await expect(first.getByText(/Secret Santa.*Organizer: Оля/)).toBeVisible();
-  await button(first, "Show").click();
+  const closed = button(first, /^Who do you give to\? Tap when nobody is looking$/);
+  await closed.click();
   await expect(first.getByRole("region", { name: "Who you give to" })).toContainText(
     /You give to\s*(Оля|Ірина)/,
   );
@@ -155,6 +158,7 @@ test("long names fit a narrow phone, in English too, and a past event can only b
   expect(await fits(first)).toBe(true);
   await expectNoViolations(first);
   await picture(first, "santa-long-english");
+  await button(first, "Taking part").click();
   await button(first, "I cannot take part").click();
   await expect(first.getByRole("alertdialog")).toContainText("Leave the draw?");
   expect(await fits(first)).toBe(true);
@@ -185,9 +189,9 @@ test("long names fit a narrow phone, in English too, and a past event can only b
   await chip(first, "Past").click();
   await first.getByRole("link", { name: /Найдовша/ }).click();
   await expect(first.getByText("This event is over. It can only be read.")).toBeVisible();
-  await expect(button(first, "I cannot take part")).toHaveCount(0);
+  await expect(button(first, "Taking part")).toHaveCount(0);
   // whom they gave to stays theirs to see
-  await expect(button(first, "Show")).toBeVisible();
+  await expect(closed).toBeVisible();
   expect(await fits(first)).toBe(true);
   await expectNoViolations(first);
   await picture(first, "event-past-english");

@@ -155,6 +155,9 @@ export async function call(page: Page, method: string, path: string, data?: obje
   return JSON.parse((await answer.text()) || "{}") as { id: string; token: string };
 }
 
+/** The closed card of a drawn Secret Santa. */
+export const santaCard = (page: Page) => button(page, /^Кому ти даруєш\?/);
+
 /** Closes a sheet by its cross, and waits until it has slid away. */
 export async function closeSheet(page: Page, name = "Закрити") {
   await button(page, name).click();

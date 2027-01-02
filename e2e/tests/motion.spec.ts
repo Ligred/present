@@ -1,5 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addWish, button, dialog, heading, newList, openList, party, signUp } from "./people.js";
+import {
+  addWish,
+  button,
+  dialog,
+  heading,
+  newList,
+  openList,
+  party,
+  santaCard,
+  signUp,
+} from "./people.js";
 
 // What moves, and that nothing does for who asked for that (#15). Everywhere else the browser asks
 // for no motion.
@@ -87,6 +97,49 @@ test.describe("with motion", () => {
     await readAgain(first, "/api/me");
     await readAgain(page, "/api/me");
     expect([await giver("confetti"), await owner("confetti")]).toEqual([18, 0]);
+  });
+});
+
+test.describe("the card of Secret Santa", () => {
+  // so that the test, and not the service worker, answers instead of the API
+  test.use({ contextOptions: { reducedMotion: "no-preference" }, serviceWorkers: "block" });
+
+  test("flips open each time, with confetti only at the first", async ({ page }) => {
+    await page.goto("/");
+    await signUp(page, "Оля");
+    const id = "00000000-0000-4000-8000-000000000001";
+    const giftee = { userId: id, displayName: "Мама", avatarUrl: null };
+    const event = {
+      id,
+      type: "secret_santa",
+      title: "Новий рік",
+      date: "2099-12-31",
+      state: "open",
+      group: null,
+      honoree: null,
+      budget: null,
+      organizing: false,
+      answer: "yes",
+      organizer: giftee,
+      participants: [],
+      santa: { drawnAt: "2099-12-01T10:00:00.000Z", needsRedraw: false, exclusions: null },
+      pools: [],
+    };
+    await page.route(`**/api/events/${id}`, (route) => route.fulfill({ json: event }));
+    await page.route(`**/api/events/${id}/my-giftee`, (route) =>
+      route.fulfill({ json: { giftee, lists: [] } }),
+    );
+    await page.goto(`/events/${id}`);
+    const begun = await watch(page);
+    for (const times of [1, 2]) {
+      // it never stands still for a click
+      await santaCard(page).focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByText("Мама", { exact: true })).toBeVisible();
+      await expect.poll(() => begun("flip")).toBe(times);
+      await expect.poll(() => begun("confetti")).toBe(18);
+      await button(page, "Сховати").click();
+    }
   });
 });
 
