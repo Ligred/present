@@ -39,7 +39,10 @@ it("asks the server, and goes on once it has answered anything", async () => {
   const fetched = vi.fn(async () => Response.json({}, { status: 503 }));
   vi.stubGlobal("fetch", fetched);
   expect(await online.lookForServer()).toBe(true);
-  expect(fetched).toHaveBeenCalledWith("/api/health", expect.objectContaining({ cache: "no-store" }));
+  expect(fetched).toHaveBeenCalledWith(
+    "/api/health",
+    expect.objectContaining({ cache: "no-store" }),
+  );
   // so that what waits for a connection goes on too
   expect(back).toHaveBeenCalledOnce();
   expect(online.useOnline()).toBe(true);
