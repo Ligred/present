@@ -4,7 +4,7 @@ import { useMe } from "../../api/me.js";
 import { useIsAsleep } from "../../api/query-client.js";
 import { usePendingMerge } from "../account/merge.js";
 import { Failure } from "../ui/failure.js";
-import { Screen } from "./screen.js";
+import { Offline } from "./offline.js";
 import { TabBar } from "./tab-bar.js";
 import { useOnline } from "./use-online.js";
 import { Waking } from "./waking.js";
@@ -42,15 +42,9 @@ function PendingMerge() {
 }
 
 function Content({ online, asleep }: { online: boolean; asleep: boolean }) {
-  const { t } = useTranslation();
-
   return (
     <>
-      {!online && (
-        <Screen title={t("offline.title")}>
-          <p className="text-muted">{t("offline.body")}</p>
-        </Screen>
-      )}
+      {!online && <Offline />}
       {online && asleep && <Waking />}
       {/* hidden and not taken away, so a half-written wish is still there afterwards */}
       <div hidden={!online || asleep}>

@@ -20,6 +20,7 @@ import { InviteScreen } from "./features/invite/invite-screen.js";
 import { PoolScreen } from "./features/pools/pool-screen.js";
 import { ProfileScreen } from "./features/profile/profile-screen.js";
 import { NotFound } from "./features/shell/not-found.js";
+import { OpenPage } from "./features/shell/offline.js";
 import { Shell } from "./features/shell/shell.js";
 import { CreateScreen } from "./features/wishlists/create-screen.js";
 import { ListScreen } from "./features/wishlists/list-screen.js";
@@ -29,8 +30,14 @@ import { SharedScreen } from "./features/wishlists/shared-screen.js";
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: () => <NotFound /> });
 
-const welcomeRoute = createRoute({
+const openRoute = createRoute({
   getParentRoute: () => rootRoute,
+  id: "open",
+  component: OpenPage,
+});
+
+const welcomeRoute = createRoute({
+  getParentRoute: () => openRoute,
   path: "/welcome",
   validateSearch: (search: Record<string, unknown>): { return?: string } =>
     typeof search.return === "string" ? { return: search.return } : {},
@@ -96,19 +103,22 @@ const appRoutes = appRoute.addChildren([
 ]);
 // open to everyone: a visitor sees which group invites them before signing in
 const inviteRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => openRoute,
   path: "/invite",
   component: InviteScreen,
 });
 
 // open to everyone too: a share link is read signed out
 const sharedRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => openRoute,
   path: "/shared",
   component: SharedScreen,
 });
 
-const routeTree = rootRoute.addChildren([welcomeRoute, inviteRoute, sharedRoute, appRoutes]);
+const routeTree = rootRoute.addChildren([
+  openRoute.addChildren([welcomeRoute, inviteRoute, sharedRoute]),
+  appRoutes,
+]);
 
 export const router = createRouter({ routeTree });
 

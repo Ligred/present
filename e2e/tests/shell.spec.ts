@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { homeTitle } from "./home-title.js";
+import { picture } from "./people.js";
 
 const tabs = [
   { link: "Головна", path: "/" },
@@ -116,6 +117,36 @@ test.describe("installable and offline", () => {
 
     await context.setOffline(false);
     await expect(heading(page, "Списки")).toBeVisible();
+  });
+
+  test.describe("signed out", () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test("the screens open to everyone show the offline state too (#35)", async ({
+      page,
+      context,
+    }) => {
+      await controlledByServiceWorker(page);
+      await context.setOffline(true);
+      for (const path of ["/shared#x", "/welcome", "/invite#x"]) {
+        await page.goto(path);
+        await expect(heading(page, "Немає зв’язку")).toBeVisible();
+        await expect(page.getByRole("status")).toHaveCount(0);
+      }
+      await picture(page, "invite-offline");
+      await context.setOffline(false);
+      await expect(page.getByText("Запрошення не діє")).toBeVisible();
+    });
+
+    test("what was typed to sign in waits for the connection (#35)", async ({ page, context }) => {
+      await page.goto("/welcome");
+      await page.getByRole("button", { name: "Увійти поштою" }).click();
+      await page.getByLabel("Пошта").fill("alice@example.test");
+      await context.setOffline(true);
+      await expect(heading(page, "Немає зв’язку")).toBeVisible();
+      await context.setOffline(false);
+      await expect(page.getByLabel("Пошта")).toHaveValue("alice@example.test");
+    });
   });
 
   test("never caches an API response", async ({ page }) => {
