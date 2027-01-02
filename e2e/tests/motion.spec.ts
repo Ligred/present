@@ -35,7 +35,7 @@ async function readAgain(page: Page, path: string) {
 
 async function walk(page: Page) {
   await tab(page, "Списки").click();
-  await expect(heading(page, "Списки")).toBeVisible();
+  await expect(heading(page, "Мої списки")).toBeVisible();
   await page.getByRole("link", { name: /Мої бажання/ }).click();
   await expect(heading(page, "Мої бажання")).toBeVisible();
   await page.getByRole("link", { name: "Назад" }).click();
