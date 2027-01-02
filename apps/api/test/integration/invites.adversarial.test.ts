@@ -252,7 +252,10 @@ describe("tokens that do not work (FR-006)", () => {
     const { id, owner } = await family();
     const created = await invite(id, owner, { maxUses: 1 });
 
-    expect((await preview(created.token)).body).toEqual({ groupName: "Сім’я" });
+    expect((await preview(created.token)).body).toEqual({
+      groupName: "Сім’я",
+      inviter: { displayName: "Owner", avatarUrl: null },
+    });
     expect((await preview(created.token)).status).toBe(200);
     expect(
       (await api.call("POST", "invites/accept", undefined, { token: created.token })).status,

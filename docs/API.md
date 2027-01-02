@@ -15,7 +15,8 @@ Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client trans
 | PATCH, DELETE /groups/:id/members/:userId | role, removal or leaving |
 | POST /groups/:id/transfer | new owner |
 | GET, POST /groups/:id/invites; DELETE /invites/:id | registered members; delete by creator or admin |
-| POST /invites/preview (public: group name only), POST /invites/accept | token in the body; a guest sends a name |
+| POST /invites/preview (public) | token in the body; the group's name and `inviter`, their name and photo, null once that account is gone or has left the group; a member, signed in, also gets `groupId`; `404` `INVITE_INVALID` for every link that does not work |
+| POST /invites/accept | token in the body; a guest sends a name |
 | GET, POST /wishlists; GET, PATCH, DELETE /wishlists/:id | owner response, or reader response with what is taken or bought together and an audience that names only the reader's own groups |
 | GET /people/:userId/wishlists | lists of that person the caller can read; empty for a stranger too |
 | GET /wishlists/:id/share-link; POST /wishlists/:id/share-link/reset | owner copies or resets; `409` while the list is not shared by link |

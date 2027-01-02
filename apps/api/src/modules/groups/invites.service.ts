@@ -15,6 +15,7 @@ import { badRequest, conflict, forbidden, notFound, tooMany } from "../../http.j
 import { canInvite, canRevokeInvite } from "../access/group-rules.js";
 import { memberOf } from "../access/predicates.js";
 import { RateLimiter } from "../access/rate-limiter.js";
+import { profiles } from "../users/users.schema.js";
 import { UsersService } from "../users/users.service.js";
 import { GroupsService } from "./groups.service.js";
 import { groupInvites, groupMembers, groups } from "./groups.schema.js";
@@ -101,16 +102,35 @@ export class InvitesService {
       .where(and(eq(groupInvites.id, inviteId), isNull(groupInvites.revokedAt)));
   }
 
-  /** For a visitor who has not signed in yet: the group's name, nothing else. */
-  async preview(token: string, address: string): Promise<InvitePreview> {
+  /** The group's name and who invites, for anyone with the link; the id for a member alone. */
+  async preview(me: Me | undefined, token: string, address: string): Promise<InvitePreview> {
     await this.limit(`preview:${sha256(address)}`, 30);
-    const [row] = await this.database.db
-      .select({ groupName: groups.name })
+    const db = this.database.db;
+    const isInviter = and(
+      eq(groupMembers.groupId, groupInvites.groupId),
+      eq(groupMembers.userId, groupInvites.createdBy),
+    );
+    const [row] = await db
+      .select({
+        groupId: groups.id,
+        groupName: groups.name,
+        displayName: profiles.displayName,
+        avatarUrl: profiles.avatarUrl,
+      })
       .from(groupInvites)
       .innerJoin(groups, eq(groups.id, groupInvites.groupId))
+      .leftJoin(groupMembers, isInviter)
+      .leftJoin(profiles, and(eq(profiles.id, groupMembers.userId), isNull(profiles.deletedAt)))
       .where(and(eq(groupInvites.tokenHash, sha256(token)), usable()));
     if (!row) throw invalid();
-    return row;
+    const { groupId, groupName, displayName, avatarUrl } = row;
+    const isMember =
+      me && (await db.$count(groups, and(eq(groups.id, groupId), memberOf(me.id, groups.id)))) > 0;
+    return {
+      groupName,
+      inviter: displayName === null ? null : { displayName, avatarUrl },
+      ...(isMember && { groupId }),
+    };
   }
 
   async accept(me: Me, { token, name }: AcceptInvite): Promise<GroupSummary> {

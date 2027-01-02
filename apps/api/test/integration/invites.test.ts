@@ -179,16 +179,55 @@ describe("accepting (US2.2)", () => {
 });
 
 describe("preview and revoking", () => {
-  it("shows a signed-out visitor the group's name and nothing else, with a limit", async () => {
+  const preview = (token: string, who?: Person) =>
+    api.call("POST", "invites/preview", who, { token });
+
+  it("shows a stranger the group's name and who invites, and no more, with a limit", async () => {
     const { id, owner } = await family("Друзі");
     const { token } = await invite(id, owner);
-    const preview = (value: string) =>
-      api.call("POST", "invites/preview", undefined, { token: value });
+    const seen = { groupName: "Друзі", inviter: { displayName: "Owner", avatarUrl: null } };
 
-    expect((await preview(token)).body).toEqual({ groupName: "Друзі" });
+    expect((await preview(token)).body).toEqual(seen);
+    expect((await preview(token, await api.person("Stranger"))).body).toEqual(seen);
+    // also one who is in no group yet
+    expect((await preview(token, await api.person("", { guest: true }))).body).toEqual(seen);
     expect((await preview("nope")).body.code).toBe("INVITE_INVALID");
-    for (let attempt = 0; attempt < 28; attempt++) await preview("nope");
+    for (let attempt = 0; attempt < 26; attempt++) await preview("nope");
     expect((await preview(token)).status).toBe(429);
+  });
+
+  it("tells a member which group it is, by a link that still works", async () => {
+    await api.sql`delete from rate_limits`;
+    const { id, owner } = await family("Друзі");
+    const member = await api.person("Member");
+    const [link, once] = [await invite(id, owner), await invite(id, owner, { maxUses: 1 })];
+    await accept(member, once.token);
+
+    for (const who of [member, owner]) {
+      expect((await preview(link.token, who)).body).toMatchObject({ groupId: id });
+    }
+    const dead = await preview(once.token, member);
+    expect(dead.status).toBe(404);
+    expect(dead.body).toEqual((await preview("nope")).body);
+  });
+
+  it("names no inviter who has left the group or deleted the account", async () => {
+    const { id, owner } = await family("Друзі");
+    const [leaver, deleted] = [await api.person("Leaver"), await api.person("Deleted")];
+    const links = [];
+    for (const who of [leaver, deleted]) {
+      await accept(who, (await invite(id, owner)).token);
+      links.push(await invite(id, who));
+    }
+    await api.call("DELETE", `groups/${id}/members/${leaver.id}`, leaver);
+    expect((await api.call("DELETE", "me", deleted)).status).toBe(204);
+
+    for (const { id: inviteId, token } of links) {
+      // leaving ends the links; one that had outlived it would still name nobody
+      expect((await preview(token)).body.code).toBe("INVITE_INVALID");
+      await api.sql`update group_invites set revoked_at = null where id = ${inviteId}`;
+      expect((await preview(token)).body).toEqual({ groupName: "Друзі", inviter: null });
+    }
   });
 
   it("lets the creator or an admin revoke, and no other member", async () => {

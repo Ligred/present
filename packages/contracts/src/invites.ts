@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cardFields } from "./cards.js";
 import { displayNameMaxLength } from "./me.js";
 import { nameSchema } from "./text.js";
 
@@ -21,7 +22,14 @@ export const createdInviteSchema = inviteSchema.extend({ token: z.string() });
 const token = z.string().min(1).max(200);
 
 export const inviteTokenSchema = z.strictObject({ token });
-export const invitePreviewSchema = z.strictObject({ groupName: z.string() });
+/** What a link tells whoever holds it, signed in or not. */
+export const invitePreviewSchema = z.strictObject({
+  groupName: z.string(),
+  /** Null once that account is gone or has left the group. */
+  inviter: z.strictObject(cardFields).nullable(),
+  /** Only for someone who is in the group already. */
+  groupId: z.uuid().optional(),
+});
 
 /** `name` is what a guest types; a registered person keeps their own. */
 export const acceptInviteSchema = z.strictObject({

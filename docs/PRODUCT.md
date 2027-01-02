@@ -32,13 +32,13 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 ### US2 (P1) Groups
 
 1. **Given** a user, **when** they create a group (a name and one of five ready icons), **then** they are its owner.
-2. **Given** any registered member, **when** they create an invite link, **then** anyone who opens it can join with Google, by registering or signing in with email, or as a guest, until it expires (default 7 days), reaches its use limit, or is revoked.
+2. **Given** any registered member, **when** they create an invite link, **then** anyone who opens it can join with Google, by registering or signing in with email, or as a guest, until it expires (default 7 days), reaches its use limit, or is revoked. Before they join, anyone with the link learns the group's name and the name and photo of who invites, unless that person has left the group or deleted the account; nothing about the other members. Someone who is in the group already is led to it instead.
 3. **Given** an owner, **when** they remove a member or change a role, **then** access changes on the next request.
 4. **Given** a member of several groups, **then** Home and People show each group separately and each person once.
 
 ### US8 (P1) Join as a guest
 
-1. **Given** a visitor with a valid invite, **when** they choose "Continue as guest" and type a name, **then** they join that group without email or password.
+1. **Given** a visitor with a valid invite, **when** they choose "Enter as a guest" and type a name, **then** they join that group without email or password.
 2. **Given** a guest, **then** they see only the groups they were invited to, the members of those groups, and what belongs to those groups: lists shared with them, and events and gift pools bound to them, subject to the surprise rules. They see no group administration.
 3. **Given** a guest, **then** they can claim, pledge, answer and take part in events, and keep wishlists of their own that are private, shared with their groups, or shared with chosen members of those groups.
 4. **Given** a guest, **then** they cannot create groups, events or gift pools, invite people, hold the admin or owner role, use the "anyone with the link" visibility or share links, or use link preview. Members see them marked "guest".
