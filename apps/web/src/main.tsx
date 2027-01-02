@@ -1,3 +1,5 @@
+// first: the schemas are made while the other modules load
+import "@present/contracts/no-eval";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
