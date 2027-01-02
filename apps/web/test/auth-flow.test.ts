@@ -66,3 +66,16 @@ describe("registering (US1.2)", () => {
     expect(flow()).toMatchObject({ step: "confirm", error: undefined });
   });
 });
+
+it("sends one new code at a time (#40)", async () => {
+  auth.signUp.mockResolvedValue({ data: { user: { identities: [{}] } }, error: null });
+  await register();
+  flow().onCaptcha("token");
+  auth.resend.mockResolvedValue({ error: null });
+  const first = flow().sendNewCode();
+  expect(flow()).toMatchObject({ canResend: false, canSubmit: false });
+  await Promise.all([first, flow().sendNewCode()]);
+  expect(auth.resend).toHaveBeenCalledOnce();
+  flow().onCaptcha("another");
+  expect(flow()).toMatchObject({ resent: true, canResend: true, canSubmit: true });
+});

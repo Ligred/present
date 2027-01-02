@@ -127,6 +127,7 @@ export function useAuthFlow(onSignedIn: () => void) {
 
   /** `quiet` errors are not shown: the person did not ask for that call. */
   async function resend(token: string, quiet: string[] = []): Promise<boolean> {
+    setBusy(true);
     setError(undefined);
     setResent(false);
     const { error: failed } = await supabase.auth.resend({
@@ -136,10 +137,13 @@ export function useAuthFlow(onSignedIn: () => void) {
     });
     if (failed && !quiet.includes(failed.code ?? "")) setError(errorKey(failed));
     newCaptcha();
+    setBusy(false);
     return !failed;
   }
 
-  const sendNewCode = async () => setResent(await resend(captcha));
+  async function sendNewCode() {
+    if (!busy) setResent(await resend(captcha));
+  }
 
   const onCaptcha = (token: string) => {
     setCaptcha(token);
@@ -172,7 +176,7 @@ export function useAuthFlow(onSignedIn: () => void) {
     attempt,
     askPassword,
     resent,
-    canResend: captcha !== "",
+    canResend: !busy && captcha !== "",
     sendNewCode,
     onCaptcha,
   };

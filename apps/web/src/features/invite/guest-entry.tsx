@@ -14,14 +14,18 @@ function useGuestSession() {
   const session = useSession();
   const [captcha, setCaptcha] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReturnType<typeof errorKey>>();
 
   async function ensure(name: string): Promise<boolean> {
     if (session) return true;
+    if (busy) return false;
+    setBusy(true);
     setError(undefined);
     const { error: failed } = await supabase.auth.signInAnonymously({
       options: { captchaToken: captcha, data: { name } },
     });
+    setBusy(false);
     if (!failed) return true;
     setError(errorKey(failed));
     // a CAPTCHA token works once
@@ -33,7 +37,7 @@ function useGuestSession() {
   return {
     ensure,
     error,
-    ready: session === true || captcha !== "",
+    ready: !busy && (session === true || captcha !== ""),
     widget: session === false && <Captcha key={attempt} onToken={setCaptcha} />,
   };
 }
