@@ -162,7 +162,7 @@ test("long names fit a narrow phone, in English too, and a past event can only b
   await expect(first.getByRole("alertdialog")).toHaveCount(0);
 
   await first.goto("/events");
-  await expect(first.getByRole("link", { name: /Найдовша.*people: 3.*you are in/ })).toBeVisible();
+  await expect(first.getByRole("link", { name: /Найдовша.*3 people.*you are in/ })).toBeVisible();
   expect(await fits(first)).toBe(true);
   await chip(first, "Past").click();
   await expect(heading(first, "No past events", 2)).toBeVisible();

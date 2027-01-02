@@ -99,7 +99,7 @@ test("a group that cannot be read says so and can be tried again", async ({ page
   await page.getByRole("radio", { name: "Спорт" }).check();
   await expectNoViolations(page);
   await picture(page, "group-new");
-  await button(page, "Створити групу").click();
+  await dialog(page).getByRole("button", { name: "Створити групу" }).click();
   await expect(heading(page, "⚽ Друзі")).toBeVisible();
 
   const broken = "**/api/groups/*";

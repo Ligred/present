@@ -33,7 +33,7 @@ async function createGroup(page: Page, name: string) {
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill(name);
   await page.getByRole("radio", { name: "Дім" }).check();
-  await button(page, "Створити групу").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Створити групу" }).click();
   await expect(heading(page, `🏡 ${name}`)).toBeVisible();
 }
 
@@ -78,7 +78,7 @@ test("an existing account signs in from the invitation and joins; a member reope
   await joinBy(page, link, "Сім’я");
   await expect(row(page, "Андрій")).toContainText("Учасник");
   await button(page, "Запросити").click();
-  await expect(page.getByText(/приєдналося: 1$/)).toBeVisible();
+  await expect(page.getByText(/^Діє ще 7 днів, 1 вхід$/)).toBeVisible();
 });
 
 test("a revoked invitation lets nobody in", async ({ page, browser }) => {
@@ -140,8 +140,8 @@ test("someone in two groups shows once on People, with both groups", async ({ pa
 
   await friend.goto("/people");
   // a person is a link to their lists since phase 3, and names the shared groups too
-  await expect(friend.getByRole("link", { name: /^Сім’я/ })).toContainText("Учасників: 2");
-  await expect(friend.getByRole("link", { name: /^Друзі/ })).toContainText("Учасників: 2");
+  await expect(friend.getByRole("link", { name: /^Сім’я/ })).toContainText("2 людини");
+  await expect(friend.getByRole("link", { name: /^Друзі/ })).toContainText("2 людини");
   await expect(row(friend, "Оля")).toHaveCount(1);
   await expect(row(friend, "Оля")).toContainText("Сім’я · Друзі");
   await page.goto("/people");

@@ -115,6 +115,8 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await expect(first.getByText("Зібрано всю суму.")).toBeVisible();
   await expectNoViolations(first);
   await picture(first, "pool-organizer");
+  await first.goto("/gifting?tab=together");
+  await first.getByRole("link", { name: /Камера.*зібрано/ }).click();
   await button(first, "Позначити купленим").click();
   await expect(first.getByText("Подарунок куплено.")).toBeVisible();
 
@@ -152,7 +154,7 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
   const { first, second } = await party(page, browser);
   const third = await visitor(browser);
   await page.goto("/people");
-  await page.getByRole("link", { name: /Сім’я Учасників/ }).click();
+  await page.getByRole("link", { name: /Сім’я \d+ люд/ }).click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   await third.goto(await page.getByLabel("Посилання").inputValue());
@@ -204,7 +206,7 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
 
   // a guest takes part, and leaves
   await third.goto("/gifting");
-  await third.getByRole("link", { name: "Незавершені спільні збори: 1" }).click();
+  await third.getByRole("link", { name: "1 незавершений спільний збір" }).click();
   await expect(third.getByRole("link", { name: /Камера.*ще без внеску/ })).toBeVisible();
   await third.getByRole("link", { name: /Камера/ }).click();
   await button(third, "Внести свою частку").click();

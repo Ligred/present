@@ -38,14 +38,14 @@ export const keepAccountLanguage = (page: Page) =>
   );
 
 export async function signIn(page: Page, email: string, password: string) {
-  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await page.getByRole("button", { name: "Увійти з поштою" }).click();
   await page.getByLabel("Пошта").fill(email);
   await page.getByLabel("Пароль").fill(password);
   await page.getByRole("button", { name: "Увійти", exact: true }).click();
 }
 
 export async function register(page: Page, email: string, password: string, name = "Оля") {
-  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await page.getByRole("button", { name: "Увійти з поштою" }).click();
   await page.getByRole("button", { name: "Створити акаунт" }).click();
   await page.getByLabel("Ім’я").fill(name);
   await page.getByLabel("Пошта").fill(email);

@@ -68,7 +68,7 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
   await expect(invited).toHaveText(/Ірина, Оля$/);
   await first.getByLabel("Для кого").selectOption({ label: "Оля" });
   await expect(invited).toHaveText(/Кого кличемоІрина$/);
-  await expect(first.getByText(/Оля побачить подію і хто прийде/)).toBeVisible();
+  await expect(first.getByText(/Оля побачить подію й тих, хто прийде/)).toBeVisible();
   await first.getByLabel("Бюджет на подарунок").fill("1500");
   await expectNoViolations(first);
   await picture(first, "event-new-occasion");
@@ -142,7 +142,7 @@ async function santaOfFour(page: Page, browser: Browser) {
   const { first, second } = await party(page, browser);
   const third = await visitor(browser);
   await page.goto("/people");
-  await page.getByRole("link", { name: /Сім’я Учасників/ }).click();
+  await page.getByRole("link", { name: /Сім’я \d+ люд/ }).click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   await third.goto(await page.getByLabel("Посилання").inputValue());
@@ -205,7 +205,7 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
     await expect(dialog(page)).toHaveCount(0);
   }
   await button(page, "Провести жеребкування").click();
-  await expect(question(page)).toContainText("Беруть участь: 4.");
+  await expect(question(page)).toContainText("Беруть участь 4 людини.");
   await expect(question(page)).toContainText("зовсім мало вибору");
   await expectNoViolations(page);
   await picture(page, "santa-draw-question");

@@ -5,6 +5,8 @@ import { useCreateInvite, useInvites } from "../../api/groups.js";
 import { useAction } from "../../api/change.js";
 import { useMe } from "../../api/me.js";
 import { primaryButton } from "../auth/field.js";
+import { daysUntil, localDay } from "../events/day.js";
+import { useToday } from "../shell/use-today.js";
 import { row } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
@@ -85,18 +87,32 @@ function ActiveInvites({ groupId, mayRevoke }: { groupId: string; mayRevoke: May
   );
 }
 
+/** How long a link still works, and how many have joined by it once somebody has. */
+export function useInviteWords() {
+  const { t } = useTranslation();
+  const today = useToday();
+
+  return ({ expiresAt, uses }: Invite): string => {
+    const days = daysUntil(localDay(new Date(expiresAt)), today);
+    return [
+      days > 0 ? t("invite.works", { count: days }) : t("invite.worksToday"),
+      uses > 0 && t("invite.joined", { count: uses }),
+    ]
+      .filter(Boolean)
+      .join(", ");
+  };
+}
+
 function ActiveInvite({ invite, mayRevoke }: { invite: Invite; mayRevoke: boolean }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const words = useInviteWords();
   const revoke = useAction();
   const { data: me } = useMe();
-  const until = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long" });
 
   return (
     <li className={row}>
       <span className="flex-1 text-small">
-        <span className="block">
-          {t("invite.until", { date: until.format(new Date(invite.expiresAt)), uses: invite.uses })}
-        </span>
+        <span className="block">{words(invite)}</span>
         {invite.createdBy === me?.id && (
           <span className="block text-muted">{t("invite.mine")}</span>
         )}

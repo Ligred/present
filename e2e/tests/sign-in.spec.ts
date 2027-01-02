@@ -12,7 +12,7 @@ const heading = (page: Page, name: string | RegExp) =>
 async function signOut(page: Page) {
   await page.goto("/profile");
   await page.getByRole("button", { name: "Вийти" }).click();
-  await expect(page.getByRole("button", { name: "Увійти поштою" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Увійти з поштою" })).toBeVisible();
 }
 
 test("a signed-out visitor is asked to sign in and then returns to the link", async ({ page }) => {
@@ -98,7 +98,7 @@ test("a password reset sets a new password and ends other sessions", async ({ pa
   const other = await browser.newContext({ locale: "uk-UA" });
   const second = await other.newPage();
   await second.goto("/welcome");
-  await second.getByRole("button", { name: "Увійти поштою" }).click();
+  await second.getByRole("button", { name: "Увійти з поштою" }).click();
   await second.getByRole("button", { name: "Не пам’ятаю пароль" }).click();
   await second.getByLabel("Пошта").fill(email);
   await page.waitForTimeout(1100);
@@ -162,7 +162,7 @@ test("the entry screens pass axe", async ({ page }) => {
     expect(violations).toEqual([]);
   };
   await check();
-  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await page.getByRole("button", { name: "Увійти з поштою" }).click();
   await check();
 });
 
@@ -214,7 +214,7 @@ test("a code step resumed after a reload asks for the password again", async ({ 
 
 test("registering with a taken address leads to signing in", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await page.getByRole("button", { name: "Увійти з поштою" }).click();
   await page.getByRole("button", { name: "Створити акаунт" }).click();
   await page.getByLabel("Ім’я").fill("Аліса");
   await page.getByLabel("Пошта").fill(seeded.email);

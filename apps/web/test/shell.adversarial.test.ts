@@ -102,9 +102,16 @@ describe("resolveLocale with an unsupported browser language", () => {
   });
 });
 
+/** Ukrainian counts in more forms than English; words.test.ts holds that each has all of its own. */
+const withoutForm = (key: string) => key.replace(/_(one|few|many|other)$/, "");
+const has = (strings: Map<string, string>, key: string) =>
+  strings.has(key) || strings.has(`${key}_other`);
+
 describe("translations", () => {
   it("have the same keys in Ukrainian and English", () => {
-    expect([...enStrings.keys()].sort()).toEqual([...ukStrings.keys()].sort());
+    const keys = (strings: Map<string, string>) =>
+      [...new Set([...strings.keys()].map(withoutForm))].sort();
+    expect(keys(enStrings)).toEqual(keys(ukStrings));
   });
 
   it("have no empty string", () => {
@@ -115,7 +122,8 @@ describe("translations", () => {
 
   it("use the same placeholders in both languages", () => {
     for (const [key, text] of ukStrings) {
-      expect(placeholders(enStrings.get(key) ?? ""), key).toEqual(placeholders(text));
+      const inEnglish = enStrings.get(key.replace(/_(few|many)$/, "_other")) ?? "";
+      expect(placeholders(inEnglish), key).toEqual(placeholders(text));
     }
   });
 
@@ -143,8 +151,8 @@ describe("every key the app asks for", () => {
 
   it("exists in Ukrainian and in English", () => {
     for (const key of used) {
-      expect(ukStrings.has(key), `uk ${key}`).toBe(true);
-      expect(enStrings.has(key), `en ${key}`).toBe(true);
+      expect(has(ukStrings, key), `uk ${key}`).toBe(true);
+      expect(has(enStrings, key), `en ${key}`).toBe(true);
     }
   });
 

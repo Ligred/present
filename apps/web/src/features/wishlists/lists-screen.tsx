@@ -54,7 +54,7 @@ function ListCard({ list }: { list: OwnWishlistSummary }) {
             {words(list.audience)}
           </span>
         </span>
-        <span className="text-small font-bold">{t("lists.items", { total: list.itemCount })}</span>
+        <span className="text-small font-bold">{t("lists.items", { count: list.itemCount })}</span>
       </span>
     </Link>
   );

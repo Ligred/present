@@ -93,7 +93,7 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill("Сім’я");
   await page.getByRole("radio", { name: "Дім" }).check();
-  await button(page, "Створити групу").click();
+  await dialog(page).getByRole("button", { name: "Створити групу" }).click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   await friend.goto(await page.getByLabel("Посилання").inputValue());
@@ -116,7 +116,7 @@ export async function party(owner: Page, browser: Browser) {
   const [first, second] = [await visitor(browser), await visitor(browser)];
   await befriend(owner, first, "Андрій");
   await owner.goto("/people");
-  await owner.getByRole("link", { name: /Сім’я Учасників/ }).click();
+  await owner.getByRole("link", { name: /Сім’я \d+ люд/ }).click();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
   await second.goto(await owner.getByLabel("Посилання").inputValue());

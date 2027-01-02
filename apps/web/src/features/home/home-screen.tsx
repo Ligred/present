@@ -189,7 +189,7 @@ function Groups({ groups }: { groups: GroupSummary[] }) {
               <span aria-hidden="true" className="text-muted">
                 {group.memberCount}
               </span>
-              <span className="sr-only">{t("people.members", { total: group.memberCount })}</span>
+              <span className="sr-only">{t("people.total", { count: group.memberCount })}</span>
             </Link>
           </li>
         ))}

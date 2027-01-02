@@ -34,7 +34,7 @@ async function invitation(browser: Browser) {
   await button(owner, "Нова група").click();
   await owner.getByLabel("Назва").fill("Сім’я");
   await owner.getByRole("radio", { name: "Дім" }).check();
-  await button(owner, "Створити групу").click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Створити групу" }).click();
   await expect(heading(owner, "🏡 Сім’я")).toBeVisible();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
@@ -168,7 +168,7 @@ test("a guest deletes the account and is gone from the group", async ({ browser 
   await guest.getByLabel("Напиши «видалити», щоб підтвердити").fill("видалити");
   await final.click();
 
-  await expect(button(guest, "Увійти поштою")).toBeVisible();
+  await expect(button(guest, "Увійти з поштою")).toBeVisible();
   await owner.reload();
   await expect(heading(owner, "🏡 Сім’я")).toBeVisible();
   await expect(mine(owner)).toHaveCount(0);
@@ -205,7 +205,7 @@ test("a guest who does not fit into the account waits, and moves later (#31)", a
   expect((await moved).status()).toBe(204);
   await expect(guest.getByRole("alert")).toHaveCount(0);
   await guest.goto("/people");
-  await expect(guest.getByRole("link", { name: /Сім’я Учасників/ })).toBeVisible();
+  await expect(guest.getByRole("link", { name: /Сім’я \d+ люд/ })).toBeVisible();
 });
 
 test("a guest whose group is gone is told so on every tab (#39)", async ({ browser }) => {
@@ -215,7 +215,7 @@ test("a guest whose group is gone is told so on every tab (#39)", async ({ brows
   const noGroup = guest.getByRole("heading", { name: "Ти зараз не в групі" });
   const tab = (name: string) => guest.getByRole("navigation").getByRole("link", { name });
   await tab("Списки").click();
-  await expect(heading(guest, "Списки")).toBeVisible();
+  await expect(heading(guest, "Мої списки")).toBeVisible();
 
   await owner.reload();
   await button(owner, "Дії: Гість Петро").click();

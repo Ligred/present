@@ -8,7 +8,7 @@ import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { EmptyList } from "../wishlists/empty-list.js";
 import { Photo } from "../wishlists/photo.js";
-import { usePoolMoney } from "./pool-progress.js";
+import { usePoolMoney, usePoolState } from "./pool-progress.js";
 
 /** What the person is buying together with others now; the finished pools are in the past. */
 export function PoolsList() {
@@ -45,6 +45,9 @@ export function PoolsList() {
 export function PoolRow({ pool }: { pool: PoolSummary }) {
   const { t } = useTranslation();
   const money = usePoolMoney(pool);
+  const { collected, words: sums } = usePoolState(pool);
+  const isOpen = pool.status === "open";
+  const isGood = isOpen ? collected : pool.status === "bought";
   const words = [
     pool.recipient && t("gifting.for", { name: pool.recipient.displayName }),
     pool.organizing && t("pool.organizing"),
@@ -59,11 +62,9 @@ export function PoolRow({ pool }: { pool: PoolSummary }) {
         <span className="line-clamp-2 font-bold break-words">{pool.title}</span>
         <span className="line-clamp-3 text-small break-words text-muted">{words.join(" · ")}</span>
         <span
-          className={`mt-1 inline-block rounded-pill bg-soft px-3 py-1 text-small font-bold ${pool.status === "bought" ? "text-ok-text" : ""}`}
+          className={`mt-1 inline-block rounded-pill bg-soft px-3 py-1 text-small font-bold ${isGood ? "text-ok-text" : ""}`}
         >
-          {pool.status === "open"
-            ? `${money(pool.pledgedMinor)} / ${money(pool.target.minor)}`
-            : t(`pool.status.${pool.status}`)}
+          {pool.status === "open" ? sums : t(`pool.status.${pool.status}`)}
         </span>
       </span>
     </Link>

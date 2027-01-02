@@ -20,7 +20,7 @@ const shown = (date: string) => {
 };
 
 it("an event of another year says which one (#46)", () => {
-  expect(shown("2026-12-31")).toContain("2026 · event.people");
+  expect(shown("2026-12-31")).toContain("2026 · people.total");
   expect(shown("2028-01-01")).toContain("2028");
 });
 

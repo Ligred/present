@@ -143,8 +143,11 @@ export function useGiverWords() {
   const { t, i18n } = useTranslation();
 
   return ({ givers }: ReaderItem): string => {
-    if (!givers.length) return t("claim.taken");
-    const names = new Intl.ListFormat(i18n.language).format(givers.map((each) => each.displayName));
-    return t("claim.takenBy", { names });
+    const [first, ...others] = givers.map((each) => each.displayName);
+    if (first === undefined) return t("claim.taken");
+    if (!others.length) return t("claim.giver", { name: first });
+    return t("claim.givers", {
+      names: new Intl.ListFormat(i18n.language).format([first, ...others]),
+    });
   };
 }

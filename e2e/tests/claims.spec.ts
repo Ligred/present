@@ -42,7 +42,7 @@ test("a gift is taken, bought and let go, and the owner sees nothing", async ({
   await expect(button(first, /Даруєш ти.*Плед/)).toBeVisible();
 
   await openList(second);
-  await expect(button(second, /Вже дарують: Андрій.*Плед/)).toBeVisible();
+  await expect(button(second, /Дарує Андрій.*Плед/)).toBeVisible();
   await chip(second, "Вільні").click();
   await expect(button(second, /Плед/)).toHaveCount(0);
   await expect(button(second, /Книжка/)).toBeVisible();
@@ -121,7 +121,7 @@ test("several pieces are shared, and the giver learns what became of them", asyn
   await closeSheet(second);
   await expect(button(second, /Лишилося: 1 з 3.*Чашка/)).toBeVisible();
   await button(second, /Чашка/).click();
-  await expect(dialog(second)).toContainText("Вже дарують: Андрій");
+  await expect(dialog(second)).toContainText("Дарує Андрій");
   await closeSheet(second);
 
   await button(page, /Чашка/).click();
@@ -130,7 +130,7 @@ test("several pieces are shared, and the giver learns what became of them", asyn
   await button(page, "Зберегти").click();
   await expect(dialog(page)).toHaveCount(0);
   await first.goto("/gifting");
-  await expect(first.getByText(/Оля тепер хоче 1 шт\., а взято більше/)).toBeVisible();
+  await expect(first.getByText(/Оля тепер хоче 1 штуку, а взято більше/)).toBeVisible();
   await expectNoViolations(first);
   await picture(first, "gifts-overbooked");
 

@@ -66,7 +66,7 @@ test("the app goes over to a new version by itself, but not while a form is open
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   expect(await running(page)).toBe("1");
 
-  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await page.getByRole("button", { name: "Увійти з поштою" }).click();
   await page.getByLabel("Пошта").fill("olya@example.test");
   build = 2;
   await comeBack(page);
@@ -78,5 +78,5 @@ test("the app goes over to a new version by itself, but not while a form is open
   await page.getByRole("button", { name: "Назад" }).click();
   await comeBack(page);
   await expect.poll(() => running(page)).toBe("2");
-  await expect(page.getByRole("button", { name: "Увійти поштою" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Увійти з поштою" })).toBeVisible();
 });

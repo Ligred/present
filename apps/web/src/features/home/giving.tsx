@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GiftDetails, isGiven, nameOf } from "../gifting/gifts-screen.js";
 import { WishGone } from "../gifting/wish-gone.js";
-import { usePoolMoney } from "../pools/pool-progress.js";
+import { usePoolState } from "../pools/pool-progress.js";
 import { Section } from "../ui/section.js";
 import { Sheet } from "../ui/sheet.js";
 import { Photo } from "../wishlists/photo.js";
@@ -80,8 +80,7 @@ function GiftCard({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => voi
 
 function PoolCard({ pool }: { pool: PoolSummary }) {
   const { t } = useTranslation();
-  const money = usePoolMoney(pool);
-  const words = `${money(pool.pledgedMinor)} / ${money(pool.target.minor)}`;
+  const { collected, words } = usePoolState(pool);
 
   return (
     <Link to="/pools/$poolId" params={{ poolId: pool.id }} className={card}>
@@ -90,7 +89,7 @@ function PoolCard({ pool }: { pool: PoolSummary }) {
         title={pool.title}
         person={pool.recipient?.displayName}
         words={`${t("home.together")}: ${words}`}
-        done={false}
+        done={collected}
       />
     </Link>
   );

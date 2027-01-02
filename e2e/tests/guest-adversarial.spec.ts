@@ -34,7 +34,7 @@ test("an invite revoked after the page opened lets no guest in", async ({ browse
   await button(owner, "Нова група").click();
   await owner.getByLabel("Назва").fill("Сім’я");
   await owner.getByRole("radio", { name: "Дім" }).check();
-  await button(owner, "Створити групу").click();
+  await owner.getByRole("dialog").getByRole("button", { name: "Створити групу" }).click();
   await expect(owner.getByRole("heading", { level: 1, name: "🏡 Сім’я" })).toBeVisible();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();

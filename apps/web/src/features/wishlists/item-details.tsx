@@ -9,8 +9,8 @@ export function PriceText({ item }: { item: Pick<Item, "price"> }) {
   return item.price && formatPrice(item.price, i18n.language);
 }
 
-/** Everything a reader needs to pick the right thing in the shop. */
-export function ItemDetails({ item }: { item: Item }) {
+/** Everything a reader needs to pick the right thing in the shop; the owner sees it as their own. */
+export function ItemDetails({ item, own = false }: { item: Item; own?: boolean }) {
   const { t } = useTranslation();
   const priority = wantedAs(item.priority);
 
@@ -21,10 +21,10 @@ export function ItemDetails({ item }: { item: Item }) {
         <Price item={item} />
         {priority && (
           <span className="rounded-pill bg-soft px-3 py-1 text-small font-bold">
-            {t(`item.wanted.${priority}`)}
+            {t(`item.${own ? "wanted" : "theyWant"}.${priority}`)}
           </span>
         )}
-        {item.quantity > 1 && <span>{t("item.pieces", { total: item.quantity })}</span>}
+        {item.quantity > 1 && <span>{t("item.pieces", { count: item.quantity })}</span>}
       </p>
       {item.note && <p className="break-words whitespace-pre-line text-muted">{item.note}</p>}
       <ShopLink url={item.url} />

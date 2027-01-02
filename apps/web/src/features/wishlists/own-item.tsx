@@ -21,10 +21,10 @@ export function OwnItem({ list, item }: { list: OwnWishlist; item: Item }) {
 
   return (
     <>
-      <Sheet trigger={<Tile item={item} />} className={tileClass} title={item.title}>
+      <Sheet trigger={<Tile item={item} own />} className={tileClass} title={item.title}>
         {(close) => (
           <>
-            <ItemDetails item={item} />
+            <ItemDetails item={item} own />
             <ActionRows actions={actions} done={close} />
           </>
         )}

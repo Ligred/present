@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register } from "./account.js";
+import { picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -31,7 +32,7 @@ async function createGroup(page: Page, name: string) {
   await button(page, "Нова група").click();
   await page.getByLabel("Назва").fill(name);
   await page.getByRole("radio", { name: "Дім" }).check();
-  await button(page, "Створити групу").click();
+  await dialog(page).getByRole("button", { name: "Створити групу" }).click();
   await expect(heading(page, `🏡 ${name}`)).toBeVisible();
 }
 
@@ -51,6 +52,11 @@ const expectNoViolations = async (page: Page) =>
 test("a group is created, joined by link, seen by both and left", async ({ page, browser }) => {
   await page.goto("/");
   await signUp(page, "Оля");
+  await page.goto("/people");
+  await expect(page.getByRole("heading", { level: 2, name: "Ще немає груп" })).toBeVisible();
+  await expect(button(page, "Створити групу")).toBeVisible();
+  await expectNoViolations(page);
+  await picture(page, "people-empty");
   await createGroup(page, "Сім’я");
   const link = await inviteLink(page);
   const group = page.url();
@@ -70,7 +76,7 @@ test("a group is created, joined by link, seen by both and left", async ({ page,
 
   // it is for the owner to take back, and for this member to make another, for one person
   await button(friend, "Запросити").click();
-  await expect(dialog(friend).getByText(/Діє до/)).toBeVisible();
+  await expect(dialog(friend).getByText(/^Діє ще 7 днів/)).toBeVisible();
   await expect(button(friend, "Відкликати")).toHaveCount(0);
   await friend.getByRole("switch", { name: "Тільки для однієї людини" }).check();
   await button(friend, "Створити посилання").click();

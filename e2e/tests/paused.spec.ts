@@ -101,7 +101,7 @@ test("an invite opens by itself once the server is awake", async ({ page, browse
 test("signing in says so too, and works once it is awake", async ({ page }) => {
   const wake = await sleepSignIn(page, "token**");
   await page.goto("/");
-  await button(page, "Увійти поштою").click();
+  await button(page, "Увійти з поштою").click();
   await page.getByLabel("Пошта").fill("alice@example.test");
   await page.getByLabel("Пароль").fill("local-test-password");
   await button(page, "Увійти").click();

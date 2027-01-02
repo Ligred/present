@@ -12,14 +12,17 @@ export function useAudienceWords() {
   return (audience: NamedAudience): string => {
     if (audience.visibility === "connections" && alone) return t("audience.now.nobody");
     if (audience.visibility !== "selected") return t(`audience.now.${audience.visibility}`);
-    const names = [
-      ...audience.groups.map((group) => t("audience.group", { name: group.name })),
-      ...audience.people.map((person) => person.displayName),
+    const groups = audience.groups.map((group) => t("audience.group", { name: group.name }));
+    const people = audience.people.map((person) => person.displayName);
+    if (groups.length + people.length === 0) return t("audience.now.nobody");
+    // groups come first, and what there is no room for is counted
+    const moreGroups = groups.slice(shown).length;
+    const morePeople = people.slice(Math.max(shown - groups.length, 0)).length;
+    const listed = [
+      ...[...groups, ...people].slice(0, shown),
+      ...(moreGroups ? [t("audience.moreGroups", { count: moreGroups })] : []),
+      ...(morePeople ? [t("audience.morePeople", { count: morePeople })] : []),
     ];
-    if (!names.length) return t("audience.now.nobody");
-    const more = names.length - shown;
-    const listed =
-      more > 0 ? [...names.slice(0, shown), t("audience.more", { total: more })] : names;
     return t("audience.now.selected", {
       names: new Intl.ListFormat(i18n.language).format(listed),
     });

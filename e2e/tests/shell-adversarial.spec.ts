@@ -4,7 +4,7 @@ import { homeTitle } from "./home-title.js";
 
 const tabs = [
   { link: "Головна", path: "/", title: homeTitle.uk },
-  { link: "Списки", path: "/lists", title: "Списки" },
+  { link: "Списки", path: "/lists", title: "Мої списки" },
   { link: "Додати", path: "/new", title: "Додати" },
   { link: "Дарую", path: "/gifting", title: "Я дарую" },
   { link: "Люди", path: "/people", title: "Люди" },
@@ -154,7 +154,7 @@ test.describe("connection lost mid-session", () => {
     await expect(heading(page, "Немає зв’язку")).toBeVisible();
 
     await context.setOffline(false);
-    await expect(heading(page, "Списки")).toBeVisible();
+    await expect(heading(page, "Мої списки")).toBeVisible();
   });
 
   test("an unknown address that loses the connection shows the offline state", async ({
