@@ -69,10 +69,14 @@ jobs:
       - run: vp install --frozen-lockfile
       - run: vp run api#test:integration
 
-  e2e:
-    name: End-to-end tests
+  browser:
+    name: Browser tests ${{ matrix.shard }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,17 +90,29 @@ jobs:
       - run: vp exec playwright install --with-deps chromium
       - run: vp exec supabase start
       - run: vp run api#db:migrate
-      - run: vp run e2e
+      - run: vp run e2e --shard=${{ matrix.shard }}/4
       # with everything the browser tests left in the database
       - run: vp run restore-drill
       # pictures of the screens to look at without a deploy; test data only
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: screens
+          name: screens-${{ matrix.shard }}
           path: e2e/test-results/screens
           if-no-files-found: ignore
           retention-days: 7
+
+  # one name for the rule that protects main
+  e2e:
+    name: End-to-end tests
+    if: always()
+    needs: browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.browser.result }}
 
   release:
     name: Speed and accessibility

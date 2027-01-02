@@ -206,7 +206,7 @@ test("a guest who does not fit into the account waits, and moves later (#31)", a
   expect((await moved).status()).toBe(204);
   await expect(guest.getByRole("alert")).toHaveCount(0);
   await guest.goto("/people");
-  await expect(guest.getByRole("link", { name: /Сім’я/ })).toBeVisible();
+  await expect(guest.getByRole("link", { name: /Сім’я Учасників/ })).toBeVisible();
 });
 
 test("a guest whose group is gone is told so on every tab (#39)", async ({ browser }) => {
