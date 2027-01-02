@@ -128,7 +128,8 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
 
   await button(first, "Дії з подією").click();
   await button(first, "Змінити подію").click();
-  await expect(dialog(first)).toContainText(
+  // by its name, because the menu that led to it is still fading out
+  await expect(first.getByRole("dialog", { name: "Змінити подію" })).toContainText(
     /Що плануємо\s*Свято\s*Група\s*🏡 Сім’я\s*Для кого\s*Оля\s*Після створення не змінюється/,
   );
   await first.getByLabel("Назва").fill("Ювілей");
@@ -230,6 +231,8 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
     await expect(who.getByText(/Жеребкування ще не було/)).toBeVisible();
     await button(who, "Так").click();
     await expect(button(who, "Так")).toHaveAttribute("aria-pressed", "true");
+    // the button shows the answer before the API has it
+    await expect(button(who, "Так")).toHaveAttribute("aria-busy", "false");
   }
   await expectNoViolations(third);
   await picture(third, "santa-waiting");
