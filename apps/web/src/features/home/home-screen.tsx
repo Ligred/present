@@ -9,7 +9,7 @@ import { useGifts } from "../../api/gifts.js";
 import { useGroups, usePeople } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { usePools } from "../../api/pools.js";
-import { GuestNotice } from "../account/guest-notice.js";
+import { GuestNotice, NameNotice } from "../account/notices.js";
 import { daysUntil } from "../events/day.js";
 import { NextEvents, nextEvents } from "../events/events-screen.js";
 import { InviteSheet } from "../groups/invite-sheet.js";
@@ -101,6 +101,7 @@ function Home({
       action={me && <ProfileLink me={me} />}
     >
       <GuestNotice />
+      <NameNotice />
       {failure}
       {next && <NextBirthday person={next} />}
       <Start me={me} groups={groups} people={people} />

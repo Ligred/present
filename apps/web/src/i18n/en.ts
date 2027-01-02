@@ -255,6 +255,8 @@ export const en: Translation = {
   account: {
     notice: "Access lives only in this browser.",
     create: "Create an account",
+    noName: "Others do not see who you are: your profile has no name.",
+    addName: "Add a name",
     keep: "Keep your access",
     newPassword: "New password",
     sendCode: "Send code",

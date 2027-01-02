@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
-import { Field } from "./field.js";
+import { Field, someText } from "./field.js";
 import type { FormStep, Values } from "./flow.js";
 
 const fields: Record<FormStep, (keyof Values)[]> = {
@@ -21,7 +21,7 @@ const labels = {
 const newPassword = { type: "password", autoComplete: "new-password", minLength: 8 };
 
 const inputs: Record<keyof Values, InputHTMLAttributes<HTMLInputElement>> = {
-  name: { autoComplete: "name", maxLength: 80 },
+  name: { autoComplete: "name", maxLength: 80, pattern: someText },
   email: { type: "email", autoComplete: "email" },
   password: { type: "password", autoComplete: "current-password" },
   code: {

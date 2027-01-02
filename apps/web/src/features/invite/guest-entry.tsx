@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
 import { useSession } from "../../auth/use-session.js";
 import { Captcha } from "../auth/captcha.js";
-import { Field, primaryButton } from "../auth/field.js";
+import { Field, primaryButton, someText } from "../auth/field.js";
 import { errorKey } from "../auth/flow.js";
 import { Failure } from "../ui/failure.js";
 import { useJoin } from "./use-join.js";
@@ -60,6 +60,7 @@ export function GuestEntry({ token }: { token: string }) {
         label={t("auth.name")}
         required
         maxLength={displayNameMaxLength}
+        pattern={someText}
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
