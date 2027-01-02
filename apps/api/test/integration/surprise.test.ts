@@ -17,7 +17,13 @@ type Values = Record<string, unknown>;
 
 const everyone = { visibility: "connections" };
 const byLink = { visibility: "link" };
-const wish = { title: "Чашка", quantity: 2, price: { minor: 65000, currency: "UAH" } };
+const photo = (name: string) => `https://img.example.test/${name}.jpg`;
+const wish = {
+  title: "Чашка",
+  quantity: 2,
+  price: { minor: 65000, currency: "UAH" },
+  imageUrl: photo("cup"),
+};
 
 const join = (groupId: string, { id }: Person) => api.sql`
   insert into group_members (group_id, user_id, role) values (${groupId}, ${id}, 'member')`;
@@ -48,8 +54,12 @@ async function build() {
 
   const inList: string[] = [];
   for (const title of ["Перше", "Друге", "Третє", "Четверте", "П’яте", "Шосте"]) {
-    inList.push(await made(owner, `wishlists/${listId}/items`, { ...wish, title }));
+    const values = { ...wish, title, imageUrl: photo(encodeURIComponent(title)) };
+    inList.push(await made(owner, `wishlists/${listId}/items`, values));
   }
+  // what the group is shown with to its owner
+  const friendsList = await made(friend, "wishlists", { title: "Їхній", audience: everyone });
+  await made(friend, `wishlists/${friendsList}/items`, wish);
   const [first, second, third, removed, pooled, moved] = inList as [
     string,
     string,
@@ -376,6 +386,7 @@ async function walk(world: World) {
       note(name, await api.call(method, address, owner, body));
       if (method === "GET") continue;
       for (const read of [
+        "groups",
         "wishlists",
         `wishlists/${world.listId}`,
         "me/gifts",
@@ -449,6 +460,35 @@ describe("the surprise (FR-002, SC-002)", () => {
       .map(([name]) => name);
     expect(refused).toEqual([]);
   }, 60_000);
+
+  it("shows a group to everyone in it with the same photos, whatever is taken (#22)", async () => {
+    const covers = async ({ owner, friend, other, guest, groupId }: World) => {
+      const seen = [];
+      for (const who of [owner, friend, other, guest]) {
+        const { body } = await api.call("GET", "groups", who);
+        seen.push(body.find(({ id }: { id: string }) => id === groupId).covers);
+      }
+      return seen;
+    };
+    const [free, claimed] = [await build(), await build()];
+    const before = await covers(claimed);
+    // the owner's are not shown to themselves, only a friend's
+    expect(before.map((urls) => urls.length)).toEqual([1, 3, 3, 3]);
+
+    await claimEverything(claimed);
+    await poolEverything(claimed);
+    expect(await covers(claimed)).toEqual(before);
+
+    // a given wish stays for its givers when its owner takes it off the list, its photo does not
+    for (const { owner, items, together } of [free, claimed]) {
+      for (const itemId of [items.linked, together.linked, together.moved]) {
+        expect((await api.call("DELETE", `items/${itemId}`, owner)).status).toBe(204);
+      }
+    }
+    const after = await covers(claimed);
+    expect(after).toEqual(await covers(free));
+    expect(after).not.toEqual(before);
+  });
 
   it("keeps every byte of the owner’s reads, the ETag too, before and after claims and pools", async () => {
     const world = await build();

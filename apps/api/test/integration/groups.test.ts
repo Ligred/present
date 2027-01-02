@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { groupSchema, groupSummarySchema, personSchema } from "@present/contracts";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { Database } from "../../src/database/database.js";
 import { startApi, type Person } from "./api-app.js";
 
 let api: Awaited<ReturnType<typeof startApi>>;
@@ -49,7 +50,7 @@ describe("creating and reading groups (US2.1)", () => {
     const id = await newGroup(owner);
 
     expect((await api.call("GET", "groups", owner)).body).toEqual([
-      { id, name: "Сім’я", emoji: "🏠", role: "owner", memberCount: 1 },
+      { id, name: "Сім’я", emoji: "🏠", role: "owner", memberCount: 1, faces: [], covers: [] },
     ]);
     expect((await api.call("GET", "groups", stranger)).body).toEqual([]);
   });
@@ -229,5 +230,149 @@ describe("people (US2.4)", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("what a group is shown with in the list (#22)", () => {
+  const photo = (name: string) => `https://img.example.test/${name}.jpg`;
+  const everyone = { visibility: "connections" };
+  const shown = async (who: Person, groupId: string) => {
+    const groups = groupSummarySchema.array().parse((await api.call("GET", "groups", who)).body);
+    return groups.find((group) => group.id === groupId);
+  };
+  const faces = async (who: Person, groupId: string) =>
+    (await shown(who, groupId))?.faces.map((face) => face.displayName);
+  const covers = async (who: Person, groupId: string) =>
+    (await shown(who, groupId))?.covers.map((url) => /([^/]+)\.jpg$/.exec(url)?.[1]);
+
+  async function list(owner: Person, audience: object, ...photos: string[]) {
+    const { status, body } = await api.call("POST", "wishlists", owner, { title: "L", audience });
+    expect(status).toBe(201);
+    const wishes: string[] = [];
+    for (const name of photos) {
+      const wish = { title: name, imageUrl: photo(name) };
+      const made = await api.call("POST", `wishlists/${body.id}/items`, owner, wish);
+      expect(made.status).toBe(201);
+      wishes.push(made.body.id);
+    }
+    return { id: body.id as string, wishes };
+  }
+
+  it("has the faces of the first three others, and only of this group", async () => {
+    const people = [];
+    for (const name of ["A", "B", "C", "D", "E"]) people.push(await api.person(name));
+    const [a, b, c, d, e] = people as [Person, Person, Person, Person, Person];
+    const [big, small] = [await newGroup(a), await newGroup(a)];
+    for (const who of [b, c, d]) await join(big, who);
+    await join(small, e);
+
+    expect(await faces(a, big)).toEqual(["B", "C", "D"]);
+    expect(await faces(c, big)).toEqual(["A", "B", "D"]);
+    expect(await faces(a, small)).toEqual(["E"]);
+    expect((await shown(a, big))?.faces[0]).toEqual({
+      userId: b.id,
+      displayName: "B",
+      avatarUrl: null,
+    });
+  });
+
+  it("has the photos of the newest wishes of the others, not of the reader", async () => {
+    const [reader, one, two] = [
+      await api.person("R"),
+      await api.person("1"),
+      await api.person("2"),
+    ];
+    const id = await newGroup(reader);
+    await join(id, one);
+    await join(id, two);
+    await list(reader, everyone, "own");
+    const old = await list(one, everyone, "first", "second");
+    await list(two, everyone, "third");
+    const { wishes } = await list(one, everyone, "fourth");
+    await api.call("POST", `wishlists/${old.id}/items`, one, { title: "no photo" });
+
+    expect(await covers(reader, id)).toEqual(["fourth", "third", "second"]);
+    expect(await covers(two, id)).toEqual(["fourth", "second", "first"]);
+
+    await api.call("DELETE", `items/${wishes[0]}`, one);
+    expect(await covers(reader, id)).toEqual(["third", "second", "first"]);
+    await api.call("DELETE", `wishlists/${old.id}`, one);
+    expect(await covers(reader, id)).toEqual(["third"]);
+  });
+
+  it("never has a photo from a list that is closed to the reader", async () => {
+    const [owner, reader, guest] = [
+      await api.person("O"),
+      await api.person("R"),
+      await api.person("G", { guest: true }),
+    ];
+    const [id, other] = [await newGroup(owner), await newGroup(owner)];
+    await join(id, reader);
+    await join(id, guest);
+    const forReader = { visibility: "selected", people: [reader.id], groups: [] };
+    const forOther = { visibility: "selected", people: [], groups: [other] };
+    await list(owner, { visibility: "private" }, "private");
+    await list(owner, forOther, "other");
+    await list(owner, { visibility: "link" }, "link");
+    const opened = await list(owner, forReader, "chosen");
+
+    expect(await covers(reader, id)).toEqual(["chosen"]);
+    expect(await covers(guest, id)).toEqual([]);
+
+    await api.call("PATCH", `wishlists/${opened.id}`, owner, { audience: forOther });
+    expect(await covers(reader, id)).toEqual([]);
+  });
+
+  it("does not change when somebody claims, buys or starts a pool", async () => {
+    const [owner, reader, other] = [
+      await api.person("O"),
+      await api.person("R"),
+      await api.person("X"),
+    ];
+    const id = await newGroup(owner);
+    await join(id, reader);
+    await join(id, other);
+    const { wishes } = await list(owner, everyone, "a", "b", "c", "d");
+    const before = await covers(reader, id);
+    expect(before).toEqual(["d", "c", "b"]);
+
+    const claim = { quantity: 1, showName: false };
+    const [, b, c, d] = wishes;
+    await api.call("PUT", `items/${d}/claim`, other, { ...claim, status: "reserved" });
+    await api.call("PUT", `items/${c}/claim`, reader, { ...claim, status: "bought" });
+    const pool = await api.call("POST", "pools", other, {
+      itemId: b,
+      groupId: id,
+      target: { minor: 100, currency: "UAH" },
+      people: [reader.id],
+    });
+    expect(pool.status).toBe(201);
+
+    for (const who of [reader, other]) expect(await covers(who, id)).toEqual(before);
+  });
+
+  it("is read in as many queries for 30 groups as for one", async () => {
+    const [reader, friend] = [await api.person("R"), await api.person("F")];
+    const { wishes } = await list(friend, everyone, "a", "b");
+    expect(wishes).toHaveLength(2);
+    const queries = vi.spyOn(api.app.get(Database).db.$client, "unsafe");
+    const count = async (groups: number) => {
+      queries.mockClear();
+      const { body } = await api.call("GET", "groups", reader);
+      expect(body).toHaveLength(groups);
+      for (const group of body) {
+        expect([group.faces.length, group.covers.length]).toEqual([1, 2]);
+      }
+      return queries.mock.calls.length;
+    };
+    const more = async () => join(await newGroup(reader), friend);
+
+    await more();
+    const forOne = await count(1);
+    for (let made = 1; made < 30; made += 1) await more();
+
+    expect(forOne).toBeGreaterThan(2);
+    expect(await count(30)).toBe(forOne);
+    queries.mockRestore();
   });
 });
