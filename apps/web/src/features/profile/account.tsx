@@ -2,6 +2,7 @@ import type { Me } from "@present/contracts";
 import { displayNameMaxLength } from "@present/contracts";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isUnanswered } from "../../api/client.js";
 import { useUpdateMe } from "../../api/me.js";
 import { Field, fieldClass, primaryButton, quietButton } from "../auth/field.js";
 import { PhotoField, photoAddress } from "./photo-field.js";
@@ -77,7 +78,7 @@ export function Account({ me }: { me: Me }) {
           {t("profile.clearBirthday")}
         </button>
       )}
-      <SaveStatus saved={update.isSuccess} failed={update.isError} />
+      <SaveStatus saved={update.isSuccess} error={update.error} />
     </form>
   );
 }
@@ -156,7 +157,7 @@ function BirthdayFields({
   );
 }
 
-function SaveStatus({ saved, failed }: { saved: boolean; failed: boolean }) {
+function SaveStatus({ saved, error }: { saved: boolean; error: Error | null }) {
   const { t } = useTranslation();
 
   return (
@@ -164,9 +165,9 @@ function SaveStatus({ saved, failed }: { saved: boolean; failed: boolean }) {
       <p role="status" className="min-h-6 text-ok-text">
         {saved && t("profile.saved")}
       </p>
-      {failed && (
+      {error && (
         <p role="alert" className="font-bold text-hot">
-          {t("profile.saveFailed")}
+          {t(isUnanswered(error) ? "errors.unanswered" : "profile.saveFailed")}
         </p>
       )}
     </>

@@ -14,5 +14,7 @@ export function useUpdateMe() {
   return useMutation({
     mutationFn: async (changes: UpdateMe) => meSchema.parse(await api("PATCH", "me", changes)),
     onSuccess: (me) => client.setQueryData(meQuery.queryKey, me),
+    // it may have been made, with only the answer lost
+    onError: () => client.invalidateQueries({ queryKey: meQuery.queryKey }),
   });
 }

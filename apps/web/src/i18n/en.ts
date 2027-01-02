@@ -43,6 +43,7 @@ export const en: Translation = {
   },
   errors: {
     asleep: "The server is waking up. Wait a few seconds and try again.",
+    unanswered: "No answer came. The change may have been made: check before you try again.",
     generic: "Something went wrong. Try again.",
     tooMany: "Too many attempts. Wait a little.",
     groupLimit: "You have reached the group limit.",
