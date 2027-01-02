@@ -1,4 +1,4 @@
-import { QueryCache, QueryClient, useQueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryCache, QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { api, ApiError, isAsleep, isRefusal } from "./client.js";
 
@@ -30,6 +30,9 @@ export const isForbidden = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 403;
 
 export function createQueryClient(): QueryClient {
+  // it hears only of changes, so an app opened without a connection would take itself for online,
+  // fail, and not ask again when the connection is there
+  onlineManager.setOnline(navigator.onLine !== false);
   const client = new QueryClient({
     queryCache: new QueryCache({
       onError: (error) => {

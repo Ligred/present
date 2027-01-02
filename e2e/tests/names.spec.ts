@@ -55,8 +55,11 @@ test("an account without a name is asked for one on Home (#38)", async ({ page }
   await page.goto("/");
   await signUp(page, "Оля");
   await page.route("**/api/me", async (route) => {
+    // a request of the page before is given up in the middle
     const response = await route.fetch();
-    await route.fulfill({ response, json: { ...(await response.json()), displayName: "" } });
+    const me = await response.json().catch(() => undefined);
+    if (me) await route.fulfill({ response, json: { ...me, displayName: "" } });
+    else await route.abort();
   });
   await page.goto("/");
   await expect(page.getByText("у профілі немає імені", { exact: false })).toBeVisible();
