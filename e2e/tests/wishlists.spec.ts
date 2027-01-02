@@ -163,6 +163,14 @@ test("a list that was just made says what to do next, once (#20)", async ({ page
   await button(page, "Додати в список").click();
   await expect(heading(page, "Для кухні")).toBeVisible();
   await expect(button(page, /^Чайник/)).toBeVisible();
+
+  // whoever signs in here next is not offered it
+  const kept = () => page.evaluate(() => localStorage.getItem("present.lastList"));
+  expect(await kept()).not.toBeNull();
+  await page.goto("/profile");
+  await button(page, "Вийти").click();
+  await expect(button(page, "Увійти з поштою")).toBeVisible();
+  expect(await kept()).toBeNull();
 });
 
 test("with fifty lists the next one is refused in a dialog, and its name stays (#20)", async ({

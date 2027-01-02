@@ -135,6 +135,11 @@ describe("the lists (#20)", () => {
     reads.wishlists = [summary("first", ["https://img.example.test/1.jpg"])];
     expect(show(ListsScreen, {})).not.toContain(uk.lists.noWishes);
   });
+
+  it("do not call a list empty when its wishes only have no photo", () => {
+    reads.wishlists = [{ ...summary("first"), itemCount: 3 }];
+    expect(show(ListsScreen, {})).not.toContain(uk.lists.noWishes);
+  });
 });
 
 describe("adding a wish (#20)", () => {
