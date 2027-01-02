@@ -19,6 +19,7 @@ vi.mock("../src/api/me.js", () => ({
   useMe: () => ({ data: { isGuest: false } as Me }),
   useUpdateMe: () => ({}),
 }));
+vi.mock("../src/api/groups.js", () => ({ useIsGroupless: () => false }));
 vi.mock("../src/features/account/leaving.js", () => ({
   Leaving: ({ onSignOut }: { onSignOut: () => Promise<void> }) => {
     page.press = onSignOut;

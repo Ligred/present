@@ -4,6 +4,7 @@ import {
   createRouter,
   Outlet,
   redirect,
+  useMatches,
   useRouter,
 } from "@tanstack/react-router";
 import { returnPath } from "./auth/return-path.js";
@@ -62,8 +63,16 @@ const appRoute = createRoute({
     const back = returnPath(location.href);
     throw redirect({ to: "/welcome", search: back === "/" ? {} : { return: back } });
   },
-  component: Shell,
+  component: App,
 });
+
+/** What a guest in no group can still open: both say themselves what is left there. */
+const openWithoutGroup = ["/", "/profile"];
+
+function App() {
+  const path = useMatches({ select: (matches) => matches.at(-1)?.fullPath ?? "/" });
+  return <Shell needsGroup={!openWithoutGroup.includes(path)} />;
+}
 
 const page = <Path extends string>(path: Path, component: () => React.ReactNode) =>
   createRoute({ getParentRoute: () => appRoute, path, component });

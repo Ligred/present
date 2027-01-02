@@ -208,3 +208,42 @@ test("a guest who does not fit into the account waits, and moves later (#31)", a
   await guest.goto("/people");
   await expect(guest.getByRole("link", { name: /Сім’я/ })).toBeVisible();
 });
+
+test("a guest whose group is gone is told so on every tab (#39)", async ({ browser }) => {
+  const { owner, link } = await invitation(browser);
+  const guest = await fresh(browser);
+  await joinAsGuest(guest, link);
+  const noGroup = guest.getByRole("heading", { name: "Ти зараз не в групі" });
+  const tab = (name: string) => guest.getByRole("navigation").getByRole("link", { name });
+  await tab("Списки").click();
+  await expect(heading(guest, "Списки")).toBeVisible();
+
+  await owner.reload();
+  await button(owner, "Дії: Гість Петро").click();
+  await button(owner, "Прибрати з групи").click();
+  await owner.getByRole("alertdialog").getByRole("button", { name: "Прибрати з групи" }).click();
+  await expect(mine(owner)).toHaveCount(0);
+
+  // in the app that is open, and on each address opened anew
+  await tab("Дарую").click();
+  await expect(noGroup).toBeVisible();
+  for (const path of ["/", "/lists", "/new", "/gifting", "/people", "/events"]) {
+    await guest.goto(path);
+    await expect(noGroup, path).toBeVisible();
+    await expect(guest.getByRole("alert"), path).toHaveCount(0);
+  }
+  expect((await new AxeBuilder({ page: guest }).analyze()).violations).toEqual([]);
+  await picture(guest, "guest-no-group");
+
+  await guest.getByRole("link", { name: "Створити акаунт" }).click();
+  await expect(heading(guest, "Профіль")).toBeVisible();
+  await expect(button(guest, "Зберегти")).toHaveCount(0);
+  await expect(button(guest, "Видалити акаунт")).toBeVisible();
+
+  // a new invite opens the group at once
+  await button(owner, "Запросити").click();
+  await button(owner, "Створити посилання").click();
+  await guest.goto(await owner.getByLabel("Посилання").inputValue());
+  await button(guest, "Приєднатися").click();
+  await expect(heading(guest, "🏡 Сім’я")).toBeVisible();
+});

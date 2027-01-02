@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useIsGroupless } from "../../api/groups.js";
 import { useMe, useUpdateMe } from "../../api/me.js";
 import { supabase } from "../../auth/supabase.js";
 import { setLocale } from "../../i18n/index.js";
@@ -31,13 +32,15 @@ export function ProfileScreen() {
   const { t, i18n } = useTranslation();
   const [theme, setChosenTheme] = useState(storedTheme);
   const { data: me } = useMe();
+  const isGroupless = useIsGroupless();
   const update = useUpdateMe();
 
   return (
     <Screen title={t("profile.title")} back={{ to: "/" }}>
       <div className="max-w-md">
         {me && (me.isGuest || isUpgrading()) && <KeepAccess />}
-        {me && <Account key={me.id} me={me} />}
+        {/* nothing of it can be saved without a group (FR-013) */}
+        {me && !isGroupless && <Account key={me.id} me={me} />}
         <Choice
           legend={t("profile.theme")}
           name="theme"
