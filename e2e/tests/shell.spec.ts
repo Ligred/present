@@ -39,6 +39,44 @@ test.describe("shell in Ukrainian", () => {
     }
   });
 
+  test("a page names its tab, and its heading gets the keyboard after a navigation", async ({
+    page,
+  }) => {
+    const title = page.getByRole("heading", { level: 1 });
+    await page.goto("/lists");
+    await expect(page).toHaveTitle("Списки · present");
+    // whoever has just opened the app starts at the top of the page
+    await expect(title).not.toBeFocused();
+
+    for (const [link, name] of [
+      ["Додати", "Додати"],
+      ["Дарую", "Я дарую"],
+      ["Люди", "Люди"],
+    ] as const) {
+      await nav(page).getByRole("link", { name: link }).click();
+      await expect(page).toHaveTitle(`${name} · present`);
+      await expect(heading(page, name)).toBeFocused();
+    }
+
+    const trigger = page.getByRole("button", { name: "Нова група" });
+    await trigger.click();
+    await expect(title).not.toBeFocused();
+    await page.getByRole("button", { name: "Закрити" }).click();
+    await expect(trigger).toBeFocused();
+  });
+
+  test("the tab says that the connection is lost, and then the page again", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/people");
+    await expect(page).toHaveTitle("Люди · present");
+    await context.setOffline(true);
+    await expect(page).toHaveTitle("Немає зв’язку · present");
+    await context.setOffline(false);
+    await expect(page).toHaveTitle("Люди · present");
+  });
+
   test("an unknown address says so and leads home", async ({ page }) => {
     await page.goto("/nothing-here");
     await expect(heading(page, "Нічого немає")).toBeVisible();

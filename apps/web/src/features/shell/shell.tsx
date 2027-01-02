@@ -7,6 +7,7 @@ import { Failure } from "../ui/failure.js";
 import { Screen } from "./screen.js";
 import { TabBar } from "./tab-bar.js";
 import { useOnline } from "./use-online.js";
+import { Covered } from "./use-page.js";
 import { Waking } from "./waking.js";
 
 export function Shell() {
@@ -29,6 +30,7 @@ export function Shell() {
 
 function Content({ online, asleep }: { online: boolean; asleep: boolean }) {
   const { t } = useTranslation();
+  const isCovered = !online || asleep;
 
   return (
     <>
@@ -39,8 +41,10 @@ function Content({ online, asleep }: { online: boolean; asleep: boolean }) {
       )}
       {online && asleep && <Waking />}
       {/* hidden and not taken away, so a half-written wish is still there afterwards */}
-      <div hidden={!online || asleep}>
-        <Outlet />
+      <div hidden={isCovered}>
+        <Covered value={isCovered}>
+          <Outlet />
+        </Covered>
       </div>
     </>
   );
