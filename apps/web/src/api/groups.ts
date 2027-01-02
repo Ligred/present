@@ -10,16 +10,31 @@ import {
   type CreateInvite,
   type GroupSummary,
 } from "@present/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useChange } from "./change.js";
 import { api } from "./client.js";
-import { untilAwake } from "./query-client.js";
+import { useMe } from "./me.js";
+import { isForbidden, untilAwake } from "./query-client.js";
 
-export const useGroups = () =>
-  useQuery({
-    queryKey: ["groups"],
-    queryFn: async () => groupSummarySchema.array().parse(await api("GET", "groups")),
-  });
+async function readGroups(): Promise<GroupSummary[]> {
+  try {
+    return groupSummarySchema.array().parse(await api("GET", "groups"));
+  } catch (error) {
+    // only a guest who is in no group is refused this (FR-013)
+    if (isForbidden(error)) return [];
+    throw error;
+  }
+}
+
+export const useGroups = (enabled = true) =>
+  useQuery({ queryKey: ["groups"], queryFn: readGroups, enabled });
+
+/** Whether this is a guest whose group is gone: the API refuses them everything but themselves. */
+export function useIsGroupless(): boolean {
+  const isGuest = useMe().data?.isGuest === true;
+  const groups = useGroups(isGuest);
+  return isGuest && groups.data?.length === 0;
+}
 
 export const usePeople = () =>
   useQuery({
@@ -56,10 +71,15 @@ export const useCreateGroup = (leave: (group: GroupSummary) => void) =>
     (_values, group) => leave(group),
   );
 
-export const useAcceptInvite = () =>
-  useChange(async (values: AcceptInvite) =>
-    groupSummarySchema.parse(await api("POST", "invites/accept", values)),
+export function useAcceptInvite() {
+  const client = useQueryClient();
+  return useChange(
+    async (values: AcceptInvite) =>
+      groupSummarySchema.parse(await api("POST", "invites/accept", values)),
+    // or the group would open on the word that there is none
+    () => client.removeQueries({ queryKey: ["groups"] }),
   );
+}
 
 export const useCreateInvite = (groupId: string) =>
   useChange(async (options: Pick<CreateInvite, "maxUses">) =>

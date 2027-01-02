@@ -1,4 +1,4 @@
-import { isAuthRetryableFetchError, type AuthError } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type AuthError, type User } from "@supabase/supabase-js";
 
 export type FormStep = "signIn" | "register" | "confirm" | "forgot" | "reset";
 export type Step = "welcome" | FormStep;
@@ -31,6 +31,13 @@ export function errorKey(error: AuthError) {
   if (isAsleep(error)) return "auth.errors.asleep" as const;
   return errorKeys[error.code as keyof typeof errorKeys] ?? "auth.errors.generic";
 }
+
+/**
+ * Whether a registration met an account with this address, and so no letter was sent. Depending on
+ * its settings the server says so, or answers with a user who has no way to sign in.
+ */
+export const isTaken = (user: User | null, error: AuthError | null) =>
+  error?.code === "user_already_exists" || user?.identities?.length === 0;
 
 // the code step must survive a reload while the person reads their mail
 const storageKey = "present.auth";

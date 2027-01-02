@@ -3,7 +3,7 @@ import { displayNameMaxLength } from "@present/contracts";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUpdateMe } from "../../api/me.js";
-import { Field, fieldClass, primaryButton, quietButton } from "../auth/field.js";
+import { Field, fieldClass, primaryButton, quietButton, someText } from "../auth/field.js";
 import { PhotoField, photoAddress } from "./photo-field.js";
 
 const days = Array.from({ length: 31 }, (_, index) => index + 1);
@@ -41,6 +41,7 @@ export function Account({ me }: { me: Me }) {
       <Field
         label={t("auth.name")}
         maxLength={displayNameMaxLength}
+        pattern={someText}
         value={name}
         onChange={(event) => setName(event.target.value)}
       />

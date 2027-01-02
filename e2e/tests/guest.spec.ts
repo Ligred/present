@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register, signIn } from "./account.js";
+import { picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -172,4 +173,77 @@ test("a guest deletes the account and is gone from the group", async ({ browser 
   await owner.reload();
   await expect(heading(owner, "🏡 Сім’я")).toBeVisible();
   await expect(mine(owner)).toHaveCount(0);
+});
+
+test("a guest who does not fit into the account waits, and moves later (#31)", async ({
+  browser,
+}) => {
+  const { link } = await invitation(browser);
+  const other = await fresh(browser);
+  await other.goto("/");
+  const email = await signUp(other, "Андрій");
+  const guest = await fresh(browser);
+  await joinAsGuest(guest, link);
+
+  const moving = "**/api/me/merge-guest";
+  await guest.route(moving, (route) =>
+    route.fulfill({ status: 409, json: { code: "LIST_LIMIT", message: "Too many lists" } }),
+  );
+  await guest.goto("/profile");
+  await guest.getByLabel("Пошта").fill(email);
+  await guest.getByLabel("Новий пароль").fill(password);
+  await button(guest, "Надіслати код").click();
+  await guest.getByLabel("Пароль", { exact: true }).fill(password);
+  await button(guest, "Увійти й перенести").click();
+  await expect(guest.getByText("ще не перейшли сюди", { exact: false })).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByRole("alert")).toContainText("Можна мати 50 списків.");
+  await picture(guest, "guest-not-moved");
+
+  await guest.unroute(moving);
+  const moved = guest.waitForResponse(moving);
+  await button(guest, "Спробувати ще раз").click();
+  expect((await moved).status()).toBe(204);
+  await expect(guest.getByRole("alert")).toHaveCount(0);
+  await guest.goto("/people");
+  await expect(guest.getByRole("link", { name: /Сім’я/ })).toBeVisible();
+});
+
+test("a guest whose group is gone is told so on every tab (#39)", async ({ browser }) => {
+  const { owner, link } = await invitation(browser);
+  const guest = await fresh(browser);
+  await joinAsGuest(guest, link);
+  const noGroup = guest.getByRole("heading", { name: "Ти зараз не в групі" });
+  const tab = (name: string) => guest.getByRole("navigation").getByRole("link", { name });
+  await tab("Списки").click();
+  await expect(heading(guest, "Списки")).toBeVisible();
+
+  await owner.reload();
+  await button(owner, "Дії: Гість Петро").click();
+  await button(owner, "Прибрати з групи").click();
+  await owner.getByRole("alertdialog").getByRole("button", { name: "Прибрати з групи" }).click();
+  await expect(mine(owner)).toHaveCount(0);
+
+  // in the app that is open, and on each address opened anew
+  await tab("Дарую").click();
+  await expect(noGroup).toBeVisible();
+  for (const path of ["/", "/lists", "/new", "/gifting", "/people", "/events"]) {
+    await guest.goto(path);
+    await expect(noGroup, path).toBeVisible();
+    await expect(guest.getByRole("alert"), path).toHaveCount(0);
+  }
+  expect((await new AxeBuilder({ page: guest }).analyze()).violations).toEqual([]);
+  await picture(guest, "guest-no-group");
+
+  await guest.getByRole("link", { name: "Створити акаунт" }).click();
+  await expect(heading(guest, "Профіль")).toBeVisible();
+  await expect(button(guest, "Зберегти")).toHaveCount(0);
+  await expect(button(guest, "Видалити акаунт")).toBeVisible();
+
+  // a new invite opens the group at once
+  await button(owner, "Запросити").click();
+  await button(owner, "Створити посилання").click();
+  await guest.goto(await owner.getByLabel("Посилання").inputValue());
+  await button(guest, "Приєднатися").click();
+  await expect(heading(guest, "🏡 Сім’я")).toBeVisible();
 });

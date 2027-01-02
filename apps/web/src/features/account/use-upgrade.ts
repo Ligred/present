@@ -6,6 +6,9 @@ import { supabase } from "../../auth/supabase.js";
 import { errorKey } from "../auth/flow.js";
 import { forgetGuest, rememberGuest } from "./merge.js";
 
+/** Where Google leads back to; the merge goes on from there. */
+export const googleReturn = () => `${window.location.origin}/profile`;
+
 type Step = "email" | "code" | "exists";
 
 // the code step must survive a reload while the person reads their mail; the password is not kept
@@ -76,7 +79,8 @@ export function useUpgrade() {
   }
 
   async function signInAndMove(): Promise<AuthError | null> {
-    await rememberGuest();
+    const lost = await rememberGuest();
+    if (lost) return lost;
     const { error: failed } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -89,6 +93,15 @@ export function useUpgrade() {
     } else await client.resetQueries();
     return failed;
   }
+
+  const googleAndMove = async (): Promise<AuthError | null> =>
+    (await rememberGuest()) ??
+    (
+      await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: googleReturn() },
+      })
+    ).error;
 
   const actions = { email: sendCode, code: verify, exists: signInAndMove };
 
@@ -124,6 +137,7 @@ export function useUpgrade() {
       setValues((current) => ({ ...current, [name]: value })),
     submit: () => run(actions[step]),
     resend: async () => setResent(await run(sendCode)),
+    signInWithGoogle: () => run(googleAndMove),
     changeEmail,
     askPassword: askPassword || verified,
     verified,

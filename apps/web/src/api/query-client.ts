@@ -1,6 +1,6 @@
 import { QueryCache, QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { api, isAsleep, isRefusal } from "./client.js";
+import { api, ApiError, isAsleep, isRefusal } from "./client.js";
 
 const lookEvery = 3000;
 /** After this long it is not just waking up. */
@@ -25,10 +25,16 @@ const isAsleepNow = () => asleep;
 /** Whether something could not be read because the server is waking up. */
 export const useIsAsleep = () => useSyncExternalStore(subscribe, isAsleepNow, isAsleepNow);
 
-export const createQueryClient = () =>
-  new QueryClient({
+/** A read that is refused, and not answered with "not found", is one of a guest in no group. */
+export const isForbidden = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 403;
+
+export function createQueryClient(): QueryClient {
+  const client = new QueryClient({
     queryCache: new QueryCache({
       onError: (error) => {
+        // the group may have gone since it was read
+        if (isForbidden(error)) void client.invalidateQueries({ queryKey: ["groups"] });
         if (!isAsleep(error)) return;
         refused += 1;
         setAsleep(true);
@@ -45,6 +51,8 @@ export const createQueryClient = () =>
       },
     },
   });
+  return client;
+}
 
 /**
  * For a screen outside the shell: goes on asking while the server sleeps. Meanwhile there is no

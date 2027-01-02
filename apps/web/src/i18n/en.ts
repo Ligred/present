@@ -24,8 +24,10 @@ export const en: Translation = {
     errors: {
       credentials: "Email or password do not match.",
       code: "The code is wrong or has expired.",
+      taken: "You may have an account already. Sign in or reset the password.",
       weakPassword: "The password needs at least 8 characters.",
       captcha: "The check did not pass. Try again.",
+      captchaMissing: "The check did not load. Look at your connection or blocker and try again.",
       tooMany: "Too many attempts. Wait a little.",
       asleep: "The server is waking up. Wait a few seconds and try again.",
       generic: "Something went wrong. Try again.",
@@ -253,6 +255,8 @@ export const en: Translation = {
   account: {
     notice: "Access lives only in this browser.",
     create: "Create an account",
+    noName: "Others do not see who you are: your profile has no name.",
+    addName: "Add a name",
     keep: "Keep your access",
     newPassword: "New password",
     sendCode: "Send code",
@@ -262,6 +266,8 @@ export const en: Translation = {
     existsHint:
       "Sign in to it and the guest’s groups, lists and gifts move there. The guest is deleted.",
     merge: "Sign in and move",
+    notMoved:
+      "What you had as a guest has not moved here yet. Until it does, do not sign out or close this tab.",
     mergeGoogle: "Sign in with Google and move",
     delete: "Delete account",
     deleteWarning:
