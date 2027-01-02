@@ -208,8 +208,12 @@ export async function expectNoViolations(page: Page) {
   // one motion can start when another ends
   await page.waitForTimeout(100);
   await stillness(page);
-  // what lies under a sheet is out of everyone's reach, and axe takes it for a page with no way in
-  const { violations } = await new AxeBuilder({ page }).exclude("[inert]").analyze();
+  // what scrolls in a sheet under another one is out of reach, and axe asks for a way into it
+  const above = '[role="dialog"]';
+  const { violations } = await new AxeBuilder({ page })
+    .exclude(`.overflow-y-auto:has(~ div ${above})`)
+    .exclude(`div:has(~ div ${above}) .overflow-y-auto`)
+    .analyze();
   expect(violations).toEqual([]);
 }
 
