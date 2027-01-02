@@ -14,7 +14,8 @@ export const chip = (page: Page, name: string | RegExp) =>
   page.getByRole("radio", typeof name === "string" ? { name, exact: true } : { name });
 
 /** A field whose value is chosen in a sheet of its own. */
-export const picker = (page: Page, field: string) => button(page, new RegExp(`^${field}`));
+export const picker = (page: Page, field: string) =>
+  button(page, new RegExp(`^${field}`)).and(page.locator("[aria-haspopup=dialog]"));
 
 async function pick(page: Page, field: string, choose: (sheet: Locator) => Promise<void>) {
   await picker(page, field).click();
