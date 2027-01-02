@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, primaryButton, quietButton } from "../auth/field.js";
+import { primaryButton } from "../auth/field.js";
+import { softButton } from "./buttons.js";
 
 /**
  * Copies a link. A browser inside a chat app can refuse that or know no clipboard at all; then
@@ -23,10 +24,13 @@ export async function copyLink(
 /** A link to pass on: to copy, or to hand to the phone's own list of chats. */
 export function LinkToCopy({
   url,
+  copy,
   disabled = false,
   isNew = false,
 }: {
   url: string;
+  /** The word on the button, where "copy" alone is not enough. */
+  copy?: string;
   disabled?: boolean;
   /** It has just taken the place of another. */
   isNew?: boolean;
@@ -39,7 +43,13 @@ export function LinkToCopy({
 
   return (
     <div ref={box} className="space-y-2">
-      <Field label={t("link.label")} value={url} readOnly />
+      {/* a field, so that it can be selected and copied by hand */}
+      <input
+        aria-label={t("link.label")}
+        className="min-h-13.5 w-full rounded-field bg-soft px-4 text-small font-bold text-ellipsis"
+        value={url}
+        readOnly
+      />
       <button
         type="button"
         className={primaryButton}
@@ -48,12 +58,12 @@ export function LinkToCopy({
           setLast({ url, result: await copyLink(url, box.current?.querySelector("input")) })
         }
       >
-        {t("link.copy")}
+        {copy ?? t("link.copy")}
       </button>
       {"share" in navigator && (
         <button
           type="button"
-          className={quietButton}
+          className={`${softButton} w-full`}
           disabled={disabled}
           // closing that list without a choice is no failure
           onClick={() => void navigator.share({ url }).catch(() => undefined)}

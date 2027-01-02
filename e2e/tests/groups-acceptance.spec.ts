@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register, signIn } from "./account.js";
+import { revoking } from "./people.js";
 
 // T013 acceptance: US2 scenarios 1 to 4 on the Group and People screens, the join flow for an
 // existing account, a revoked invitation, and a member who opens the invitation again.
@@ -77,7 +78,6 @@ test("an existing account signs in from the invitation and joins; a member reope
   await joinBy(friend, link, "Сім’я");
   await joinBy(page, link, "Сім’я");
   await expect(row(page, "Андрій")).toContainText("Учасник");
-  await button(page, "Запросити").click();
   await expect(page.getByText(/^Діє ще 7 днів, 1 вхід$/)).toBeVisible();
 });
 
@@ -86,8 +86,7 @@ test("a revoked invitation lets nobody in", async ({ page, browser }) => {
   await createGroup(page, "Друзі");
   const link = await inviteLink(page);
 
-  await button(page, "Запросити").click();
-  await button(page, "Відкликати").click();
+  await revoking(page).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Відкликати" }).click();
   await expect(page.getByText("Активні запрошення")).toHaveCount(0);
 
@@ -97,6 +96,14 @@ test("a revoked invitation lets nobody in", async ({ page, browser }) => {
   await expect(button(visitor, "Продовжити як гість")).toHaveCount(0);
 });
 
+/** The role is chosen in a sheet of its own (#22). */
+async function give(page: Page, role: string) {
+  await button(page, "Дії: Андрій").click();
+  await page.getByRole("button", { name: /^Змінити роль/ }).click();
+  await page.getByRole("radio", { name: new RegExp(`^${role}`) }).check();
+  await button(page, "Зберегти").click();
+}
+
 test("a new role reaches the member on their next request", async ({ page, browser }) => {
   await signUp(page, "Оля");
   await createGroup(page, "Друзі");
@@ -104,27 +111,31 @@ test("a new role reaches the member on their next request", async ({ page, brows
   const friend = await fresh(browser);
   await signUp(friend, "Андрій");
   await joinBy(friend, link, "Друзі");
-  await expect(button(friend, "Налаштування групи")).toHaveCount(0);
+  // a member has nothing to change there (#22)
+  const look = button(friend, "Назва й значок");
+  await button(friend, "Налаштування групи").click();
+  await expect(button(friend, "Вийти з групи")).toBeVisible();
+  await expect(look).toHaveCount(0);
 
   await page.reload();
-  await button(page, "Дії: Андрій").click();
-  await button(page, "Зробити адміном").click();
+  await give(page, "Адмін");
   await expect(row(page, "Андрій")).toContainText("Адмін");
   await friend.reload();
   await button(friend, "Налаштування групи").click();
-  await button(friend, "Назва й значок").click();
+  await look.click();
   await friend.getByLabel("Назва", { exact: true }).fill("Сусіди");
   await button(friend, "Зберегти").click();
   await expect(heading(friend, "🏡 Сусіди")).toBeVisible();
   await page.reload();
   await expect(heading(page, "🏡 Сусіди")).toBeVisible();
 
-  await button(page, "Дії: Андрій").click();
-  await button(page, "Зробити учасником").click();
+  await give(page, "Учасник");
   await expect(row(page, "Андрій")).toContainText("Учасник");
   await friend.reload();
   await expect(row(friend, "Андрій")).toContainText("Учасник");
-  await expect(button(friend, "Налаштування групи")).toHaveCount(0);
+  await button(friend, "Налаштування групи").click();
+  await expect(button(friend, "Вийти з групи")).toBeVisible();
+  await expect(look).toHaveCount(0);
 });
 
 test("someone in two groups shows once on People, with both groups", async ({ page, browser }) => {
@@ -143,8 +154,8 @@ test("someone in two groups shows once on People, with both groups", async ({ pa
   await expect(friend.getByRole("link", { name: /^Сім’я/ })).toContainText("2 людини");
   await expect(friend.getByRole("link", { name: /^Друзі/ })).toContainText("2 людини");
   await expect(row(friend, "Оля")).toHaveCount(1);
-  await expect(row(friend, "Оля")).toContainText("Сім’я · Друзі");
+  await expect(row(friend, "Оля")).toContainText("Сім’я, Друзі");
   await page.goto("/people");
   await expect(row(page, "Андрій")).toHaveCount(1);
-  await expect(row(page, "Андрій")).toContainText("Сім’я · Друзі");
+  await expect(row(page, "Андрій")).toContainText("Сім’я, Друзі");
 });

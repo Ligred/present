@@ -14,8 +14,7 @@ import { daysUntil } from "../events/day.js";
 import { NextEvents, nextEvents } from "../events/events-screen.js";
 import { InviteSheet } from "../groups/invite-sheet.js";
 import { NewGroup } from "../groups/new-group.js";
-import { mayRevoke } from "../groups/permissions.js";
-import { PersonLine } from "../groups/person-line.js";
+import { BirthdayLine, PersonLine } from "../groups/person-line.js";
 import { Columns } from "../shell/columns.js";
 import { Screen } from "../shell/screen.js";
 import { useToday } from "../shell/use-today.js";
@@ -166,7 +165,7 @@ function Start({
   return (
     <EmptyList title={t("home.start")} body={t(group ? "home.inviteHint" : "home.startHint")}>
       {group ? (
-        <InviteSheet groupId={group.id} mayRevoke={mayRevoke(me.id, group.role)} />
+        <InviteSheet group={group} />
       ) : (
         <NewGroup trigger={t("group.create")} className={linkButton} />
       )}
@@ -222,7 +221,9 @@ function Closest({ people }: { people: Person[] }) {
           <li key={person.userId}>
             <Link to="/people/$userId" params={{ userId: person.userId }} className={row}>
               <Avatar person={person} className="size-12 text-lead" />
-              <PersonLine person={person} />
+              <PersonLine person={person}>
+                {person.birthday && <BirthdayLine birthday={person.birthday} />}
+              </PersonLine>
             </Link>
           </li>
         ))}

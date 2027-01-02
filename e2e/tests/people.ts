@@ -103,6 +103,9 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await expect(heading(friend, "🏡 Сім’я")).toBeVisible();
 }
 
+/** What takes back an invite; each is named after whose link it is. */
+export const revoking = (page: Page) => button(page, /^Відкликати «/);
+
 export const openList = async (reader: Page) => {
   await reader.goto("/people");
   await reader.getByRole("link", { name: /Оля/ }).click();

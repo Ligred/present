@@ -7,7 +7,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSilence } from "../../toast.js";
 import { dangerButton } from "./buttons.js";
@@ -48,7 +48,7 @@ export function Confirm({
   onConfirm,
 }: Question & {
   /** The button that asks; without one, `open` does. */
-  trigger?: string;
+  trigger?: ReactNode;
   /** Said in place of the trigger where many alike stand in one list. */
   triggerLabel?: string;
   className?: string;

@@ -41,6 +41,10 @@ const shapes = {
       {some(3, <span className={`${block} h-48 rounded-card`} />)}
     </ul>
   ),
+  /** The same one under the other. */
+  groups: (
+    <ul className="space-y-4">{some(2, <span className={`${block} h-48 rounded-card`} />)}</ul>
+  ),
   rows: <ul>{some(4, line)}</ul>,
   form: (
     <>
