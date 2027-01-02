@@ -13,9 +13,11 @@ import { Loading } from "../ui/loading.js";
 import { Segments } from "../ui/segments.js";
 import { Sheet } from "../ui/sheet.js";
 import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
+import { Rising } from "../ui/rising.js";
 import { EmptyList } from "../wishlists/empty-list.js";
 import { ItemFacts } from "../wishlists/item-details.js";
 import { Photo } from "../wishlists/photo.js";
+import { ClaimDone, sayReleased } from "./claim-done.js";
 import { WishGone } from "./wish-gone.js";
 import { BoughtButton, MyClaim, Overbooked } from "./giving.js";
 
@@ -63,7 +65,7 @@ function MyGifts() {
   return (
     <>
       <Failure error={gifts.error} onRetry={() => void gifts.refetch()} />
-      {gifts.isPending && <Loading />}
+      {gifts.isPending && <Loading shape="rows" />}
       {mine?.length === 0 && (
         <EmptyList title={t("gifting.empty")} body={t("gifting.emptyHint")}>
           <Link to="/people" className={linkButton}>
@@ -82,13 +84,13 @@ function MyGifts() {
         </EmptyList>
       )}
       <WishGone shown={gone} />
-      <ul ref={list} tabIndex={-1} className="outline-none">
+      <Rising ref={list} tabIndex={-1} className="outline-none">
         {mine?.map((gift) => (
           <li key={gift.itemId}>
             <GiftRow gift={gift} onGone={setGone} />
           </li>
         ))}
-      </ul>
+      </Rising>
     </>
   );
 }
@@ -108,10 +110,10 @@ function PastGifts() {
     <>
       <Failure error={gifts.error} onRetry={() => void gifts.refetch()} />
       <Failure error={pools.error} onRetry={() => void pools.refetch()} />
-      {(gifts.isPending || pools.isPending) && <Loading />}
+      {(gifts.isPending || pools.isPending) && <Loading shape="rows" />}
       {isEmpty && <EmptyList title={t("gifting.nonePast")} body={t("gifting.nonePastHint")} />}
       <WishGone shown={gone} />
-      <ul ref={list} tabIndex={-1} className="outline-none">
+      <Rising ref={list} tabIndex={-1} className="outline-none">
         {given.map((gift) => (
           <li key={gift.itemId}>
             <GiftRow gift={gift} onGone={setGone} />
@@ -122,7 +124,7 @@ function PastGifts() {
             <PoolRow pool={pool} />
           </li>
         ))}
-      </ul>
+      </Rising>
     </>
   );
 }
@@ -157,7 +159,7 @@ function GiftRow({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => void
           </>
         }
       >
-        {() => <GiftDetails gift={gift} onGone={onGone} />}
+        {(close) => <GiftDetails gift={gift} onGone={onGone} close={close} />}
       </Sheet>
       {listed && (
         <Overbooked claim={gift.claim} wanted={gift.wanted} owner={gift.owner.displayName} />
@@ -186,13 +188,25 @@ function GiftWords({ gift }: { gift: Gift }) {
   );
 }
 
-export function GiftDetails({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => void }) {
+export function GiftDetails({
+  gift,
+  onGone,
+  close,
+}: {
+  gift: Gift;
+  onGone: (gone: boolean) => void;
+  close: () => void;
+}) {
   const { t } = useTranslation();
-  const { change, ...actions } = useClaim(gift.itemId, gift.claim, onGone);
+  const { change, done, ...actions } = useClaim(gift.itemId, gift.claim, onGone, () => {
+    close();
+    sayReleased(gift.claim, gift.state !== "removed");
+  });
 
   return (
     <>
       <Failure error={change.error} />
+      <ClaimDone done={done} />
       {gift.state === "listed" ? (
         <>
           <ItemFacts item={gift} />

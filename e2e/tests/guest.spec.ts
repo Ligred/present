@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register, signIn } from "./account.js";
-import { picture } from "./people.js";
+import { expectTold, picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -71,6 +71,7 @@ test("a guest joins by link, adds an email and keeps the membership", async ({ b
   await codeField(guest).fill(await emailCode(email));
   await button(guest, "Підтвердити").click();
 
+  await expectTold(guest, "Акаунт створено. Усе на місці");
   await expect(guest.getByRole("heading", { name: "Зберегти доступ" })).toHaveCount(0);
   await guest.goto(group);
   await expect(mine(guest)).not.toContainText("гість");
@@ -106,7 +107,7 @@ test("a guest who waits for the code can go on after a reload, a new code or a t
   await guest.waitForTimeout(1500);
   const asked = Date.now();
   await button(guest, "Надіслати новий код").click();
-  await expect(guest.getByText("Надіслали новий код.")).toBeVisible();
+  await expectTold(guest, "Новий код надіслано");
   await codeField(guest).fill(await emailCode(email, asked));
   // it was never stored, so it is asked for again
   await guest.getByLabel("Новий пароль").fill(password);
@@ -146,6 +147,7 @@ test("a guest merges into an existing account, and a wrong password changes noth
   await button(guest, "Надіслати код").click();
   await guest.getByLabel("Пароль", { exact: true }).fill(password);
   await button(guest, "Увійти й перенести").click();
+  await expectTold(guest, "Перенесено у твій акаунт");
   await expect(guest.getByLabel("Ім’я")).toHaveValue("Андрій");
   await expect(button(guest, "Увійти й перенести")).toHaveCount(0);
 

@@ -5,6 +5,7 @@ import {
   button,
   dialog,
   expectNoViolations,
+  expectTold,
   heading,
   newList,
   party,
@@ -73,6 +74,7 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
   await expectNoViolations(first);
   await picture(first, "event-new-occasion");
   await button(first, "Створити подію").click();
+  await expectTold(first, "Створено");
 
   await expect(heading(first, "День народження")).toBeVisible();
   await expect(participant(first, "Ірина")).toContainText("без відповіді");
@@ -129,6 +131,7 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
   await button(first, "Скасувати подію").click();
   await expect(question(first)).toContainText("Спільні збори, якщо вони є, триватимуть.");
   await confirmWith(first, "Скасувати подію");
+  await expectTold(first, "Скасовано");
   await expect(first.getByText("Подію скасовано.")).toBeVisible();
   await expect(button(first, "Дії з подією")).toHaveCount(0);
   await second.goto("/events");
@@ -221,6 +224,7 @@ test("Secret Santa: everyone learns only their own giftee, and a leaver breaks t
   }
   await button(page, "Провести жеребкування").click();
   await confirmWith(page, "Провести жеребкування");
+  await expectTold(page, "Жеребкування проведено");
   await expect(page.getByText(/Готово\. Кожен бачить лише свого отримувача/)).toBeVisible();
   await expectNoViolations(page);
   await picture(page, "santa-drawn-organizer");
@@ -312,7 +316,7 @@ test("a guest answers but cannot plan, and someone taken out sees the event no m
   await confirmWith(page, "Прибрати з події");
   await expect(participant(page, "Андрій")).toHaveCount(0);
   await friend.reload();
-  await expect(heading(friend, "Нічого немає")).toBeVisible();
+  await expect(heading(friend, "Тут нічого немає")).toBeVisible();
   await expect(friend.getByText("Такої події немає, або тебе в ній уже немає.")).toBeVisible();
   await button(page, "Покликати ще").click();
   await dialog(page).getByRole("checkbox", { name: "Андрій" }).check();

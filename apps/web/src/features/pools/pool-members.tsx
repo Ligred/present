@@ -8,6 +8,7 @@ import { Avatar } from "../ui/avatar.js";
 import { row } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
+import { Rising } from "../ui/rising.js";
 import { usePoolMoney } from "./pool-progress.js";
 
 type Member = Pool["members"][number];
@@ -32,7 +33,7 @@ export function PoolMembers({
       <h2 id="pool-members" className="mb-2 text-title font-extrabold">
         {t("pool.members")}
       </h2>
-      <ul ref={list} tabIndex={-1} className="mb-4 outline-none">
+      <Rising ref={list} tabIndex={-1} className="mb-4 outline-none">
         {pool.members.map((member) => (
           <li key={member.userId} className="border-b border-line">
             <MemberRow pool={pool} member={member} isMe={member.userId === myId}>
@@ -45,7 +46,7 @@ export function PoolMembers({
             )}
           </li>
         ))}
-      </ul>
+      </Rising>
     </section>
   );
 }
@@ -148,6 +149,7 @@ function RemoveMember({ poolId, member }: { poolId: string; member: Member }) {
       action: t("pool.remove"),
     },
     run: () => action.mutateAsync({ method: "DELETE", path }),
+    said: "removed",
   };
 
   return <ActionMenu label={t("group.actions", { name })} actions={[remove]} />;

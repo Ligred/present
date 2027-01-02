@@ -5,6 +5,7 @@ import { useAction } from "../../api/change.js";
 import { ApiError } from "../../api/client.js";
 import { useMe } from "../../api/me.js";
 import { usePledge, usePool } from "../../api/pools.js";
+import { say } from "../../toast.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { NotFound } from "../shell/not-found.js";
 import { Screen } from "../shell/screen.js";
@@ -28,7 +29,11 @@ export function PoolScreen() {
   if (pool.error && !pool.data) {
     return <Failure error={pool.error} onRetry={() => void pool.refetch()} />;
   }
-  return pool.data && me.data ? <OnePool pool={pool.data} myId={me.data.id} /> : <Loading />;
+  return pool.data && me.data ? (
+    <OnePool pool={pool.data} myId={me.data.id} />
+  ) : (
+    <Loading shape="rows" titled />
+  );
 }
 
 /** One present that several people buy: how far it is, who gives what, and what to do next. */
@@ -95,7 +100,7 @@ function PoolOver({ pool: { status, wish } }: { pool: Pool }) {
   return (
     <div role="status">
       {status !== "open" && (
-        <p className={`mb-4 rounded-button bg-soft p-4 font-bold ${tone}`}>
+        <p className={`mb-4 animate-pop rounded-button bg-soft p-4 font-bold ${tone}`}>
           {t(
             status === "cancelled" && wish?.state === "listed"
               ? "pool.cancelledFree"
@@ -180,7 +185,10 @@ function ChangePledge({
   pledgeMinor: number | null;
   close: () => void;
 }) {
-  const save = usePledge(pool.id, close);
+  const save = usePledge(pool.id, (amountMinor) => {
+    close();
+    say(amountMinor === null ? "saved" : "pledged");
+  });
   return <PledgeForm pool={pool} pledgeMinor={pledgeMinor} save={save} />;
 }
 

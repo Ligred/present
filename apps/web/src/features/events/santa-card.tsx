@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGiftee } from "../../api/events.js";
 import { Avatar } from "../ui/avatar.js";
+import { Confetti } from "../ui/confetti.js";
 import { Failure } from "../ui/failure.js";
 
 type Santa = NonNullable<EventDetails["santa"]>;
@@ -47,14 +48,15 @@ function MyGiftee({ eventId }: { eventId: string }) {
   return (
     <section
       aria-label={t("santa.card")}
-      className="mb-4 flex min-h-64 flex-col items-center justify-center gap-4 rounded-card bg-santa p-6 text-center text-white"
+      className={`mb-4 flex min-h-64 flex-col items-center justify-center gap-4 rounded-card bg-santa p-6 text-center text-white ${shown ? "animate-flip" : ""}`}
     >
       {/* always there, so that a screen reader hears who it is */}
       <div role="status" className="w-full">
         {shown ? (
           <Opened eventId={eventId} />
         ) : (
-          <p className="text-title font-extrabold">{t("santa.whom")}</p>
+          // only the words, so that the button stands still under a finger
+          <p className="animate-breathe text-title font-extrabold">{t("santa.whom")}</p>
         )}
       </div>
       <button
@@ -86,6 +88,7 @@ function Opened({ eventId }: { eventId: string }) {
 
   return (
     <>
+      <Confetti />
       <Avatar person={data.giftee} className="mx-auto mb-3 size-24 text-heading" />
       <p className="text-small">{t("santa.giftee")}</p>
       <p className="mb-2 text-heading font-extrabold break-words">{data.giftee.displayName}</p>

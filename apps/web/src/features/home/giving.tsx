@@ -7,6 +7,7 @@ import { WishGone } from "../gifting/wish-gone.js";
 import { usePoolMoney } from "../pools/pool-progress.js";
 import { Section } from "../ui/section.js";
 import { Sheet } from "../ui/sheet.js";
+import { Rising } from "../ui/rising.js";
 import { Photo } from "../wishlists/photo.js";
 
 const shown = 6;
@@ -37,7 +38,7 @@ export function Giving({ gifts, pools }: { gifts: Gift[]; pools: PoolSummary[] }
       all={{ to: "/gifting", label: t("home.allGifts") }}
     >
       <WishGone shown={gone} />
-      <ul className="grid grid-cols-3 gap-2.5 md:grid-cols-6">
+      <Rising className="grid grid-cols-3 gap-2.5 md:grid-cols-6">
         {cards.map((each) => (
           <li key={"itemId" in each ? each.itemId : each.id} className="min-w-0">
             {"itemId" in each ? (
@@ -47,7 +48,7 @@ export function Giving({ gifts, pools }: { gifts: Gift[]; pools: PoolSummary[] }
             )}
           </li>
         ))}
-      </ul>
+      </Rising>
     </Section>
   );
 }
@@ -73,7 +74,7 @@ function GiftCard({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => voi
         />
       }
     >
-      {() => <GiftDetails gift={gift} onGone={onGone} />}
+      {(close) => <GiftDetails gift={gift} onGone={onGone} close={close} />}
     </Sheet>
   );
 }

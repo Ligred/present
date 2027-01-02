@@ -7,10 +7,12 @@ import { createRoot } from "react-dom/client";
 import { createQueryClient } from "./api/query-client.js";
 import { supabase } from "./auth/supabase.js";
 import { forgetUpgrade } from "./features/account/use-upgrade.js";
+import { Toasts } from "./features/ui/toasts.js";
 import { initI18n } from "./i18n/index.js";
 import { router } from "./router.js";
 import "./styles.css";
 import { applyTheme, followSystemTheme, storedTheme } from "./theme.js";
+import { toaster } from "./toast.js";
 import { keepUpToDate, mayTakeOver } from "./update.js";
 
 const root = document.getElementById("root");
@@ -37,6 +39,7 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <Toasts />
     </QueryClientProvider>
   </StrictMode>,
 );
@@ -51,9 +54,12 @@ async function startUpdates() {
       open: found("[data-open]"),
       // moving a guest into an account is done by a query
       changes: queryClient.isMutating() + queryClient.isFetching({ queryKey: ["merge"] }),
+      toasts: toaster.toasts().length,
     }),
   );
   router.subscribe("onResolved", takeOver);
+  // one that was being read has gone
+  toaster.subscribe(takeOver);
 }
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

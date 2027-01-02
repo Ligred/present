@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { say } from "../../toast.js";
 
 type InstallPrompt = Event & { prompt: () => Promise<unknown> };
 
@@ -16,7 +17,10 @@ window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   setPrompt(event as InstallPrompt);
 });
-window.addEventListener("appinstalled", () => setPrompt(null));
+window.addEventListener("appinstalled", () => {
+  setPrompt(null);
+  say("installed");
+});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { english, keepAccountLanguage } from "./account.js";
 import { homeTitle } from "./home-title.js";
-import { picture } from "./people.js";
+import { expectTold, picture } from "./people.js";
 
 const tabs = [
   { link: "Головна", path: "/" },
@@ -81,7 +81,7 @@ test.describe("shell in Ukrainian", () => {
 
   test("an unknown address says so and leads home", async ({ page }) => {
     await page.goto("/nothing-here");
-    await expect(heading(page, "Нічого немає")).toBeVisible();
+    await expect(heading(page, "Тут нічого немає")).toBeVisible();
     await page.getByRole("link", { name: "На головну" }).click();
     await expect(heading(page, homeTitle.uk)).toBeVisible();
   });
@@ -171,7 +171,7 @@ test.describe("installable and offline", () => {
       for (const path of ["/shared#x", "/welcome", "/invite#x"]) {
         await page.goto(path);
         await expect(heading(page, "Немає зв’язку")).toBeVisible();
-        await expect(page.getByRole("status")).toHaveCount(0);
+        await expect(page.getByText("Завантажуємо")).toHaveCount(0);
       }
       await picture(page, "invite-offline");
       await context.setOffline(false);
@@ -239,6 +239,13 @@ test.describe("review follow-ups", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(themeColor(page)).toHaveAttribute("content", "#ffffff");
+  });
+
+  test("an app that was just installed says so", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+    await expectTold(page, "present на головному екрані");
   });
 
   test("an iPad that presents itself as a Mac gets the install hint", async ({ page }) => {

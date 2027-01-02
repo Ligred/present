@@ -73,23 +73,45 @@ function NewLink({ groupId }: { groupId: string }) {
 function ActiveInvites({ groupId, mayRevoke }: { groupId: string; mayRevoke: MayRevoke }) {
   const { t } = useTranslation();
   const invites = useInvites(groupId);
-  if (!invites.data?.length) return null;
+  const revoke = useAction();
 
   return (
-    <section className="mt-4">
-      <h3 className="font-extrabold">{t("invite.active")}</h3>
-      <ul>
-        {invites.data.map((invite) => (
-          <ActiveInvite key={invite.id} invite={invite} mayRevoke={mayRevoke(invite.createdBy)} />
-        ))}
-      </ul>
-    </section>
+    <>
+      {!!invites.data?.length && (
+        <section className="mt-4">
+          <h3 className="font-extrabold">{t("invite.active")}</h3>
+          <ul>
+            {invites.data.map((invite) => (
+              <ActiveInvite
+                key={invite.id}
+                invite={invite}
+                onRevoke={
+                  mayRevoke(invite.createdBy)
+                    ? () => revoke.mutateAsync({ method: "DELETE", path: `invites/${invite.id}` })
+                    : undefined
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {/* said here, because the sheet stays open */}
+      <p role="status" className="mt-2 text-ok-text">
+        {revoke.isSuccess && t("toast.removed")}
+      </p>
+    </>
   );
 }
 
-function ActiveInvite({ invite, mayRevoke }: { invite: Invite; mayRevoke: boolean }) {
+function ActiveInvite({
+  invite,
+  onRevoke,
+}: {
+  invite: Invite;
+  /** Absent for who may not. */
+  onRevoke: (() => Promise<unknown>) | undefined;
+}) {
   const { t, i18n } = useTranslation();
-  const revoke = useAction();
   const { data: me } = useMe();
   const until = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long" });
 
@@ -104,7 +126,7 @@ function ActiveInvite({ invite, mayRevoke }: { invite: Invite; mayRevoke: boolea
         )}
         {invite.maxUses === 1 && <span className="block text-muted">{t("invite.forOne")}</span>}
       </span>
-      {mayRevoke && (
+      {onRevoke && (
         <span>
           <Confirm
             trigger={t("invite.revoke")}
@@ -112,7 +134,7 @@ function ActiveInvite({ invite, mayRevoke }: { invite: Invite; mayRevoke: boolea
             body={t("invite.revokeQuestion.body")}
             action={t("invite.revoke")}
             back={t("common.keep")}
-            onConfirm={() => revoke.mutateAsync({ method: "DELETE", path: `invites/${invite.id}` })}
+            onConfirm={onRevoke}
           />
         </span>
       )}

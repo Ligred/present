@@ -9,6 +9,7 @@ import { StartPoolForm, usePoolRecipient } from "../pools/start-pool.js";
 import { canPledge, TogetherPanel } from "../pools/together-panel.js";
 import { Failure } from "../ui/failure.js";
 import { Step } from "../wishlists/step.js";
+import { ClaimDone, sayReleased } from "./claim-done.js";
 import { MyClaim, TakeForm } from "./giving.js";
 
 /** Under a wish on someone's list: take it, change that, or see that it is taken. */
@@ -16,14 +17,19 @@ export function ClaimPanel({
   item,
   owner,
   onGone,
+  close,
 }: {
   item: ReaderItem;
   owner: PersonCard;
   onGone: (gone: boolean) => void;
+  close: () => void;
 }) {
   const words = useGiverWords();
   const { left } = item;
-  const { claim, change, ...actions } = useClaim(item.id, item.mine, onGone);
+  const { claim, change, done, ...actions } = useClaim(item.id, item.mine, onGone, () => {
+    close();
+    sayReleased(item.mine);
+  });
   const pledge = usePledge(item.pool?.mine?.id);
   const state = stateOf(item, claim !== null);
   // a pool takes the whole wish, so nobody may have taken a part of it
@@ -38,6 +44,7 @@ export function ClaimPanel({
     <>
       {/* above the state: when someone else was faster, the state below changes with it */}
       <Failure error={error} gone={error === pledge.error ? "pool.gone" : undefined} />
+      <ClaimDone done={done} />
       <div ref={panel} tabIndex={-1} className="outline-none">
         {item.pool && <TogetherPanel pool={item.pool} save={pledge} />}
         {(state === "free" || state === "mine") && <Others item={item} />}

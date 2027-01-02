@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { say } from "../toast.js";
 import { api, ApiError } from "./client.js";
 
 /**
@@ -24,6 +25,13 @@ export const useAction = (leave?: () => void) =>
   useChange(async ({ method, path, body }: { method: string; path: string; body?: object }) => {
     await api(method, path, body);
   }, leave);
+
+/** A change made in a sheet, which closes with it. */
+export const useSaving = (close: () => void) =>
+  useAction(() => {
+    close();
+    say("saved");
+  });
 
 /**
  * Tells the screen whether what is being changed is out of reach now, because the sheet that

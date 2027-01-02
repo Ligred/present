@@ -9,7 +9,12 @@ export default defineConfig({
   testDir: "./tests",
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL, trace: "on-first-retry" },
+  use: {
+    baseURL,
+    trace: "on-first-retry",
+    // a text that is still fading in has too little contrast for axe; motion.spec has the motion
+    contextOptions: { reducedMotion: "reduce" },
+  },
   projects: [
     { name: "setup", testMatch: /\.setup\.ts$/ },
     {

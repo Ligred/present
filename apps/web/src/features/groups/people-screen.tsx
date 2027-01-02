@@ -7,6 +7,8 @@ import { Screen } from "../shell/screen.js";
 import { Avatar } from "../ui/avatar.js";
 import { row, softButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
+import { Loading } from "../ui/loading.js";
+import { Rising } from "../ui/rising.js";
 import { NewGroup } from "./new-group.js";
 import { PersonLine } from "./person-line.js";
 
@@ -25,6 +27,7 @@ export function PeopleScreen() {
       }
     >
       <Failure error={groups.error} onRetry={() => void groups.refetch()} />
+      {groups.isPending && <Loading shape="rows" />}
       {groups.data?.length === 0 && <p className="text-muted">{t("people.empty")}</p>}
       <Groups groups={groups.data ?? []} />
       <Connections />
@@ -36,7 +39,7 @@ function Groups({ groups }: { groups: GroupSummary[] }) {
   const { t } = useTranslation();
 
   return (
-    <ul className="mb-6">
+    <Rising className="mb-6">
       {groups.map((group) => (
         <li key={group.id}>
           <Link to="/groups/$groupId" params={{ groupId: group.id }} className={row}>
@@ -52,7 +55,7 @@ function Groups({ groups }: { groups: GroupSummary[] }) {
           </Link>
         </li>
       ))}
-    </ul>
+    </Rising>
   );
 }
 
@@ -68,11 +71,11 @@ function Connections() {
       <h2 id="connections" className="mb-2 text-title font-extrabold">
         {t("people.connections")}
       </h2>
-      <ul>
+      <Rising>
         {people.data.map((person) => (
           <Connection key={person.userId} person={person} />
         ))}
-      </ul>
+      </Rising>
     </section>
   );
 }

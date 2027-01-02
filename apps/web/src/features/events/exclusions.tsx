@@ -2,6 +2,7 @@ import type { EventDetails, Exclusion } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
+import { say } from "../../toast.js";
 import { primaryButton } from "../auth/field.js";
 import { row, softButton } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
@@ -53,14 +54,14 @@ export function Exclusions({
   const pairs = toPairs(exclusions, people);
   const action = useAction();
   const list = useFocusAfterRemoval<HTMLUListElement>(pairs.length);
-  const save = (next: Pair[], onSuccess?: () => void) =>
+  const save = (next: Pair[], onSuccess: () => void) =>
     action.mutate(
       {
         method: "PUT",
         path: `events/${event.id}/exclusions`,
         body: { exclusions: toExclusions(next) },
       },
-      { onSuccess: () => onSuccess?.() },
+      { onSuccess },
     );
 
   return (
@@ -79,7 +80,12 @@ export function Exclusions({
                 names={names}
                 holds={holds}
                 busy={action.isPending}
-                onRemove={() => save(pairs.filter((each) => each !== pair))}
+                onRemove={() =>
+                  save(
+                    pairs.filter((each) => each !== pair),
+                    () => say("removed"),
+                  )
+                }
               />
             </li>
           );
@@ -94,7 +100,12 @@ export function Exclusions({
               holds={holds}
               busy={action.isPending}
               error={action.error}
-              onAdd={(pair) => save([...pairs, pair], close)}
+              onAdd={(pair) =>
+                save([...pairs, pair], () => {
+                  close();
+                  say("saved");
+                })
+              }
             />
           )}
         </Sheet>

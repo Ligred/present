@@ -21,6 +21,7 @@ import { HomeScreen } from "./features/home/home-screen.js";
 import { InviteScreen } from "./features/invite/invite-screen.js";
 import { PoolScreen } from "./features/pools/pool-screen.js";
 import { ProfileScreen } from "./features/profile/profile-screen.js";
+import { moving } from "./features/shell/moving.js";
 import { NotFound } from "./features/shell/not-found.js";
 import { OpenPage } from "./features/shell/offline.js";
 import { Shell } from "./features/shell/shell.js";
@@ -87,14 +88,14 @@ function App() {
 }
 
 const page = <Path extends string>(path: Path, component: () => React.ReactNode) =>
-  createRoute({ getParentRoute: () => appRoute, path, component });
+  createRoute({ getParentRoute: () => appRoute, path, component: moving(component) });
 
 const giftingRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/gifting",
   validateSearch: ({ tab }: Record<string, unknown>): { tab?: "together" | "past" } =>
     tab === "together" || tab === "past" ? { tab } : {},
-  component: GiftsScreen,
+  component: moving(GiftsScreen),
 });
 
 const eventsRoute = createRoute({
@@ -102,7 +103,7 @@ const eventsRoute = createRoute({
   path: "/events",
   validateSearch: ({ tab }: Record<string, unknown>): { tab?: "past" } =>
     tab === "past" ? { tab } : {},
-  component: EventsScreen,
+  component: moving(EventsScreen),
 });
 
 const appRoutes = appRoute.addChildren([

@@ -138,9 +138,6 @@ function OtherWays({ upgrade, onOtherEmail }: { upgrade: Upgrade; onOtherEmail: 
       >
         {t("account.otherEmail")}
       </button>
-      <p role="status" className="text-ok-text">
-        {upgrade.resent && t("auth.resent")}
-      </p>
     </div>
   );
 }

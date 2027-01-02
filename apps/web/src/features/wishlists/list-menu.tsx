@@ -2,7 +2,7 @@ import type { OwnWishlist } from "@present/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAction } from "../../api/change.js";
+import { useAction, useSaving } from "../../api/change.js";
 import { useMe } from "../../api/me.js";
 import type { Action } from "../ui/action-face.js";
 import { ActionMenu } from "../ui/action-menu.js";
@@ -38,6 +38,7 @@ export function ListMenu({ list }: { list: OwnWishlist }) {
         back: t("common.keep"),
       },
       run: () => remove.mutateAsync({ method: "DELETE", path: `wishlists/${list.id}` }),
+      said: "deleted",
     },
   ];
 
@@ -59,7 +60,7 @@ export function ListMenu({ list }: { list: OwnWishlist }) {
 
 function EditTexts({ list, close }: { list: OwnWishlist; close: () => void }) {
   const { t } = useTranslation();
-  const save = useAction();
+  const save = useSaving(close);
 
   return (
     <>
@@ -67,9 +68,7 @@ function EditTexts({ list, close }: { list: OwnWishlist; close: () => void }) {
         initial={{ title: list.title, description: list.description ?? "" }}
         submit={t("list.save")}
         busy={save.isPending}
-        onSubmit={(body) =>
-          save.mutate({ method: "PATCH", path: `wishlists/${list.id}`, body }, { onSuccess: close })
-        }
+        onSubmit={(body) => save.mutate({ method: "PATCH", path: `wishlists/${list.id}`, body })}
       />
       <Failure error={save.error} />
     </>
@@ -78,7 +77,7 @@ function EditTexts({ list, close }: { list: OwnWishlist; close: () => void }) {
 
 export function EditAudience({ list, close }: { list: OwnWishlist; close: () => void }) {
   const { t } = useTranslation();
-  const save = useAction();
+  const save = useSaving(close);
 
   return (
     <>
@@ -90,10 +89,7 @@ export function EditAudience({ list, close }: { list: OwnWishlist; close: () => 
         busy={save.isPending}
         error={save.error}
         onSubmit={(audience) =>
-          save.mutate(
-            { method: "PATCH", path: `wishlists/${list.id}`, body: { audience } },
-            { onSuccess: close },
-          )
+          save.mutate({ method: "PATCH", path: `wishlists/${list.id}`, body: { audience } })
         }
       />
     </>

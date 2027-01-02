@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { button, dialog, expectNoViolations, heading, picture, signUp } from "./people.js";
+import {
+  button,
+  dialog,
+  expectNoViolations,
+  expectTold,
+  heading,
+  picture,
+  signUp,
+  toasts,
+} from "./people.js";
 
 // so that a test, and not the service worker, answers instead of the API
 test.use({
@@ -24,7 +33,7 @@ test("what fails to be saved or deleted says so, and nothing is lost (T053, FR-0
   await page.getByLabel("Ім’я").fill(name);
   await button(page, "Зберегти").click();
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByText("Збережено")).toHaveCount(0);
+  await expect(toasts(page)).toHaveCount(0);
   await expect(page.getByLabel("Ім’я")).toHaveValue(name);
 
   await button(page, "Видалити акаунт").click();
@@ -41,7 +50,7 @@ test("what fails to be saved or deleted says so, and nothing is lost (T053, FR-0
   await expect(page.getByLabel("Ім’я")).toHaveValue("Оля");
   await page.getByLabel("Ім’я").fill(name);
   await button(page, "Зберегти").click();
-  await expect(page.getByText("Збережено")).toBeVisible();
+  await expectTold(page, "Збережено");
   await page.getByRole("radio", { name: "English" }).check();
   await expect(heading(page, "Profile")).toBeVisible();
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);

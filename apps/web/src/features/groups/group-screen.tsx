@@ -10,6 +10,7 @@ import { Avatar } from "../ui/avatar.js";
 import { row } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
+import { Rising } from "../ui/rising.js";
 import { GroupSettings, LeaveGroup } from "./group-settings.js";
 import { InviteSheet } from "./invite-sheet.js";
 import { MemberActions } from "./member-actions.js";
@@ -22,7 +23,7 @@ export function GroupScreen() {
   const { groupId } = route.useParams();
   const group = useGroup(groupId);
   if (isRefusal(group.error)) return <NotFound />;
-  if (!group.data && !group.error) return <Loading />;
+  if (!group.data && !group.error) return <Loading shape="rows" titled />;
   return (
     <>
       <Failure error={group.error} onRetry={() => void group.refetch()} />
@@ -43,11 +44,11 @@ function Members({ group }: { group: Group }) {
       action={showsSettings(group.role) ? <GroupSettings group={group} /> : undefined}
     >
       {account && <InviteSheet groupId={group.id} mayRevoke={mayRevoke(me.data.id, group.role)} />}
-      <ul className="my-4">
+      <Rising className="my-4">
         {group.members.map((member) => (
           <Member key={member.userId} group={group} member={member} />
         ))}
-      </ul>
+      </Rising>
       {account && group.role !== "owner" && <LeaveGroup groupId={group.id} userId={me.data.id} />}
     </Screen>
   );

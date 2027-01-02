@@ -5,6 +5,7 @@ import {
   closeSheet,
   dialog,
   expectNoViolations,
+  expectTold,
   heading,
   openList,
   party,
@@ -57,6 +58,7 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await picture(first, "pool-start");
   await button(first, "Почати збір").click();
 
+  await expectTold(first, "Створено");
   await expect(heading(first, "Камера")).toBeVisible();
   await expect(first.getByText(/Отримувач: Оля.*ти організатор/)).toBeVisible();
   await expect(meter(first)).toHaveAttribute("aria-valuenow", "0");
@@ -81,6 +83,7 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await expect(second.getByText("Напиши суму числом, більшу за нуль.")).toBeVisible();
   await second.getByLabel("Сума, ₴").fill("1500,50");
   await button(second, sum("^Зберегти 1 500,50 ₴")).click();
+  await expectTold(second, "Внесок враховано");
   await expect(dialog(second)).toHaveCount(0);
   await expect(second.getByText(sum("Лишилося зібрати: 4 999,50 ₴"))).toBeVisible();
   await expectNoViolations(second);
@@ -136,7 +139,7 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await together(page);
   await expect(heading(page, "Спільних подарунків ще немає", 2)).toBeVisible();
   await page.goto(address);
-  await expect(heading(page, "Нічого немає")).toBeVisible();
+  await expect(heading(page, "Тут нічого немає")).toBeVisible();
 });
 
 test("someone outside a pool sees only that the wish is taken, until it is cancelled", async ({
@@ -200,6 +203,7 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
   await picture(third, "pool-guest");
   await button(third, "Вийти зі збору").click();
   await confirmWith(third, "Вийти");
+  await expectTold(third, "Готово, тебе там більше немає");
   await expect(heading(third, "Спільних подарунків ще немає", 2)).toBeVisible();
   await expect(third.getByText("Коли тебе покличуть у збір")).toBeVisible();
 
@@ -222,6 +226,7 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
   await button(first, "Дії зі збором").click();
   await button(first, "Скасувати збір").click();
   await confirmWith(first, "Скасувати збір");
+  await expectTold(first, "Скасовано");
   await expect(first.getByText("Збір скасовано, і річ звільнилася.")).toBeVisible();
   await expectNoViolations(first);
   await picture(first, "pool-cancelled");

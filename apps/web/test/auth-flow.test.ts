@@ -19,6 +19,8 @@ vi.mock("react", async (original) => ({
   },
   useRef: (initial: unknown) => (react.kept[react.next++] ??= { current: initial }),
 }));
+const toast = vi.hoisted(() => ({ say: vi.fn() }));
+vi.mock("../src/toast.js", async (original) => ({ ...(await original<object>()), ...toast }));
 vi.mock("../src/auth/supabase.js", () => ({ supabase: { auth } }));
 
 const email = "alice@example.test";
@@ -76,6 +78,7 @@ it("sends one new code at a time (#40)", async () => {
   expect(flow()).toMatchObject({ canResend: false, canSubmit: false });
   await Promise.all([first, flow().sendNewCode()]);
   expect(auth.resend).toHaveBeenCalledOnce();
+  expect(toast.say.mock.calls).toEqual([["resent"]]);
   flow().onCaptcha("another");
-  expect(flow()).toMatchObject({ resent: true, canResend: true, canSubmit: true });
+  expect(flow()).toMatchObject({ canResend: true, canSubmit: true });
 });

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
 import { homeTitle } from "./home-title.js";
-import { picture } from "./people.js";
+import { expectTold, picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -138,12 +138,12 @@ test("a birthday can be added and cleared, and signing out forgets the person", 
   await page.getByLabel("День", { exact: true }).selectOption("29");
   await page.getByLabel("Місяць", { exact: true }).selectOption("2");
   await page.getByRole("button", { name: "Зберегти", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Збережено");
+  await expectTold(page, "Збережено");
   await page.reload();
   await expect(page.getByLabel("День", { exact: true })).toHaveValue("29");
 
   await page.getByRole("button", { name: "Прибрати дату" }).click();
-  await expect(page.getByRole("status")).toHaveText("Збережено");
+  await expectTold(page, "Збережено");
   await page.reload();
   await expect(page.getByLabel("День", { exact: true })).toHaveValue("");
 
@@ -182,7 +182,7 @@ test("an unconfirmed email gets a code on sign-in and can ask for another", asyn
   await page.waitForTimeout(1100);
   const atResend = Date.now();
   await page.getByRole("button", { name: "Надіслати новий код" }).click();
-  await expect(page.getByRole("status")).toHaveText("Надіслали новий код.");
+  await expectTold(page, "Новий код надіслано");
   await confirm(page, await emailCode(email, atResend));
 
   await expect(heading(page, homeTitle.uk)).toBeVisible();

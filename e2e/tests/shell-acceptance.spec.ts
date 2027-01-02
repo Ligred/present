@@ -286,7 +286,7 @@ test.describe("navigation in English", () => {
 
   test("an unknown nested address shows not found and leads home", async ({ page }) => {
     await page.goto("/lists/nothing/here");
-    await expect(heading(page, "Nothing here")).toBeVisible();
+    await expect(heading(page, "There is nothing here")).toBeVisible();
 
     await page.getByRole("link", { name: "Go home" }).click();
     await expect(page).toHaveURL("/");

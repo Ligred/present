@@ -120,7 +120,7 @@ function Wishes({
         </p>
       )}
       <ReaderItems items={shown} mark={mark}>
-        {(item) => <ClaimPanel item={item} owner={owner} onGone={onGone} />}
+        {(item, close) => <ClaimPanel item={item} owner={owner} onGone={onGone} close={close} />}
       </ReaderItems>
     </>
   );

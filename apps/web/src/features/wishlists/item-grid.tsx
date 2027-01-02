@@ -2,6 +2,7 @@ import type { Item } from "@present/contracts";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Sheet } from "../ui/sheet.js";
+import { Rising } from "../ui/rising.js";
 import { ItemDetails, PriceText } from "./item-details.js";
 import { wantedAs } from "./item-values.js";
 import { Photo } from "./photo.js";
@@ -14,13 +15,13 @@ export function ItemGrid<Wish extends Item>({
   children: (item: Wish) => ReactNode;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 min-[1440px]:grid-cols-6">
+    <Rising className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 min-[1440px]:grid-cols-6">
       {items.map((item) => (
         <li key={item.id} className="min-w-0">
           {children(item)}
         </li>
       ))}
-    </ul>
+    </Rising>
   );
 }
 
@@ -52,7 +53,7 @@ export function Tile({ item, mark }: { item: Item; mark?: TileMark | undefined }
           className={`aspect-square rounded-photo ${mark ? photoTone[mark.tone] : ""}`}
         />
         {badge && (
-          <span className="absolute bottom-2 left-2 line-clamp-2 max-w-[calc(100%-1rem)] rounded-button bg-badge px-2.5 py-1 text-caption font-extrabold break-words text-on-badge">
+          <span className="absolute bottom-2 left-2 line-clamp-2 max-w-[calc(100%-1rem)] animate-pop rounded-button bg-badge px-2.5 py-1 text-caption font-extrabold break-words text-on-badge">
             {badge}
           </span>
         )}
@@ -73,7 +74,7 @@ export function ReaderItems<Wish extends Item>({
 }: {
   items: Wish[];
   mark?: (item: Wish) => TileMark | undefined;
-  children: (item: Wish) => ReactNode;
+  children: (item: Wish, close: () => void) => ReactNode;
 }) {
   return (
     <ItemGrid items={items}>
@@ -83,10 +84,10 @@ export function ReaderItems<Wish extends Item>({
           className={tileClass}
           title={item.title}
         >
-          {() => (
+          {(close) => (
             <>
               <ItemDetails item={item} />
-              {children(item)}
+              {children(item, close)}
             </>
           )}
         </Sheet>

@@ -162,12 +162,12 @@ test.describe("connection lost mid-session", () => {
     context,
   }) => {
     await page.goto("/nothing-here");
-    await expect(heading(page, "Нічого немає")).toBeVisible();
+    await expect(heading(page, "Тут нічого немає")).toBeVisible();
 
     await context.setOffline(true);
     await expect(heading(page, "Немає зв’язку")).toBeVisible();
     await context.setOffline(false);
-    await expect(heading(page, "Нічого немає")).toBeVisible();
+    await expect(heading(page, "Тут нічого немає")).toBeVisible();
   });
 });
 
@@ -319,7 +319,7 @@ test.describe("deep links", () => {
 
       await page.goto(path);
 
-      await expect(heading(page, "Нічого немає")).toBeVisible();
+      await expect(heading(page, "Тут нічого немає")).toBeVisible();
       await page.getByRole("link", { name: "На головну" }).click();
       await expect(heading(page, homeTitle.uk)).toBeVisible();
       expect(dialogs).toEqual([]);
@@ -336,7 +336,7 @@ test.describe("deep links", () => {
 
     await expect(heading(page, "Немає зв’язку")).toBeVisible();
     await context.setOffline(false);
-    await expect(heading(page, "Нічого немає")).toBeVisible();
+    await expect(heading(page, "Тут нічого немає")).toBeVisible();
   });
 });
 

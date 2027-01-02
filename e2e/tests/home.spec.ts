@@ -5,6 +5,7 @@ import {
   closeSheet,
   dialog,
   expectNoViolations,
+  expectTold,
   heading,
   newList,
   party,
@@ -28,7 +29,7 @@ async function setBirthday(page: Page, fromNow: number) {
   await form.getByLabel("День", { exact: true }).selectOption(String(date.getDate()));
   await form.getByLabel("Місяць").selectOption(String(date.getMonth() + 1));
   await button(page, "Зберегти").first().click();
-  await expect(page.getByText("Збережено")).toBeVisible();
+  await expectTold(page, "Збережено");
 }
 
 test("home leads to the nearest birthday, the gifts, the groups and the people", async ({

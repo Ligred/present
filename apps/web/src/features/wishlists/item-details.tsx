@@ -16,7 +16,7 @@ export function ItemDetails({ item }: { item: Item }) {
 
   return (
     <div className="mb-4 space-y-3">
-      <Photo url={item.imageUrl} className="h-56 rounded-photo" />
+      <Photo url={item.imageUrl} className="h-56 rounded-photo [&>img]:animate-settle" />
       <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Price item={item} />
         {priority && (
@@ -36,7 +36,7 @@ export function ItemDetails({ item }: { item: Item }) {
 export function ItemFacts({ item }: { item: Pick<Item, "imageUrl" | "price" | "url"> }) {
   return (
     <div className="mb-2 space-y-3">
-      <Photo url={item.imageUrl} className="h-56 rounded-photo" />
+      <Photo url={item.imageUrl} className="h-56 rounded-photo [&>img]:animate-settle" />
       {item.price && (
         <p>
           <Price item={item} />

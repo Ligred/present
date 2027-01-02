@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateList } from "../../api/wishlists.js";
+import { say } from "../../toast.js";
 import { useOpenNew } from "../shell/use-open-new.js";
 import { Sheet } from "../ui/sheet.js";
 import { useUnsaved } from "../ui/use-unsaved.js";
@@ -53,7 +54,12 @@ function ChooseAudience({ texts }: { texts: ListTexts }) {
       onSubmit={(audience) =>
         create.mutate(
           { ...texts, audience },
-          { onSuccess: ({ id }) => open({ to: "/lists/$listId", params: { listId: id } }) },
+          {
+            onSuccess: ({ id }) => {
+              open({ to: "/lists/$listId", params: { listId: id } });
+              say("created");
+            },
+          },
         )
       }
     />

@@ -55,13 +55,13 @@ function ShareLink({ listId }: { listId: string }) {
   const token = useShareToken(listId);
   const reset = useAction();
   if (token.error) return <Failure error={token.error} onRetry={() => void token.refetch()} />;
-  if (!token.data) return <Loading />;
+  if (!token.data) return <Loading shape="form" />;
 
   return (
     <div className="space-y-2">
       <p className="text-muted">{t("share.hint")}</p>
       {/* the old link is dead before the new one is read */}
-      <LinkToCopy url={linkFor(token.data)} disabled={reset.isPending} />
+      <LinkToCopy url={linkFor(token.data)} disabled={reset.isPending} isNew={reset.isSuccess} />
       <Confirm
         trigger={t("share.reset")}
         title={t("share.resetQuestion.title")}

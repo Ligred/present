@@ -172,7 +172,7 @@ async function settled(page, path) {
   // a read that fails is asked again for some seconds before it says so
   await page.getByText("Завантажуємо").first().waitFor({ state: "hidden" });
   const wrong = page.getByRole("alert").or(page.getByRole("heading", { name: "Прокидаємось" }));
-  const missing = page.getByRole("heading", { name: "Нічого немає" });
+  const missing = page.getByRole("heading", { name: "Тут нічого немає" });
   const isWrong = (await wrong.count()) + (path === "/nowhere" ? 0 : await missing.count()) > 0;
   if (isWrong) throw new Error(`${path} did not show what it is for`);
   // what Home is measured with

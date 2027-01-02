@@ -155,5 +155,5 @@ test("a long name fits a narrow phone, in English too, and passes on when its or
   await expect(second.getByText("Out of the pool")).toBeVisible();
   await expect(button(second, "Mark as bought")).toBeVisible();
   await first.goto(address);
-  await expect(heading(first, "Нічого немає")).toBeVisible();
+  await expect(heading(first, "Тут нічого немає")).toBeVisible();
 });

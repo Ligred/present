@@ -5,13 +5,14 @@ import { keepUpToDate, mayTakeOver } from "../src/update.js";
 
 describe("a new version may take over", () => {
   it("when nothing is open and nothing is being sent", () => {
-    expect(mayTakeOver({ forms: 0, open: 0, changes: 0 })).toBe(true);
+    expect(mayTakeOver({ forms: 0, open: 0, changes: 0, toasts: 0 })).toBe(true);
   });
 
   it.each([
-    ["a form", { forms: 1, open: 0, changes: 0 }],
-    ["a sheet or a question", { forms: 0, open: 1, changes: 0 }],
-    ["a change on its way", { forms: 0, open: 0, changes: 1 }],
+    ["a form", { forms: 1, open: 0, changes: 0, toasts: 0 }],
+    ["a sheet or a question", { forms: 0, open: 1, changes: 0, toasts: 0 }],
+    ["a change on its way", { forms: 0, open: 0, changes: 1, toasts: 0 }],
+    ["a word on what was done", { forms: 0, open: 0, changes: 0, toasts: 1 }],
   ])("not over %s", (_name, page) => {
     expect(mayTakeOver(page)).toBe(false);
   });

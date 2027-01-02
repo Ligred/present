@@ -7,7 +7,8 @@ import {
 } from "@present/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { noticing, useAction, useChange } from "./change.js";
+import { say } from "../toast.js";
+import { noticing, useChange } from "./change.js";
 import { api } from "./client.js";
 
 export const usePools = () =>
@@ -38,14 +39,21 @@ export function useStartPool(onGone: (gone: boolean) => void = () => undefined) 
   return useChange(
     (values: CreatePool) =>
       noticing(onGone, async () => readAnswer(poolSchema, await api("POST", "pools", values))),
-    (_, { id }) => void router.navigate({ to: "/pools/$poolId", params: { poolId: id } }),
+    (_, { id }) => {
+      void router.navigate({ to: "/pools/$poolId", params: { poolId: id } });
+      say("created");
+    },
   );
 }
 
 /** The caller's own amount in a pool; null takes it back. */
-export function usePledge(poolId: string | undefined, onSaved?: () => void) {
-  const { mutate, isPending, error, submittedAt } = useAction(onSaved);
-  const put = (amountMinor: number | null) =>
-    mutate({ method: "PUT", path: `pools/${poolId}/pledge`, body: { amountMinor } });
-  return { put, isPending, error, submittedAt };
+export function usePledge(
+  poolId: string | undefined,
+  onSaved?: (amountMinor: number | null) => void,
+) {
+  const { mutate, isPending, error, submittedAt } = useChange(
+    (amountMinor: number | null) => api("PUT", `pools/${poolId}/pledge`, { amountMinor }),
+    onSaved,
+  );
+  return { put: mutate, isPending, error, submittedAt };
 }
