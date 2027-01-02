@@ -43,7 +43,7 @@ export function PoolProgress({
         aria-valuetext={`${money(pledgedMinor)} ${t("pool.of", { target: money(target.minor) })}`}
       >
         <MeterTrack className="h-3 overflow-hidden rounded-pill bg-soft">
-          <MeterIndicator className="h-full rounded-pill bg-ok" />
+          <MeterIndicator className="h-full animate-fill rounded-pill bg-ok" />
         </MeterTrack>
       </Meter>
       {/* nothing more is asked for once it is over */}

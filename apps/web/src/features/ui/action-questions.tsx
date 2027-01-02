@@ -1,3 +1,4 @@
+import { say } from "../../toast.js";
 import type { Action } from "./action-face.js";
 import { Confirm } from "./confirm.js";
 
@@ -15,7 +16,7 @@ export function ActionQuestions({
   done?: () => void;
 }) {
   return actions.map(
-    ({ icon, label, danger, question, run }) =>
+    ({ icon, label, danger, question, run, said }) =>
       question && (
         <Confirm
           key={icon}
@@ -26,6 +27,7 @@ export function ActionQuestions({
           onConfirm={async () => {
             await run();
             done?.();
+            if (said) say(said);
           }}
         />
       ),

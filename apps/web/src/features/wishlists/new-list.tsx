@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateList } from "../../api/wishlists.js";
+import { say } from "../../toast.js";
 import { useOpenNew } from "../shell/use-open-new.js";
 import { Sheet, type Opener } from "../ui/sheet.js";
 import { useUnsaved } from "../ui/use-unsaved.js";
@@ -59,6 +60,7 @@ function ChooseAudience({ texts, close }: { texts: ListTexts; close: () => void 
             onSuccess: ({ id }) => {
               close();
               open({ to: "/lists/$listId", params: { listId: id } });
+              say("created");
             },
           },
         )

@@ -7,6 +7,7 @@ import {
 } from "@present/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import { say } from "../toast.js";
 import { useChange } from "./change.js";
 import { api } from "./client.js";
 
@@ -36,7 +37,9 @@ export function useCreateEvent() {
   const router = useRouter();
   return useChange(
     async (values: CreateEvent) => readAnswer(eventSchema, await api("POST", "events", values)),
-    (_, { id }) =>
-      void router.navigate({ to: "/events/$eventId", params: { eventId: id }, replace: true }),
+    (_, { id }) => {
+      void router.navigate({ to: "/events/$eventId", params: { eventId: id }, replace: true });
+      say("created");
+    },
   );
 }

@@ -1,7 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register } from "./account.js";
-import { picture } from "./people.js";
+import { expectNoViolations, expectTold, picture, toasts } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -33,6 +32,7 @@ async function createGroup(page: Page, name: string) {
   await page.getByLabel("Назва").fill(name);
   await page.getByRole("radio", { name: "Дім" }).check();
   await dialog(page).getByRole("button", { name: "Створити групу" }).click();
+  await expectTold(page, "Створено");
   await expect(heading(page, `🏡 ${name}`)).toBeVisible();
 }
 
@@ -45,9 +45,6 @@ async function inviteLink(page: Page) {
   await expect(dialog(page)).toHaveCount(0);
   return link;
 }
-
-const expectNoViolations = async (page: Page) =>
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
 test("a group is created, joined by link, seen by both and left", async ({ page, browser }) => {
   await page.goto("/");
@@ -101,6 +98,7 @@ test("a group is created, joined by link, seen by both and left", async ({ page,
   await friend.goto(group);
   await button(friend, "Вийти з групи").click();
   await friend.getByRole("alertdialog").getByRole("button", { name: "Вийти з групи" }).click();
+  await expectTold(friend, "Готово, тебе там більше немає");
   await expect(heading(friend, "Люди")).toBeVisible();
   await expect(friend.getByRole("link", { name: /Сім’я/ })).toHaveCount(0);
 });
@@ -124,6 +122,7 @@ test("the owner changes a role and removes a member, with a question first", asy
   const row = page.getByRole("listitem").filter({ hasText: "Андрій" });
   await button(page, "Дії: Андрій").click();
   await button(page, "Зробити адміном").click();
+  await expectTold(page, "Збережено");
   await expect(row).toContainText("Адмін");
 
   await button(page, "Дії: Андрій").click();
@@ -134,10 +133,11 @@ test("the owner changes a role and removes a member, with a question first", asy
   // the actions stay open once the question is answered
   await button(page, "Прибрати з групи").click();
   await question.getByRole("button", { name: "Прибрати з групи" }).click();
+  await expectTold(page, "Прибрано");
   await expect(row).toHaveCount(0);
 
   await friend.reload();
-  await expect(heading(friend, "Нічого немає")).toBeVisible();
+  await expect(heading(friend, "Тут нічого немає")).toBeVisible();
 });
 
 test("a dead invitation says so", async ({ page }) => {
@@ -171,4 +171,7 @@ test("a link that cannot be copied is selected, and a revoked one is not offered
   await page.getByRole("alertdialog").getByRole("button", { name: "Відкликати" }).click();
   await expect(field).toHaveCount(0);
   await expect(button(page, "Створити посилання")).toBeVisible();
+  // the sheet is still open, so it is said there
+  await expect(dialog(page)).toContainText("Прибрано");
+  await expect(toasts(page)).toHaveCount(0);
 });

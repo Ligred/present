@@ -8,6 +8,7 @@ import { useSession } from "../../auth/use-session.js";
 import { AuthScreen } from "../auth/auth-screen.js";
 import { primaryButton } from "../auth/field.js";
 import { loadPending } from "../auth/flow.js";
+import { StatusScreen } from "../shell/status-screen.js";
 import { linkButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
@@ -36,7 +37,11 @@ export function SharedScreen() {
   if (!shared.data) {
     return (
       <Page>
-        {error ? <Failure error={error} onRetry={() => void shared.refetch()} /> : <Loading />}
+        {error ? (
+          <Failure error={error} onRetry={() => void shared.refetch()} />
+        ) : (
+          <Loading shape="tiles" titled />
+        )}
       </Page>
     );
   }
@@ -104,14 +109,13 @@ function DeadLink() {
 
   return (
     <Page>
-      <h1 className="mb-4 text-heading font-extrabold tracking-tight">{t("shared.title")}</h1>
-      <p role="alert" className="font-bold">
-        {t("shared.invalid")}
-      </p>
-      <p className="mb-6 text-muted">{t("shared.askAgain")}</p>
-      <Link to="/" className={linkButton}>
-        {t("notFound.home")}
-      </Link>
+      <div role="alert">
+        <StatusScreen icon="link" title={t("shared.invalid")} body={t("shared.askAgain")}>
+          <Link to="/" className={linkButton}>
+            {t("notFound.home")}
+          </Link>
+        </StatusScreen>
+      </div>
     </Page>
   );
 }

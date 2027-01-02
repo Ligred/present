@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { befriend, button, heading, signUp, visitor } from "./people.js";
+import { befriend, button, expectTold, heading, signUp, visitor } from "./people.js";
 
 // T065, by the tester: what only a browser shows.
 
@@ -43,7 +43,7 @@ test("a photo that does not load leaves the letter, and can be taken away", asyn
   await expect(page.getByLabel("Посилання на фото")).toHaveValue(photo);
   await page.getByLabel("Посилання на фото").fill("");
   await button(page, "Зберегти").click();
-  await expect(page.getByText("Збережено")).toBeVisible();
+  await expectTold(page, "Збережено");
   await page.reload();
   await expect(heading(page, "Профіль")).toBeVisible();
   await expect(page.getByLabel("Посилання на фото")).toHaveValue("");

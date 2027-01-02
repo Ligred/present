@@ -85,7 +85,7 @@ export function MyClaim({
 
   return (
     <>
-      <p className="mb-3 font-bold text-ok-text">
+      <p className="mb-3 animate-pop font-bold text-ok-text">
         {t(`claim.mine.${claim.status}`, { name: owner })}
       </p>
       <Overbooked claim={claim} wanted={wanted} owner={owner} />

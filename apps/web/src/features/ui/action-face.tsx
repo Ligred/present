@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { Said } from "../../toast.js";
 import { Icon, type IconName } from "../shell/icons.js";
 import type { Question } from "./confirm.js";
 import { messageFor } from "./failure.js";
@@ -15,6 +16,8 @@ export interface Action {
   question?: Omit<Question, "calm">;
   /** A promise keeps the menu open until it is done. */
   run: () => unknown;
+  /** Said once it is done and the menu is closed. */
+  said?: Said;
 }
 
 export const actionRow = "flex min-h-15 w-full items-center gap-3 rounded-button text-left";

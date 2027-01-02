@@ -46,6 +46,8 @@ vi.mock("@tanstack/react-router", async (original) => ({
   useCanGoBack: () => false,
   Link: () => null,
 }));
+const toast = vi.hoisted(() => ({ say: vi.fn() }));
+vi.mock("../src/toast.js", async (original) => ({ ...(await original<object>()), ...toast }));
 vi.mock("../src/features/profile/install.js", () => ({ Install: () => null }));
 vi.mock("../src/auth/supabase.js", () => ({ supabase: { auth }, readSession: async () => null }));
 
@@ -90,6 +92,7 @@ beforeEach(() => {
     setItem: (name: string, value: string) => void stored.set(name, value),
     removeItem: (name: string) => void stored.delete(name),
   });
+  toast.say.mockReset();
   for (const mock of [...Object.values(auth), ...Object.values(client)]) {
     mock.mockReset().mockResolvedValue(ok);
   }
@@ -140,11 +143,12 @@ describe("the step with the code", () => {
 
     auth.updateUser.mockResolvedValueOnce(no("over_email_send_rate_limit", 429));
     await upgrade().resend();
-    expect(upgrade()).toMatchObject({ resent: false, error: "auth.errors.tooMany" });
+    expect(upgrade()).toMatchObject({ error: "auth.errors.tooMany" });
+    expect(toast.say).not.toHaveBeenCalled();
     await upgrade().resend();
-    expect(upgrade()).toMatchObject({ step: "code", resent: true, error: undefined });
+    expect(upgrade()).toMatchObject({ step: "code", error: undefined });
     expect(auth.updateUser).toHaveBeenLastCalledWith({ email });
-    expect(screen()).toContain(uk.auth.resent);
+    expect(toast.say.mock.calls).toEqual([["resent"]]);
   });
 
   it("another address starts anew: no old code, no old address after a reload", async () => {
@@ -237,7 +241,7 @@ describe("an address that somebody took while the letter was on its way (US8.6)"
     await askCode();
     auth.updateUser.mockResolvedValue(no("email_exists"));
     await upgrade().resend();
-    expect(screen()).not.toContain(uk.auth.resent);
+    expect(toast.say).not.toHaveBeenCalled();
   });
 
   it("the password of that account is not offered for a new one", async () => {

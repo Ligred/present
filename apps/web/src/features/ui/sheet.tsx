@@ -23,11 +23,12 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsAsleep } from "../../api/query-client.js";
+import { useSilence } from "../../toast.js";
 import { Icon } from "../shell/icons.js";
 import { useOnline } from "../shell/use-online.js";
 import { iconButton } from "./buttons.js";
 import { Confirm } from "./confirm.js";
-import { scrim } from "./scrim.js";
+import { fadingScrim, scrim } from "./scrim.js";
 import { SheetFoot } from "./sheet-footer.js";
 import { Unsaved } from "./use-unsaved.js";
 import { useWide } from "./use-wide.js";
@@ -47,9 +48,15 @@ interface Parts {
   Title: ComponentType<{ className: string; children: ReactNode }>;
 }
 
+// about 380 and 220 ms
+const slidingUp = { response: 0.26 };
+const slidingDown = { response: 0.15 };
+
 const bottomSheet: Parts = {
   // the driver that leaves a swipe inside the form to the form
-  Root: (props) => <Drawer driver="pointer" {...props} />,
+  Root: (props) => (
+    <Drawer driver="pointer" physics={props.open ? slidingUp : slidingDown} {...props} />
+  ),
   Trigger: DrawerTrigger,
   Backdrop: DrawerBackdrop,
   Content: DrawerContent,
@@ -74,7 +81,7 @@ const sizes = {
 const panel = "raised flex flex-col outline-none [--sheet-end:calc(var(--gutter)_+_var(--safe))]";
 // what is under its edge shows when it is pulled up too far
 const bottomPanel = `${panel} relative max-h-[92%] w-full rounded-t-sheet [--gutter:max(1.25rem,env(safe-area-inset-left),env(safe-area-inset-right))] [--safe:env(safe-area-inset-bottom,0px)] after:absolute after:inset-x-0 after:top-full after:h-30 after:bg-bg`;
-const windowPanel = `${panel} fixed inset-0 m-auto max-h-[min(46rem,calc(100dvh-3rem))] w-[calc(100%-3rem)] rounded-card shadow-window [--gutter:1.75rem] [--safe:0px]`;
+const windowPanel = `${panel} popping fixed inset-0 m-auto max-h-[min(46rem,calc(100dvh-3rem))] w-[calc(100%-3rem)] rounded-card shadow-window [--gutter:1.75rem] [--safe:0px]`;
 
 /**
  * Where a sheet puts one that is opened from it: beside what scrolls in it, so that Enter in the
@@ -116,6 +123,7 @@ export function Sheet({
   const { t } = useTranslation();
   const [pressed, setPressed] = useState(false);
   const open = opened ?? pressed;
+  useSilence(open);
   const [unsaved, setUnsaved] = useState(0);
   const [asking, setAsking] = useState(false);
   const [foot, setFoot] = useState<HTMLElement | null>(null);
@@ -155,7 +163,7 @@ export function Sheet({
           {trigger}
         </Trigger>
       )}
-      <Backdrop className={scrim} />
+      <Backdrop className={isWindow ? fadingScrim : scrim} />
       <Content
         // and not the field: that would bring up the keyboard of a phone over half of the form
         initialFocus="content"

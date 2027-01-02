@@ -23,6 +23,7 @@ import { Avatar } from "../ui/avatar.js";
 import { linkButton, row, softButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
+import { Rising } from "../ui/rising.js";
 import { Section } from "../ui/section.js";
 import { EmptyList } from "../wishlists/empty-list.js";
 import { NewItem } from "../wishlists/new-item.js";
@@ -50,7 +51,7 @@ export function HomeScreen() {
   const all = Object.values(reads);
   const today = useToday();
   // all at once, so nothing moves under a finger while the rest arrives
-  if (all.some((read) => read.isPending)) return <Loading />;
+  if (all.some((read) => read.isPending)) return <Loading shape="home" />;
   // a guest whose group is gone may read nothing but themselves, which is no failure
   const failed = all.filter((read) => read.error && !isRefusal(read.error));
 
@@ -216,7 +217,7 @@ function Closest({ people }: { people: Person[] }) {
       title={t("home.people")}
       all={{ to: "/people", label: t("home.allPeople") }}
     >
-      <ul>
+      <Rising>
         {people.slice(0, peopleShown).map((person) => (
           <li key={person.userId}>
             <Link to="/people/$userId" params={{ userId: person.userId }} className={row}>
@@ -225,7 +226,7 @@ function Closest({ people }: { people: Person[] }) {
             </Link>
           </li>
         ))}
-      </ul>
+      </Rising>
     </Section>
   );
 }

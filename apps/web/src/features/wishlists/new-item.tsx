@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useGroups } from "../../api/groups.js";
 import { useAddItem, useMyLists } from "../../api/wishlists.js";
+import { say } from "../../toast.js";
 import { useOpenNew } from "../shell/use-open-new.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet, type Opener } from "../ui/sheet.js";
@@ -47,6 +48,7 @@ function Form({ listId, close }: { listId: string | undefined; close: () => void
             {
               onSuccess: (id) => {
                 close();
+                say("added");
                 open({ to: "/lists/$listId", params: { listId: id } });
               },
             },

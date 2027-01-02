@@ -5,13 +5,20 @@ import {
   closeSheet,
   dialog,
   expectNoViolations,
+  expectTold,
   newList,
   picture,
   pullDown,
   signUp,
+  toasts,
 } from "./people.js";
 
-test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
+// with the motion, because a sheet is dragged, and is closed while it still comes in
+test.use({
+  locale: "uk-UA",
+  storageState: { cookies: [], origins: [] },
+  contextOptions: { reducedMotion: "no-preference" },
+});
 test.describe.configure({ timeout: 90_000 });
 
 const question = (page: Page) => page.getByRole("alertdialog");
@@ -159,6 +166,16 @@ test.describe("on a wide screen", () => {
     await signUp(page, "Оля");
     await newList(page, "Мої бажання");
     await addWish(page, "Плед");
+
+    // in the corner, and it stays there under the pointer
+    await expectTold(page, "Додано в список");
+    expect(await toasts(page).boundingBox()).toEqual({ x: 876, y: 724, width: 380, height: 52 });
+    await toasts(page).hover();
+    await picture(page, "toast-wide");
+    await page.waitForTimeout(3000);
+    await expect(toasts(page)).toBeVisible();
+    await page.mouse.move(640, 20);
+    await expect(toasts(page)).toHaveCount(0);
 
     const more = button(page, "Дії зі списком");
     const item = (name: string) => page.getByRole("menuitem", { name });

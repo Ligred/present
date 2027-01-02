@@ -159,5 +159,28 @@ export const expectNoSidewaysScroll = async (page: Page) =>
     page.url(),
   ).toBeLessThanOrEqual(0);
 
-export const expectNoViolations = async (page: Page) =>
+/** Waits until nothing moves but what never stops; a sheet fades in without motion too. */
+const stillness = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        ({ effect, playState }) =>
+          playState === "finished" || effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
+
+export async function expectNoViolations(page: Page) {
+  await stillness(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+}
+
+/** Where the app says what was done. */
+export const toasts = (page: Page) =>
+  page.getByRole("region", { name: /^(Сповіщення|Notifications)$/ });
+
+/** What was done is told once, and never over a sheet or a question (#15). Ask at once: it goes. */
+export async function expectTold(page: Page, text: string) {
+  await expect(toasts(page)).toHaveText(text);
+  expect(await page.locator('[role$="dialog"][data-open]').count()).toBe(0);
+}

@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useMe } from "../../api/me.js";
 import { supabase } from "../../auth/supabase.js";
+import { say } from "../../toast.js";
 import { errorKey, isWholeCode } from "../auth/flow.js";
 import { forgetGuest, rememberGuest } from "./merge.js";
 
@@ -25,7 +26,6 @@ export function useUpgrade() {
   const [step, setStep] = useState<Step>(pending ? "code" : "email");
   // a reload forgets the password
   const [askPassword, setAskPassword] = useState(pending !== "");
-  const [resent, setResent] = useState(false);
   const [values, setValues] = useState({ email: pending, password: "", code: "" });
   // a code is consumed once, even if saving the password then fails
   const [accepted, setAccepted] = useState(false);
@@ -72,6 +72,7 @@ export function useUpgrade() {
     if (saved.error && saved.error.code !== "same_password") return saved.error;
     forgetUpgrade();
     setDone(true);
+    say("upgraded");
     // the new token no longer says "guest"
     await supabase.auth.refreshSession();
     await client.invalidateQueries();
@@ -108,7 +109,6 @@ export function useUpgrade() {
   async function run(action: () => Promise<AuthError | null>): Promise<boolean> {
     setBusy(true);
     setError(undefined);
-    setResent(false);
     const failed = await action();
     if (failed) setError(errorKey(failed));
     setBusy(false);
@@ -119,7 +119,6 @@ export function useUpgrade() {
   function changeEmail() {
     forgetUpgrade();
     setError(undefined);
-    setResent(false);
     setAskPassword(false);
     // the password of the account that has this address is not one for a new account
     setValues((current) => ({
@@ -136,14 +135,15 @@ export function useUpgrade() {
     change: (name: keyof typeof values, value: string) =>
       setValues((current) => ({ ...current, [name]: value })),
     submit: () => run(actions[step]),
-    resend: async () => setResent(await run(sendCode)),
+    resend: async () => {
+      // the address may have got an account meanwhile, and then no code was sent
+      if ((await run(sendCode)) && isUpgrading()) say("resent");
+    },
     signInWithGoogle: () => run(googleAndMove),
     changeEmail,
     askPassword: askPassword || verified,
     verified,
     done,
-    // the address may have got an account meanwhile, and then no code was sent
-    resent: resent && step === "code",
     busy,
     error,
     attempt,

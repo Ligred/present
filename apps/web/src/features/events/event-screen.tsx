@@ -32,7 +32,11 @@ export function EventScreen() {
   if (event.error && !event.data) {
     return <Failure error={event.error} onRetry={() => void event.refetch()} />;
   }
-  return event.data && me.data ? <OneEvent event={event.data} myId={me.data.id} /> : <Loading />;
+  return event.data && me.data ? (
+    <OneEvent event={event.data} myId={me.data.id} />
+  ) : (
+    <Loading shape="rows" titled />
+  );
 }
 
 /** What it is and what to do about it on one side, the gifts and who comes on the other. */
@@ -96,7 +100,9 @@ function EventNotes({ event, myId }: { event: EventDetails; myId: string }) {
     <>
       <div role="status">
         {state !== "open" && (
-          <p className="mb-4 rounded-button bg-soft p-4 font-bold">{t(`event.over.${state}`)}</p>
+          <p className="mb-4 animate-pop rounded-button bg-soft p-4 font-bold">
+            {t(`event.over.${state}`)}
+          </p>
         )}
       </div>
       {isMine && <p className="mb-4 rounded-button bg-soft p-4">{t("event.yours")}</p>}

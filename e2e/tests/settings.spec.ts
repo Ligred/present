@@ -6,6 +6,7 @@ import {
   button,
   dialog,
   expectNoViolations,
+  expectTold,
   heading,
   newList,
   openList,
@@ -47,7 +48,7 @@ test("name, birthday, theme and language are kept, and others see the new name",
   ).toBeVisible();
   await page.getByLabel("Посилання на фото").fill(photo);
   await button(page, "Зберегти").click();
-  await expect(page.getByText("Збережено")).toBeVisible();
+  await expectTold(page, "Збережено");
   await page.getByRole("radio", { name: "Темна" }).check();
   await expectNoViolations(page);
   await picture(page, "settings-dark");

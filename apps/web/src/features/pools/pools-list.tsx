@@ -6,6 +6,7 @@ import { usePools } from "../../api/pools.js";
 import { linkButton, row } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
+import { Rising } from "../ui/rising.js";
 import { EmptyList } from "../wishlists/empty-list.js";
 import { Photo } from "../wishlists/photo.js";
 import { usePoolMoney, usePoolState } from "./pool-progress.js";
@@ -20,7 +21,7 @@ export function PoolsList() {
   return (
     <>
       <Failure error={pools.error} onRetry={() => void pools.refetch()} />
-      {pools.isPending && <Loading />}
+      {pools.isPending && <Loading shape="rows" />}
       {open?.length === 0 && (
         <EmptyList
           title={t("pool.none")}
@@ -31,13 +32,13 @@ export function PoolsList() {
           </Link>
         </EmptyList>
       )}
-      <ul className="row-cards">
+      <Rising className="row-cards">
         {open?.map((pool) => (
           <li key={pool.id}>
             <PoolRow pool={pool} />
           </li>
         ))}
-      </ul>
+      </Rising>
     </>
   );
 }

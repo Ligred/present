@@ -18,6 +18,7 @@ export function MemberActions({ group, member }: { group: Group; member: Member 
       icon: "star",
       label: t(role === "admin" ? "group.makeAdmin" : "group.makeMember"),
       run: () => mutateAsync({ method: "PATCH", path, body: { role } }),
+      said: "saved",
     },
     {
       icon: "profile",
@@ -33,6 +34,7 @@ export function MemberActions({ group, member }: { group: Group; member: Member 
           path: `groups/${group.id}/transfer`,
           body: { userId: member.userId },
         }),
+      said: "saved",
     },
   ];
   const remove: Action = {
@@ -45,6 +47,7 @@ export function MemberActions({ group, member }: { group: Group; member: Member 
       action: t("group.remove"),
     },
     run: () => mutateAsync({ method: "DELETE", path }),
+    said: "removed",
   };
 
   return (

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useCreateGroup } from "../../api/groups.js";
+import { say } from "../../toast.js";
 import { useOpenNew } from "../shell/use-open-new.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet, type Opener } from "../ui/sheet.js";
@@ -13,6 +14,7 @@ export function NewGroup(opener: Opener) {
   const create = useCreateGroup((group) => {
     opener.onClosed?.();
     open({ to: "/groups/$groupId", params: { groupId: group.id } });
+    say("created");
   });
 
   return (

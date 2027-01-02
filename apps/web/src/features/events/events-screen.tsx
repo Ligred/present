@@ -10,6 +10,7 @@ import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { Section } from "../ui/section.js";
 import { Segments } from "../ui/segments.js";
+import { Rising } from "../ui/rising.js";
 import { EmptyList } from "../wishlists/empty-list.js";
 import { isBehind } from "./day.js";
 import { EventRow } from "./event-row.js";
@@ -56,7 +57,7 @@ export function EventsScreen() {
         onChange={(tab) => void navigate({ search: tab === "past" ? { tab } : {}, replace: true })}
       />
       <Failure error={events.error} onRetry={() => void events.refetch()} />
-      {events.isPending && <Loading />}
+      {events.isPending && <Loading shape="rows" />}
       {shown?.length === 0 && (
         <EmptyList
           title={t(past ? "event.nonePast" : "event.none")}
@@ -70,13 +71,13 @@ export function EventsScreen() {
 
 function EventRows({ events, className }: { events: EventSummary[]; className?: string }) {
   return (
-    <ul className={className}>
+    <Rising className={className}>
       {events.map((event) => (
         <li key={event.id}>
           <EventRow event={event} />
         </li>
       ))}
-    </ul>
+    </Rising>
   );
 }
 

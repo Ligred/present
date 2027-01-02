@@ -1,7 +1,7 @@
 import type { EventDetails } from "@present/contracts";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAction } from "../../api/change.js";
+import { useAction, useSaving } from "../../api/change.js";
 import { usePeople } from "../../api/groups.js";
 import type { Action } from "../ui/action-face.js";
 import { ActionMenu } from "../ui/action-menu.js";
@@ -35,6 +35,7 @@ export function EventMenu({ event }: { event: EventDetails }) {
         back: t("common.keep"),
       },
       run: () => cancel.mutateAsync({ method: "DELETE", path: `events/${event.id}` }),
+      said: "cancelled",
     },
   ];
 
@@ -54,7 +55,7 @@ export function EventMenu({ event }: { event: EventDetails }) {
 function EditEvent({ event, close }: { event: EventDetails; close: () => void }) {
   const { t } = useTranslation();
   const formId = useId();
-  const action = useAction(close);
+  const action = useSaving(close);
   const fields = useEventFields(event);
 
   return (
@@ -88,7 +89,7 @@ function EditEvent({ event, close }: { event: EventDetails; close: () => void })
 export function InviteMore({ event, close }: { event: EventDetails; close: () => void }) {
   const { t } = useTranslation();
   const formId = useId();
-  const action = useAction(close);
+  const action = useSaving(close);
   const people = usePeople();
   const [ticked, setTicked] = useState<string[]>([]);
   const { group, honoree } = event;

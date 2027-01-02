@@ -49,8 +49,117 @@
   --shadow-hero: 0 24px 40px -20px rgb(15 15 16 / 0.45);
   --shadow-fab: 0 8px 20px rgb(15 15 16 / 0.3);
   --shadow-window: 0 40px 80px -30px rgb(0 0 0 / 0.45);
+  --shadow-toast: 0 14px 30px -10px rgb(0 0 0 / 0.4);
 
+  /* movement, and confirmations */
   --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
+
+  /*
+   * Only `transform` and `opacity`. They fill backwards and not forwards: whatever is still held by
+   * an animation is a box of its own, in which nothing can be fixed to the window.
+   */
+  --animate-deeper: deeper 340ms var(--ease-sheet) backwards;
+  --animate-back: back 340ms var(--ease-sheet) backwards;
+  --animate-across: appear 280ms ease backwards;
+  --animate-hop: hop 450ms var(--ease-spring);
+  --animate-rise: rise 420ms var(--ease-sheet) backwards;
+  --animate-settle: settle 700ms var(--ease-sheet) backwards;
+  --animate-pop: pop 350ms var(--ease-spring) backwards;
+  --animate-fill: fill 900ms var(--ease-sheet) backwards;
+  --animate-shake: shake 400ms;
+  --animate-shimmer: shimmer 1.3s linear infinite;
+  --animate-breathe: breathe 3s ease-in-out infinite;
+  --animate-flip: flip 700ms var(--ease-spring) backwards;
+  /* forwards too, because a piece ends unseen */
+  --animate-confetti: confetti 1.5s var(--ease-sheet) both;
+
+  @keyframes deeper {
+    from {
+      transform: translateX(28%);
+      opacity: 0;
+    }
+  }
+  @keyframes back {
+    from {
+      transform: translateX(-22%);
+      opacity: 0;
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes hop {
+    40% {
+      transform: translateY(-4px) scale(1.14);
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(18px);
+      opacity: 0;
+    }
+  }
+  @keyframes settle {
+    from {
+      transform: scale(1.14);
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.7);
+      opacity: 0;
+    }
+  }
+  @keyframes fill {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-7px);
+    }
+    40%,
+    80% {
+      transform: translateX(7px);
+    }
+  }
+  @keyframes shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes breathe {
+    50% {
+      transform: scale(1.02) rotate(-0.6deg);
+    }
+  }
+  @keyframes flip {
+    from {
+      transform: perspective(1000px) rotateY(90deg) scale(0.9);
+      opacity: 0;
+    }
+  }
+  @keyframes confetti {
+    0% {
+      transform: translate(0, 120px) scale(0.4);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    55% {
+      transform: translate(var(--dx), -70px) rotate(var(--turn));
+    }
+    100% {
+      transform: translate(calc(var(--dx) * 1.6), 520px) rotate(calc(var(--turn) * 3));
+      opacity: 0;
+    }
+  }
 }
 
 :root {

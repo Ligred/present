@@ -16,7 +16,7 @@ export function Field({
   const errorId = useId();
 
   return (
-    <div>
+    <div className={error && "animate-shake"}>
       <label className="block">
         <span className={labelClass}>{label}</span>
         <input

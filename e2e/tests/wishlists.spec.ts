@@ -6,6 +6,7 @@ import {
   button,
   dialog,
   expectNoViolations,
+  expectTold,
   heading,
   newList,
   pickNames,
@@ -35,6 +36,8 @@ test("the first wish makes the first list", async ({ page }) => {
   await expectNoViolations(page);
   await picture(page, "new-wish");
   await button(page, "Додати в список").click();
+  await expectTold(page, "Додано в список");
+  await picture(page, "toast");
 
   await expect(heading(page, "Мої бажання")).toBeVisible();
   await expect(button(page, /Навушники.*12\s999\s₴/)).toBeVisible();
@@ -76,14 +79,17 @@ test("a list is filled, changed and deleted", async ({ page }) => {
   await expect(page.getByLabel("Примітка")).toHaveValue("синя");
   await page.getByLabel("Назва").fill("Велика чашка");
   await button(page, "Зберегти").click();
+  await expectTold(page, "Збережено");
   await button(page, /Велика чашка/).click();
   await button(page, "Видалити").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Видалити" }).click();
+  await expectTold(page, "Видалено");
   await expect(button(page, /Велика чашка/)).toHaveCount(0);
 
   await button(page, "Дії зі списком").click();
   await button(page, "Видалити список").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Видалити список" }).click();
+  await expectTold(page, "Видалено");
   await expect(heading(page, "Ще немає списків", 2)).toBeVisible();
 });
 
@@ -189,8 +195,9 @@ test("a share link is read signed out, survives sign-in and dies on reset", asyn
   await button(page, "Скинути посилання").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Скинути посилання" }).click();
   await expect(page.getByLabel("Посилання", { exact: true })).not.toHaveValue(link);
+  await expect(dialog(page)).toContainText("Нове посилання готове");
   await reader.reload();
-  await expect(heading(reader, "Нічого немає")).toBeVisible();
+  await expect(heading(reader, "Тут нічого немає")).toBeVisible();
   await reader.goto(link);
   await reader.reload();
   await expect(reader.getByText("Посилання не діє")).toBeVisible();

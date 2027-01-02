@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useAction, useChange } from "../../api/change.js";
 import { api } from "../../api/client.js";
 import { useMyLists } from "../../api/wishlists.js";
+import { say } from "../../toast.js";
 import type { Action } from "../ui/action-face.js";
 import { ActionRows } from "../ui/action-rows.js";
 import { Sheet } from "../ui/sheet.js";
@@ -49,6 +50,7 @@ function useItemActions(list: OwnWishlist, item: Item, edit: () => void): Action
         path: `wishlists/${list.id}/item-order`,
         body: { itemIds: [item.id, ...ids.filter((id) => id !== item.id)] },
       }),
+    said: "saved",
   };
   return [
     { icon: "edit", label: t("item.edit"), run: edit },
@@ -64,6 +66,7 @@ function useItemActions(list: OwnWishlist, item: Item, edit: () => void): Action
         back: t("common.keep"),
       },
       run: () => mutateAsync({ method: "DELETE", path: `items/${item.id}` }),
+      said: "deleted",
     },
   ];
 }
@@ -79,6 +82,7 @@ function EditItem({ list, item, close }: { list: OwnWishlist; item: Item; close:
     },
     ({ target }) => {
       close();
+      say("saved");
       // a wish that moved is shown where it went
       if (target !== list.id) {
         void router.navigate({ to: "/lists/$listId", params: { listId: target } });

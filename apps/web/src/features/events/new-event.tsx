@@ -27,7 +27,7 @@ export function NewEvent() {
   return (
     <Screen title={t("event.new")} width="columns" back={{ to: "/events", search: {} }}>
       <Failure error={me.error} onRetry={() => void me.refetch()} />
-      {me.data ? <NewEventForm me={me.data} /> : me.isPending && <Loading />}
+      {me.data ? <NewEventForm me={me.data} /> : me.isPending && <Loading shape="form" />}
     </Screen>
   );
 }

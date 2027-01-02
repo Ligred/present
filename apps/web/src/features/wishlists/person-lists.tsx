@@ -34,7 +34,7 @@ export function PersonLists() {
   if (error && (isRefusal(error) || lists.data?.length !== 0 || !people.data)) {
     return <Failure error={error} onRetry={retry} />;
   }
-  if (!lists.isFetchedAfterMount || !people.data) return <Loading />;
+  if (!lists.isFetchedAfterMount || !people.data) return <Loading shape="tiles" titled />;
   const person = people.data.find((each) => each.userId === userId);
   if (!person) return <NotFound />;
   return (

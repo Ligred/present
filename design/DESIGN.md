@@ -61,7 +61,7 @@ Motion answers an action and shows what changed. Curves: `ease` cubic-bezier(.2,
 | Bottom sheet | slides up over the scrim; closes downward | 380ms; 220ms |
 | Wish photo in a sheet | settles from 114% | 700ms ease |
 | Dialog | scales in from 70% | 280ms spring |
-| Toast | drops from the top, leaves after 2.4s | 450ms spring |
+| Toast | drops from the top, or rises in the corner of a wide screen; leaves after 2.4s | 450ms spring |
 | Press | any button shrinks to 96% | 180ms spring |
 | Badge, status, chosen row | pops | 300 to 400ms spring |
 | Switch | knob springs across | 280ms |
@@ -73,6 +73,8 @@ Motion answers an action and shows what changed. Curves: `ease` cubic-bezier(.2,
 | Form error | field shakes | 400ms |
 
 With reduced motion, everything appears in place with no animation.
+
+The animations are tokens in [tokens.css](tokens.css). Rows rise when they are first shown, never after they are read again. Of the closed Secret Santa card only the words breathe, so that its button stands still.
 
 ## Desktop
 

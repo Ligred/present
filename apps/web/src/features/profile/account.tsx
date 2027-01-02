@@ -1,9 +1,10 @@
-import type { Me } from "@present/contracts";
+import type { Me, UpdateMe } from "@present/contracts";
 import { displayNameMaxLength } from "@present/contracts";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isUnanswered } from "../../api/client.js";
 import { useUpdateMe } from "../../api/me.js";
+import { say } from "../../toast.js";
 import { Field, fieldClass, primaryButton, quietButton, someText } from "../auth/field.js";
 import { PhotoField, photoAddress } from "./photo-field.js";
 
@@ -15,6 +16,7 @@ const asText = (value: number | undefined) => (value === undefined ? "" : String
 export function Account({ me }: { me: Me }) {
   const { t } = useTranslation();
   const update = useUpdateMe();
+  const save = (changes: UpdateMe) => update.mutate(changes, { onSuccess: () => say("saved") });
   const [name, setName] = useState(me.displayName);
   const [photo, setPhoto] = useState(me.avatarUrl ?? "");
   const [photoFault, setPhotoFault] = useState(false);
@@ -36,7 +38,7 @@ export function Account({ me }: { me: Me }) {
         // what was saved before is not what is there now
         if (wrong || avatarUrl === undefined) return update.reset();
         setPhoto(avatarUrl ?? "");
-        update.mutate({ displayName: name, avatarUrl, birthday: parseBirthday(birthday) });
+        save({ displayName: name, avatarUrl, birthday: parseBirthday(birthday) });
       }}
     >
       <Field
@@ -73,13 +75,17 @@ export function Account({ me }: { me: Me }) {
           onClick={() => {
             setFault(undefined);
             setBirthday({ day: "", month: "" });
-            update.mutate({ birthday: null });
+            save({ birthday: null });
           }}
         >
           {t("profile.clearBirthday")}
         </button>
       )}
-      <SaveStatus saved={update.isSuccess} error={update.error} />
+      {update.error && (
+        <p role="alert" className="font-bold text-hot">
+          {t(isUnanswered(update.error) ? "errors.unanswered" : "profile.saveFailed")}
+        </p>
+      )}
     </form>
   );
 }
@@ -155,22 +161,5 @@ function BirthdayFields({
         </p>
       )}
     </fieldset>
-  );
-}
-
-function SaveStatus({ saved, error }: { saved: boolean; error: Error | null }) {
-  const { t } = useTranslation();
-
-  return (
-    <>
-      <p role="status" className="min-h-6 text-ok-text">
-        {saved && t("profile.saved")}
-      </p>
-      {error && (
-        <p role="alert" className="font-bold text-hot">
-          {t(isUnanswered(error) ? "errors.unanswered" : "profile.saveFailed")}
-        </p>
-      )}
-    </>
   );
 }
