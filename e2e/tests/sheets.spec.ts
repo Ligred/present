@@ -29,32 +29,71 @@ async function pullDown(page: Page, what: Locator) {
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y);
   await page.mouse.down();
+  // a hand sets out from there: a first step right into the form would be a pull at the form
+  await page.mouse.move(x, y + 6);
   await page.mouse.move(x, Math.min(y + 600, 830), { steps: 12 });
   await page.mouse.up();
 }
 
+interface Watcher extends EventTarget {
+  destroy(): void;
+}
+
+/** Android's Back, as the browser tells the newest layer of it. */
+const pressBack = (page: Page) =>
+  page.evaluate(() => {
+    const { watchers } = window as unknown as { watchers: EventTarget[] };
+    watchers.at(-1)?.dispatchEvent(new Event("cancel", { cancelable: true }));
+  });
+
+/** Keeps what listens to Back where `pressBack` finds it: no browser here has the button. */
+const watchBack = (page: Page) =>
+  page.addInitScript(() => {
+    const scope = window as unknown as {
+      watchers: EventTarget[];
+      CloseWatcher: new () => Watcher;
+    };
+    scope.watchers = [];
+    scope.CloseWatcher = class extends scope.CloseWatcher {
+      constructor() {
+        super();
+        scope.watchers.push(this);
+      }
+      override destroy() {
+        scope.watchers = scope.watchers.filter((each) => each !== this);
+        super.destroy();
+      }
+    };
+  });
+
 test("an untouched sheet closes at once, and what was typed is not lost without a question", async ({
   page,
 }) => {
+  await watchBack(page);
   await page.goto("/");
   await signUp(page, "Оля");
   await newList(page, "Мої бажання");
   const add = button(page, "Додати бажання");
 
   // every way out of an untouched one gives the keyboard back to the button that opened it
-  const ways = [
-    () => tapBeside(page),
-    () => page.keyboard.press("Escape"),
-    () => button(page, "Закрити").click(),
-    () => pullDown(page, page.getByRole("heading", { name: "Нове бажання" })),
-  ];
-  for (const leave of ways) {
-    await add.click();
-    await expect(title(page)).toBeInViewport();
-    await leave();
-    await expect(dialog(page)).toHaveCount(0);
-    await expect(question(page)).toHaveCount(0);
-    await expect(add).toBeFocused();
+  const ways = {
+    "a tap beside": () => tapBeside(page),
+    Escape: () => page.keyboard.press("Escape"),
+    "the X": () => button(page, "Закрити").click(),
+    Back: () => pressBack(page),
+    "a pull at the title": () =>
+      pullDown(page, page.getByRole("heading", { name: "Нове бажання" })),
+    "a pull at the grip": () => pullDown(page, dialog(page).locator(":scope > span[aria-hidden]")),
+  };
+  for (const [way, leave] of Object.entries(ways)) {
+    await test.step(`untouched: ${way}`, async () => {
+      await add.click();
+      await expect(title(page)).toBeInViewport();
+      await leave();
+      await expect(dialog(page), way).toHaveCount(0);
+      await expect(question(page)).toHaveCount(0);
+      await expect(add).toBeFocused();
+    });
   }
 
   await add.click();
@@ -62,10 +101,10 @@ test("an untouched sheet closes at once, and what was typed is not lost without 
   // a swipe inside the form is no way out
   await pullDown(page, page.getByText("Наскільки хочеться"));
   await expect(question(page)).toHaveCount(0);
-  for (const [index, leave] of ways.entries()) {
-    await test.step(`way ${index + 1}: beside, Escape, the X, a pull`, async () => {
+  for (const [way, leave] of Object.entries(ways)) {
+    await test.step(`typed in: ${way}`, async () => {
       await leave();
-      await expect(question(page), `way ${index + 1}`).toContainText("Відкинути написане?");
+      await expect(question(page), way).toContainText("Відкинути написане?");
       await answer(page, "Залишити");
       await expect(question(page)).toHaveCount(0);
       await expect(title(page)).toHaveValue("Синя чашка");
