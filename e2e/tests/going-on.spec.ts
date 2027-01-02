@@ -9,6 +9,7 @@ import {
   party,
   picture,
   signUp,
+  wishByHand,
 } from "./people.js";
 
 // T065: nothing typed is lost, and there is always a way on and a way back.
@@ -25,7 +26,7 @@ test("what was being typed is still there when the connection is back (FR-042)",
   await page.goto("/");
   await signUp(page, "Оля");
   await newList(page, "Мої бажання");
-  await button(page, "Додати бажання").click();
+  await wishByHand(page);
   await page.getByLabel("Назва").fill("Синя чашка");
 
   await context.setOffline(true);

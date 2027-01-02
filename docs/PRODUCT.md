@@ -95,6 +95,7 @@ A listed person must still be a connection, and a listed group counts only while
 
 1. **Given** a product link, **when** the user pastes it, **then** title, image and price are pre-filled where the page provides them, and stay editable.
 2. **Given** a page that fails, blocks or is slow, **then** the user can still save the item by hand.
+3. **Given** a new item, **then** an account is asked for the link alone first, and can go on by hand at any moment, also while the page is read; nothing typed is lost on the way. A guest starts with the whole form. Without a chosen list the form offers the one that an item was added to last in this browser, which is forgotten on sign-out.
 
 ### Later (not here yet)
 

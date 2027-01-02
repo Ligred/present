@@ -11,6 +11,7 @@ import {
   pullDown,
   signUp,
   toasts,
+  wishByHand,
 } from "./people.js";
 
 // with the motion, because a sheet is dragged, and is closed while it still comes in
@@ -25,6 +26,7 @@ const question = (page: Page) => page.getByRole("alertdialog");
 const answer = (page: Page, name: string) =>
   question(page).getByRole("button", { name, exact: true }).click();
 const title = (page: Page) => page.getByLabel("Назва");
+const link = (page: Page) => page.getByLabel("Посилання з магазину");
 /** The strip of the page that a sheet leaves free above itself. */
 const tapBeside = (page: Page) => page.mouse.click(20, 15);
 
@@ -75,13 +77,13 @@ test("an untouched sheet closes at once, and what was typed is not lost without 
     "the X": () => button(page, "Закрити").click(),
     Back: () => pressBack(page),
     "a pull at the title": () =>
-      pullDown(page, page.getByRole("heading", { name: "Нове бажання" })),
+      pullDown(page, dialog(page).getByRole("heading", { level: 2 }).first()),
     "a pull at the grip": () => pullDown(page, dialog(page).locator(":scope > span[aria-hidden]")),
   };
   for (const [way, leave] of Object.entries(ways)) {
     await test.step(`untouched: ${way}`, async () => {
       await add.click();
-      await expect(title(page)).toBeInViewport();
+      await expect(link(page)).toBeInViewport();
       await leave();
       await expect(dialog(page), way).toHaveCount(0);
       await expect(question(page)).toHaveCount(0);
@@ -89,7 +91,7 @@ test("an untouched sheet closes at once, and what was typed is not lost without 
     });
   }
 
-  await add.click();
+  await wishByHand(page);
   await title(page).fill("Синя чашка");
   // a swipe inside the form is no way out
   await pullDown(page, page.getByText("Наскільки хочеться"));
@@ -110,7 +112,7 @@ test("an untouched sheet closes at once, and what was typed is not lost without 
   await answer(page, "Відкинути");
   await expect(dialog(page)).toHaveCount(0);
   await add.click();
-  await expect(title(page)).toHaveValue("");
+  await expect(link(page)).toHaveValue("");
   await closeSheet(page);
 
   // the name of a new list is typed one step before
@@ -121,7 +123,7 @@ test("an untouched sheet closes at once, and what was typed is not lost without 
   await expect(dialog(page).getByRole("radio", { name: "Тільки я" })).toBeVisible();
   await page.keyboard.press("Escape");
   await answer(page, "Залишити");
-  await expect(button(page, "Створити список")).toBeVisible();
+  await expect(dialog(page).getByRole("button", { name: "Створити список" })).toBeVisible();
 });
 
 test.describe("on a small phone", () => {
@@ -133,7 +135,7 @@ test.describe("on a small phone", () => {
     await page.goto("/");
     await signUp(page, "Оля");
     await newList(page, "Мої бажання");
-    await button(page, "Додати бажання").click();
+    await wishByHand(page);
     await title(page).fill("Плед");
     // what a keyboard leaves of the screen
     await page.setViewportSize({ width: 360, height: 360 });

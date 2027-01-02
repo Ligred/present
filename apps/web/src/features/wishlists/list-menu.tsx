@@ -48,7 +48,7 @@ export function ListMenu({ list }: { list: OwnWishlist }) {
       <Sheet open={opened === "texts"} onClosed={closed} title={t("list.texts")}>
         {(close) => <EditTexts list={list} close={close} />}
       </Sheet>
-      <Sheet open={opened === "audience"} onClosed={closed} title={t("audience.title")}>
+      <Sheet open={opened === "audience"} onClosed={closed} title={t("audience.question")}>
         {(close) => <EditAudience list={list} close={close} />}
       </Sheet>
       <Sheet open={opened === "share"} onClosed={closed} title={t("share.title")}>

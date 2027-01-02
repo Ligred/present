@@ -7,11 +7,14 @@ import { RowWords } from "./row-words.js";
 /** One of a few, each in a row of its own. */
 export function Choice<Value extends string>({
   legend,
+  asked = false,
   options,
   value,
   onChange,
 }: {
   legend: string;
+  /** The title of the sheet has asked it already. */
+  asked?: boolean;
   options: readonly { value: Value; label: string; hint?: string }[];
   value: Value;
   onChange: (value: Value) => void;
@@ -20,7 +23,7 @@ export function Choice<Value extends string>({
 
   return (
     <div className="mb-6">
-      <p id={id} className="mb-2 font-extrabold">
+      <p id={id} className={asked ? "sr-only" : "mb-2 font-extrabold"}>
         {legend}
       </p>
       <RadioGroup

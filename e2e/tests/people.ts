@@ -41,6 +41,10 @@ export const pickNames = (page: Page, field: "Кого кличемо" | "Хто
     for (const name of names) await sheet.getByRole("checkbox", { name }).check();
   });
 
+/** Chooses the list of a wish in the sheet of its field. */
+export const pickList = (page: Page, title: string) =>
+  pick(page, "Список", (sheet) => sheet.getByRole("radio", { name: title }).check());
+
 export async function signUp(page: Page, name: string) {
   const email = newEmail();
   await register(page, email, "a-password-123", name);
@@ -71,16 +75,23 @@ export async function visitor(browser: Browser) {
 
 export async function newList(page: Page, title: string, audience?: string) {
   await page.goto("/lists");
-  await button(page, "Новий список").click();
+  // the first one is made from the middle of the screen
+  await button(page, /^(Новий|Створити) список$/).click();
   await page.getByLabel("Назва").fill(title);
   await button(page, "Далі: хто бачить").click();
   if (audience) await dialog(page).getByRole("radio", { name: audience }).check();
-  await button(page, "Створити список").click();
+  await dialog(page).getByRole("button", { name: "Створити список" }).click();
   await expect(heading(page, title)).toBeVisible();
 }
 
-export async function addWish(page: Page, title: string, fill?: (form: Page) => Promise<void>) {
+/** Opens the whole form of a new wish, past the question for a link. */
+export async function wishByHand(page: Page) {
   await button(page, "Додати бажання").click();
+  await button(page, "Додати вручну").click();
+}
+
+export async function addWish(page: Page, title: string, fill?: (form: Page) => Promise<void>) {
+  await wishByHand(page);
   await page.getByLabel("Назва").fill(title);
   await fill?.(page);
   await button(page, "Додати в список").click();

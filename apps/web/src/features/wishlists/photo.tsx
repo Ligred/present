@@ -3,22 +3,25 @@ import { Icon } from "../shell/icons.js";
 
 /**
  * A picture from someone else's site. When there is none or it fails, the name of the thing if
- * the screen shows it nowhere else, or the same placeholder.
+ * the screen shows it nowhere else, or the same placeholder with a word on why it is empty.
  */
 export function Photo({
   url,
   className,
   name,
+  empty,
 }: {
   url: string | null;
   className: string;
   name?: string | undefined;
+  /** Said while there is no address of a picture. */
+  empty?: string;
 }) {
   const [broken, setBroken] = useState<string>();
 
   return (
     <span
-      className={`flex items-center justify-center overflow-hidden bg-soft text-muted ${className}`}
+      className={`flex flex-col items-center justify-center overflow-hidden bg-soft text-muted ${className}`}
     >
       {url && url !== broken ? (
         <img
@@ -30,14 +33,14 @@ export function Photo({
           onError={() => setBroken(url)}
         />
       ) : (
-        <NoPhoto name={name} />
+        <NoPhoto name={name} empty={url ? undefined : empty} />
       )}
     </span>
   );
 }
 
 /** Who cannot see gets the name from the text around it. */
-const NoPhoto = ({ name }: { name: string | undefined }) =>
+const NoPhoto = ({ name, empty }: { name: string | undefined; empty: string | undefined }) =>
   name ? (
     <span
       aria-hidden="true"
@@ -46,5 +49,8 @@ const NoPhoto = ({ name }: { name: string | undefined }) =>
       {name}
     </span>
   ) : (
-    <Icon name="gifting" />
+    <>
+      <Icon name="gifting" />
+      {empty && <span className="mt-2 px-3 text-center text-caption font-bold">{empty}</span>}
+    </>
   );

@@ -1,24 +1,36 @@
 import { useState } from "react";
 import { say } from "../../toast.js";
-import { ActionFace, actionRow, type Action } from "./action-face.js";
+import { ActionFace, actionRow, type Action, type Outside } from "./action-face.js";
 import { ActionQuestions } from "./action-questions.js";
 
 /** The rows of a menu inside a sheet, which is `done` after one of them. */
-export function ActionRows({ actions, done }: { actions: Action[]; done: () => void }) {
+export function ActionRows({ actions, done }: { actions: (Action | Outside)[]; done: () => void }) {
   const [asked, setAsked] = useState<string>();
 
   return (
     <>
-      {actions.map((action) => (
-        <ActionRow
-          key={action.icon}
-          action={action}
-          ask={() => setAsked(action.label)}
-          done={done}
-        />
-      ))}
+      {actions.map((action) =>
+        "href" in action ? (
+          <a
+            key={action.icon}
+            href={action.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${actionRow} yielding`}
+          >
+            <ActionFace action={action} />
+          </a>
+        ) : (
+          <ActionRow
+            key={action.icon}
+            action={action}
+            ask={() => setAsked(action.label)}
+            done={done}
+          />
+        ),
+      )}
       <ActionQuestions
-        actions={actions}
+        actions={actions.filter((action) => "run" in action)}
         asked={asked}
         onClosed={() => setAsked(undefined)}
         done={done}

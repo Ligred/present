@@ -4,12 +4,15 @@ import {
   addWish,
   befriend,
   button,
+  closeSheet,
   dialog,
   expectNoViolations,
   expectTold,
   heading,
   newList,
+  pickList,
   pickNames,
+  picker,
   picture,
   signUp,
   visitor,
@@ -27,6 +30,7 @@ test("the first wish makes the first list", async ({ page }) => {
 
   await page.goto("/new");
   await button(page, /^Бажання/).click();
+  await button(page, "Додати вручну").click();
   await expect(dialog(page)).toContainText("Його бачитимуть твої групи, коли вони з’являться.");
   await page.getByLabel("Назва").fill("Навушники");
   await page.getByLabel("Ціна").fill("12,999");
@@ -64,7 +68,7 @@ test("a list is filled, changed and deleted", async ({ page }) => {
   await button(page, /Чашка/).click();
   await expect(dialog(page)).toContainText("синя");
   await expect(
-    page.getByRole("link", { name: "Відкрити в магазині: shop.example.test" }),
+    page.getByRole("link", { name: /^Відкрити в магазині\s*shop\.example\.test$/ }),
   ).toHaveAttribute("href", "https://shop.example.test/cup");
   await expectNoViolations(page);
   await picture(page, "own-wish");
@@ -105,7 +109,7 @@ test("a wish moves to another list, and its form says who sees it there", async 
   // the wish's own sheet makes room for the form
   await expect(dialog(page)).toHaveCount(1);
   await expect(dialog(page)).toContainText("Бачить кожен, хто має посилання");
-  await dialog(page).getByRole("combobox", { name: "Список" }).selectOption("Для дому");
+  await pickList(page, "Для дому");
   await expect(dialog(page)).toContainText("Бачу тільки я");
   await button(page, "Зберегти").click();
   await expect(heading(page, "Для дому")).toBeVisible();
@@ -116,6 +120,72 @@ test("a wish moves to another list, and its form says who sees it there", async 
   await button(page, "Бачить кожен, хто має посилання").click();
   await dialog(page).getByRole("radio", { name: "Тільки я" }).check();
   await expect(dialog(page)).toContainText("Посилання перестане працювати.");
+});
+
+test("a list that was just made says what to do next, once (#20)", async ({ page }) => {
+  await page.goto("/");
+  await signUp(page, "Оля");
+  await newList(page, "Для кухні");
+  const ready = page.getByText("Список готовий. Додай бажання й поділись.");
+  await expect(ready).toBeVisible();
+  await expectNoViolations(page);
+  await picture(page, "own-list-new");
+  await button(page, "Поділитися списком").click();
+  await expect(dialog(page)).toContainText("Зробити список доступним за посиланням?");
+  await closeSheet(page);
+
+  await page.getByRole("link", { name: "Назад" }).click();
+  await page.getByRole("link", { name: /Для кухні.*Ще порожньо|Ще порожньо.*Для кухні/ }).click();
+  await expect(heading(page, "Тут порожньо", 2)).toBeVisible();
+  await expect(ready).toHaveCount(0);
+  await expect(page.getByText("Встав посилання з магазину", { exact: false })).toBeVisible();
+  await expectNoViolations(page);
+  await picture(page, "own-list-empty");
+
+  await newList(page, "Для дому");
+  await expect(ready).toBeVisible();
+  await addWish(page, "Плед");
+  await expect(ready).toHaveCount(0);
+  await expect(button(page, "Поділитися списком")).toHaveCount(0);
+
+  // what has no list yet is offered the last one, also when another is on the screen
+  await page.goto("/lists");
+  await page.getByRole("link", { name: /Для кухні/ }).click();
+  await button(page, "Створити").click();
+  await button(page, /^Бажання/).click();
+  await button(page, "Додати вручну").click();
+  await expect(picker(page, "Список")).toContainText("Для дому");
+  await expect(dialog(page)).toContainText("Останній, куди додавали");
+  await pickList(page, "Для кухні");
+  await expect(dialog(page)).not.toContainText("Останній, куди додавали");
+  await page.getByLabel("Назва").fill("Чайник");
+  await button(page, "Додати в список").click();
+  await expect(heading(page, "Для кухні")).toBeVisible();
+  await expect(button(page, /^Чайник/)).toBeVisible();
+});
+
+test("with fifty lists the next one is refused in a dialog, and its name stays (#20)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await signUp(page, "Оля");
+  await page.goto("/lists");
+  await page.route("**/api/wishlists", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 409, json: { code: "LIST_LIMIT", message: "Too many lists" } })
+      : route.continue(),
+  );
+  await button(page, "Створити список").click();
+  await page.getByLabel("Назва").fill("Ще один");
+  await button(page, "Далі: хто бачить").click();
+  await dialog(page).getByRole("button", { name: "Створити список" }).click();
+  const limit = page.getByRole("alertdialog", { name: "Досягнуто ліміту" });
+  await expect(limit).toContainText("Можна мати 50 списків.");
+  await expectNoViolations(page);
+  await picture(page, "lists-limit");
+  await limit.getByRole("button", { name: "Зрозуміло" }).click();
+  await expect(limit).toHaveCount(0);
+  await expect(dialog(page).getByRole("button", { name: "Створити список" })).toBeEnabled();
 });
 
 test("a friend sees a list until the owner narrows it", async ({ page, browser }) => {

@@ -27,7 +27,8 @@ export function ItemDetails({ item, own = false }: { item: Item; own?: boolean }
         {item.quantity > 1 && <span>{t("item.pieces", { count: item.quantity })}</span>}
       </p>
       {item.note && <p className="break-words whitespace-pre-line text-muted">{item.note}</p>}
-      <ShopLink url={item.url} />
+      {/* the owner has a row for it */}
+      {!own && <ShopLink url={item.url} />}
     </div>
   );
 }
