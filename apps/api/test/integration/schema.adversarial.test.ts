@@ -6,7 +6,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { databaseUrl } from "./database-url.js";
 
-// Tries to get rows past the rules of data-model.md and the spec. Every test runs in
+// Tries to get rows past the rules of DATA_MODEL.md and the spec. Every test runs in
 // its own throwaway database, so nothing needs cleaning up row by row.
 
 const name = `schema_adversarial_${randomUUID().replaceAll("-", "")}`;
