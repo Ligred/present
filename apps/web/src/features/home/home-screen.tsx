@@ -64,8 +64,7 @@ export function HomeScreen() {
       ahead={nextEvents(readable(reads.events) ?? [], today)}
       giving={
         <Giving
-          // the order is settled by a fresh answer, not by what is remembered
-          key={String(reads.gifts.isFetchedAfterMount)}
+          isFresh={reads.gifts.isFetchedAfterMount}
           gifts={readable(reads.gifts) ?? []}
           pools={readable(reads.pools) ?? []}
         />

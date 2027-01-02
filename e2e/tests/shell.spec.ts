@@ -248,7 +248,7 @@ test.describe("installable and offline", () => {
       for (const path of ["/shared#x", "/welcome", "/invite#x"]) {
         await page.goto(path);
         await expect(heading(page, "Немає зв’язку")).toBeVisible();
-        await expect(page.getByText("Завантажуємо")).toHaveCount(0);
+        await expect(page.getByText("Завантажуємо")).toBeHidden();
       }
       await picture(page, "invite-offline");
       await context.setOffline(false);

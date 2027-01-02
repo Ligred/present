@@ -27,6 +27,7 @@ import { useSilence } from "../../toast.js";
 import { Icon } from "../shell/icons.js";
 import { useOnline } from "../shell/use-online.js";
 import { iconButton } from "./buttons.js";
+import { reachByKeys } from "./reach-by-keys.js";
 import { Confirm } from "./confirm.js";
 import { fadingScrim, scrim } from "./scrim.js";
 import { SheetFoot } from "./sheet-footer.js";
@@ -88,6 +89,9 @@ const windowPanel = `${panel} popping fixed inset-0 m-auto max-h-[min(46rem,calc
  * other does not send the form and a pull on the other is not taken for a swipe in the form.
  */
 export const Above = createContext<HTMLElement | null>(null);
+
+/** The same for a form on a page: a place that is hidden with the page when the app covers it. */
+export const OverPage = createContext<HTMLElement | null>(null);
 /** How a form in a sheet is opened: by its own button, or from somewhere else. */
 export type Opener = Pick<
   ComponentProps<typeof Sheet>,
@@ -189,6 +193,7 @@ export function Sheet({
           </button>
         </div>
         <div
+          ref={reachByKeys}
           data-drawer-no-drag
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--gutter)"
         >

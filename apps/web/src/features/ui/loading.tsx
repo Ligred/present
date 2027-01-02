@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Columns } from "../shell/columns.js";
 
 const block = "block shimmer";
 
@@ -42,6 +43,8 @@ const shapes = {
     </ul>
   ),
   rows: <ul>{some(4, line)}</ul>,
+  /** Rows that are cards in a window. */
+  rowCards: <ul className="row-cards">{some(4, line)}</ul>,
   form: (
     <>
       <span className={`${block} mb-4 h-12 rounded-field`} />
@@ -52,12 +55,13 @@ const shapes = {
   home: (
     <>
       {title}
-      <span className={`${block} mb-6 h-80 rounded-card md:h-96`} />
-      <ul className="mb-6 grid grid-cols-3 gap-2.5">
-        {some(3, <span className={`${block} h-37 rounded-photo`} />)}
-      </ul>
-      {line}
-      {line}
+      <Columns left={<span className={`${block} h-80 rounded-card md:h-105 lg:h-155`} />}>
+        <ul className="mb-6 grid grid-cols-3 gap-2.5">
+          {some(3, <span className={`${block} h-37 rounded-photo`} />)}
+        </ul>
+        {line}
+        {line}
+      </Columns>
     </>
   ),
 };

@@ -131,7 +131,7 @@ async function watchPolicy(context) {
 
 async function signIn(page) {
   await page.goto(`${site}/welcome`);
-  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await page.getByRole("button", { name: "Увійти з поштою" }).click();
   await page.getByLabel("Пошта").fill("bob@example.test");
   await page.getByLabel("Пароль").fill("local-test-password");
   await page.getByRole("button", { name: "Увійти", exact: true }).click();
