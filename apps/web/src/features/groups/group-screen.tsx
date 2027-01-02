@@ -33,6 +33,7 @@ export function GroupScreen() {
 }
 
 function Members({ group }: { group: Group }) {
+  const { t } = useTranslation();
   const me = useMe();
   const account = me.data && !me.data.isGuest;
 
@@ -41,14 +42,21 @@ function Members({ group }: { group: Group }) {
       title={`${group.emoji} ${group.name}`}
       back={{ to: "/people" }}
       action={showsSettings(group.role) ? <GroupSettings group={group} /> : undefined}
+      beside={
+        <>
+          <ul className="mb-4">
+            {group.members.map((member) => (
+              <Member key={member.userId} group={group} member={member} />
+            ))}
+          </ul>
+          {account && group.role !== "owner" && (
+            <LeaveGroup groupId={group.id} userId={me.data.id} />
+          )}
+        </>
+      }
     >
+      <p className="mb-4 text-muted">{t("people.members", { total: group.members.length })}</p>
       {account && <InviteSheet groupId={group.id} mayRevoke={mayRevoke(me.data.id, group.role)} />}
-      <ul className="my-4">
-        {group.members.map((member) => (
-          <Member key={member.userId} group={group} member={member} />
-        ))}
-      </ul>
-      {account && group.role !== "owner" && <LeaveGroup groupId={group.id} userId={me.data.id} />}
     </Screen>
   );
 }

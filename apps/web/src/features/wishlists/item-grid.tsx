@@ -14,7 +14,7 @@ export function ItemGrid<Wish extends Item>({
   children: (item: Wish) => ReactNode;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 min-[1440px]:grid-cols-6">
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 min-[90rem]:grid-cols-6">
       {items.map((item) => (
         <li key={item.id} className="min-w-0">
           {children(item)}
@@ -24,7 +24,7 @@ export function ItemGrid<Wish extends Item>({
   );
 }
 
-export const tileClass = "block w-full text-left";
+export const tileClass = "group/tile block w-full text-left";
 
 /** What a reader sees on a tile that is not simply free. */
 export interface TileMark {
@@ -49,7 +49,7 @@ export function Tile({ item, mark }: { item: Item; mark?: TileMark | undefined }
       <span className="relative block">
         <Photo
           url={item.imageUrl}
-          className={`aspect-square rounded-photo ${mark ? photoTone[mark.tone] : ""}`}
+          className={`aspect-square rounded-photo *:transition-transform *:duration-500 *:ease-sheet group-hover/tile:*:scale-105 ${mark ? photoTone[mark.tone] : ""}`}
         />
         {badge && (
           <span className="absolute bottom-2 left-2 line-clamp-2 max-w-[calc(100%-1rem)] rounded-button bg-badge px-2.5 py-1 text-caption font-extrabold break-words text-on-badge">

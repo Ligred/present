@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useList, useListsOf } from "../../api/wishlists.js";
 import { nextBirthday } from "../groups/birthday.js";
+import { Icon } from "../shell/icons.js";
 import { useToday } from "../shell/use-today.js";
 import { Avatar } from "../ui/avatar.js";
 import { firstToOpen } from "../wishlists/first-list.js";
@@ -22,7 +23,7 @@ export function NextBirthday({ person }: { person: Person }) {
       to="/people/$userId"
       params={{ userId: person.userId }}
       // the height stays while pictures load, and is the same without any
-      className="relative mb-6 flex h-80 items-end overflow-hidden rounded-card bg-[#2b2b30] text-white shadow-hero md:h-96"
+      className="relative flex h-80 items-end overflow-hidden rounded-card bg-[#2b2b30] text-white shadow-hero md:h-105 lg:h-155"
     >
       {covers.length > 0 ? (
         <Collage covers={covers} />
@@ -42,6 +43,9 @@ export function NextBirthday({ person }: { person: Person }) {
         </span>
         {/* always a line, so nothing moves when the answer comes */}
         <span className="line-clamp-1 min-h-5 text-small font-semibold">{words}</span>
+      </span>
+      <span className="relative mr-4 mb-5 flex size-12 shrink-0 items-center justify-center rounded-pill bg-badge text-on-badge">
+        <Icon name="forward" />
       </span>
     </Link>
   );

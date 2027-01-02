@@ -67,6 +67,12 @@ const panel = "raised flex flex-col outline-none [--sheet-end:calc(var(--gutter)
 const bottomPanel = `${panel} relative max-h-[92%] w-full rounded-t-sheet [--gutter:1.25rem] [--safe:env(safe-area-inset-bottom,0px)] after:absolute after:inset-x-0 after:top-full after:h-30 after:bg-bg`;
 const windowPanel = `${panel} fixed inset-0 m-auto max-h-[min(46rem,calc(100dvh-3rem))] w-[calc(100%-3rem)] rounded-card shadow-window [--gutter:1.75rem] [--safe:0px]`;
 
+/** How a form in a sheet is opened: by its own button, or from somewhere else. */
+export type Opener = Pick<
+  ComponentProps<typeof Sheet>,
+  "trigger" | "className" | "open" | "onClosed"
+>;
+
 /** A sheet at the bottom of a phone, a window in the middle of a wide screen. */
 export function Sheet({
   trigger,

@@ -2,12 +2,18 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { english, keepAccountLanguage } from "./account.js";
 import { homeTitle } from "./home-title.js";
-import { picture } from "./people.js";
+import {
+  button,
+  closeSheet,
+  dialog,
+  expectNoSidewaysScroll,
+  expectNoViolations,
+  picture,
+} from "./people.js";
 
 const tabs = [
   { link: "Головна", path: "/" },
   { link: "Списки", path: "/lists" },
-  { link: "Додати", path: "/new" },
   { link: "Дарую", path: "/gifting" },
   { link: "Люди", path: "/people" },
 ];
@@ -51,7 +57,6 @@ test.describe("shell in Ukrainian", () => {
     await expect(title).not.toBeFocused();
 
     for (const [link, name] of [
-      ["Додати", "Додати"],
       ["Дарую", "Я дарую"],
       ["Люди", "Люди"],
     ] as const) {
@@ -88,10 +93,80 @@ test.describe("shell in Ukrainian", () => {
 
   test("tab targets are at least 44px", async ({ page }) => {
     await page.goto("/");
-    for (const link of await nav(page).getByRole("link").all()) {
-      const box = await link.boundingBox();
+    const links = await nav(page).getByRole("link").all();
+    for (const target of [...links, button(page, "Створити")]) {
+      const box = await target.boundingBox();
       expect(box?.width).toBeGreaterThanOrEqual(44);
       expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("the middle button makes things over the screen, which stays as it was (#16)", async ({
+    page,
+  }) => {
+    await page.goto("/gifting?tab=past");
+    const chosen = page.getByRole("button", { name: "Минулі" });
+    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    const create = button(page, "Створити");
+    await create.click();
+    await expect(dialog(page).getByRole("button")).toHaveText([
+      "",
+      /^Бажання/,
+      /^Список/,
+      /^Подію/,
+      /^Групу/,
+    ]);
+    await expectNoViolations(page);
+    await picture(page, "create");
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(create).toBeFocused();
+    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+
+    await create.click();
+    await button(page, /^Список/).click();
+    await expect(page.getByLabel("Назва")).toBeVisible();
+    await closeSheet(page);
+    await create.click();
+    await button(page, /^Подію/).click();
+    await expect(page).toHaveURL("/events/new");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(heading(page, "Нова подія")).toBeFocused();
+    await page.goBack();
+    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("nothing can be made while there is no connection (#16)", async ({ page, context }) => {
+    await page.goto("/lists");
+    await button(page, "Створити").click();
+    await button(page, /^Бажання/).click();
+    await page.getByLabel("Назва").fill("Синя чашка");
+    await context.setOffline(true);
+    await expect(heading(page, "Немає зв’язку")).toBeVisible();
+    await expect(page.getByLabel("Назва")).toBeHidden();
+    await expect(page.locator("nav button:visible")).toBeDisabled();
+    await context.setOffline(false);
+    await expect(page.getByLabel("Назва")).toHaveValue("Синя чашка");
+  });
+
+  test("on a narrow phone nothing scrolls sideways or ends under the bar (#16)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    for (const path of ["/", "/lists", "/new", "/gifting", "/events", "/people", "/profile"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await expectNoSidewaysScroll(page);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const end = await page.evaluate(() => {
+        const main = document.querySelector("main");
+        return main
+          ? main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom)
+          : Infinity;
+      });
+      const top = (await nav(page).boundingBox())?.y ?? 0;
+      expect(end, path).toBeLessThanOrEqual(top);
     }
   });
 

@@ -18,6 +18,7 @@ export function ListsScreen() {
   return (
     <Screen
       title={t("lists.title")}
+      width="page"
       action={<NewList trigger={t("list.new")} className={softButton} />}
     >
       <Failure error={lists.error} onRetry={() => void lists.refetch()} />
@@ -44,7 +45,7 @@ function ListCard({ list }: { list: OwnWishlistSummary }) {
     <Link
       to="/lists/$listId"
       params={{ listId: list.id }}
-      className="block rounded-card bg-soft p-1.5"
+      className="block rounded-card bg-soft p-1.5 transition-transform duration-250 ease-sheet hover:-translate-y-1"
     >
       <Covers urls={list.covers} />
       <span className="flex items-center gap-3 px-3 py-2.5">

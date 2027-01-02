@@ -23,13 +23,13 @@ export function Shell({ needsGroup = false }: { needsGroup?: boolean } = {}) {
 
   return (
     <div className="min-h-dvh md:pl-20 lg:pl-58">
-      <main className="mx-auto max-w-[1320px] px-4 pt-6 pb-28 md:pb-8">
+      <main className="mx-auto max-w-[1000px] px-4 pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pb-10 lg:pt-8 min-[90rem]:has-data-wishes:max-w-[1320px]">
         <PendingMerge />
         <Content online={online} asleep={asleep}>
           <Page needsGroup={needsGroup} />
         </Content>
       </main>
-      <TabBar />
+      <TabBar isCovered={!online || asleep} />
     </div>
   );
 }

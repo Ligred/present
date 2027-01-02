@@ -20,7 +20,7 @@ export function Participants({ event, myId }: { event: EventDetails; myId: strin
   const kind = event.santa ? "santa" : "occasion";
 
   return (
-    <section aria-labelledby="participants" className="mt-6 lg:mt-0">
+    <section aria-labelledby="participants">
       <h2 id="participants" className="mb-2 text-title font-extrabold">
         {t("pool.members")}
       </h2>

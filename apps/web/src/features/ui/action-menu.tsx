@@ -1,5 +1,5 @@
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import { useState } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../shell/icons.js";
 import { ActionFace, actionRow, type Action } from "./action-face.js";
@@ -12,7 +12,15 @@ import { useWide } from "./use-wide.js";
 /** What can be done with something, behind "…": a sheet on a phone, a menu on a wide screen. */
 export function ActionMenu({ label, actions }: { label: string; actions: Action[] }) {
   const wide = useWide();
-  if (wide) return <DropMenu label={label} actions={actions} />;
+  if (wide) {
+    return (
+      <DropMenu actions={actions} align="end" sideOffset={8}>
+        <MenuTrigger aria-label={label} className={iconButton}>
+          <Icon name="more" />
+        </MenuTrigger>
+      </DropMenu>
+    );
+  }
 
   return (
     <Sheet trigger={<Icon name="more" />} triggerLabel={label} className={iconButton} title={label}>
@@ -21,19 +29,25 @@ export function ActionMenu({ label, actions }: { label: string; actions: Action[
   );
 }
 
-function DropMenu({ label, actions }: { label: string; actions: Action[] }) {
+/** A menu beside its button. */
+export function DropMenu({
+  actions,
+  children,
+  ...place
+}: {
+  actions: Action[];
+  /** The button, a `MenuTrigger`. */
+  children: ReactNode;
+} & Pick<ComponentProps<typeof MenuContent>, "side" | "align" | "sideOffset">) {
   const { t } = useTranslation();
   const [asked, setAsked] = useState<string>();
 
   return (
     <>
       <Menu pendingAnnouncement={t("common.loading")}>
-        <MenuTrigger aria-label={label} className={iconButton}>
-          <Icon name="more" />
-        </MenuTrigger>
+        {children}
         <MenuContent
-          align="end"
-          sideOffset={8}
+          {...place}
           className="raised max-h-(--available-height) w-85 overflow-y-auto rounded-card border border-line p-3 shadow-window outline-none"
         >
           {actions.map((action) => (

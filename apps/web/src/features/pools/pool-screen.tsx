@@ -41,23 +41,21 @@ function OnePool({ pool, myId }: { pool: Pool; myId: string }) {
       title={pool.title}
       back={{ to: "/gifting", search: { tab: open ? "together" : "past" } }}
       action={organizing && open ? <PoolMenu pool={pool} myId={myId} /> : undefined}
-    >
-      <div className="lg:grid lg:grid-cols-2 lg:gap-10">
-        <div>
-          <Photo url={pool.imageUrl} className="mb-4 h-56 rounded-photo" />
-          <PoolWords pool={pool} organizing={organizing} />
-          <PoolProgress pool={pool} />
-          <PoolOver pool={pool} />
-          <WishLinks pool={pool} />
-          <EventLink event={pool.event} />
-          {open && <MyPledge pool={pool} myId={myId} organizing={organizing} />}
-          {organizing && <Bought pool={pool} />}
-        </div>
-        <div>
+      beside={
+        <>
           <PoolMembers pool={pool} myId={myId} organizing={organizing} />
           {open && !organizing && <LeavePool pool={pool} myId={myId} />}
-        </div>
-      </div>
+        </>
+      }
+    >
+      <Photo url={pool.imageUrl} className="mb-4 h-56 rounded-photo lg:h-75" />
+      <PoolWords pool={pool} organizing={organizing} />
+      <PoolProgress pool={pool} />
+      <PoolOver pool={pool} />
+      <WishLinks pool={pool} />
+      <EventLink event={pool.event} />
+      {open && <MyPledge pool={pool} myId={myId} organizing={organizing} />}
+      {organizing && <Bought pool={pool} />}
     </Screen>
   );
 }

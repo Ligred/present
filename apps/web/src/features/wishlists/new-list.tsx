@@ -1,29 +1,31 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateList } from "../../api/wishlists.js";
 import { useOpenNew } from "../shell/use-open-new.js";
-import { Sheet } from "../ui/sheet.js";
+import { Sheet, type Opener } from "../ui/sheet.js";
 import { useUnsaved } from "../ui/use-unsaved.js";
 import { AudienceForm } from "./audience-form.js";
 import { ListTextsForm, type ListTexts } from "./list-texts.js";
 import { Step } from "./step.js";
 
 /** A name first, then who sees it; the list opens once it is made. */
-export function NewList({ trigger, className }: { trigger: ReactNode; className: string }) {
+export function NewList({ onClosed, ...opener }: Opener) {
   const { t } = useTranslation();
   const [texts, setTexts] = useState<ListTexts>();
 
   return (
     <Sheet
-      trigger={trigger}
-      className={className}
+      {...opener}
       title={t(texts ? "audience.title" : "list.new")}
-      onClosed={() => setTexts(undefined)}
+      onClosed={() => {
+        setTexts(undefined);
+        onClosed?.();
+      }}
     >
-      {() =>
+      {(close) =>
         texts ? (
           <Step>
-            <ChooseAudience texts={texts} />
+            <ChooseAudience texts={texts} close={close} />
           </Step>
         ) : (
           <ListTextsForm
@@ -37,7 +39,7 @@ export function NewList({ trigger, className }: { trigger: ReactNode; className:
   );
 }
 
-function ChooseAudience({ texts }: { texts: ListTexts }) {
+function ChooseAudience({ texts, close }: { texts: ListTexts; close: () => void }) {
   const { t } = useTranslation();
   const open = useOpenNew();
   const create = useCreateList();
@@ -53,7 +55,12 @@ function ChooseAudience({ texts }: { texts: ListTexts }) {
       onSubmit={(audience) =>
         create.mutate(
           { ...texts, audience },
-          { onSuccess: ({ id }) => open({ to: "/lists/$listId", params: { listId: id } }) },
+          {
+            onSuccess: ({ id }) => {
+              close();
+              open({ to: "/lists/$listId", params: { listId: id } });
+            },
+          },
         )
       }
     />

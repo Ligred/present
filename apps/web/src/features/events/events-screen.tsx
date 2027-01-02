@@ -36,6 +36,7 @@ export function EventsScreen() {
   return (
     <Screen
       title={t("event.title")}
+      width="page"
       back={{ to: "/" }}
       action={
         mayCreate ? (
@@ -62,14 +63,14 @@ export function EventsScreen() {
           body={t(past ? "event.nonePastHint" : mayCreate ? "event.noneHint" : "event.noneGuest")}
         />
       )}
-      <EventRows events={shown ?? []} />
+      <EventRows events={shown ?? []} className="row-cards" />
     </Screen>
   );
 }
 
-function EventRows({ events }: { events: EventSummary[] }) {
+function EventRows({ events, className }: { events: EventSummary[]; className?: string }) {
   return (
-    <ul>
+    <ul className={className}>
       {events.map((event) => (
         <li key={event.id}>
           <EventRow event={event} />

@@ -31,7 +31,7 @@ export function PoolsList() {
           </Link>
         </EmptyList>
       )}
-      <ul>
+      <ul className="row-cards">
         {open?.map((pool) => (
           <li key={pool.id}>
             <PoolRow pool={pool} />

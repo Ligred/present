@@ -107,5 +107,11 @@ export async function closeSheet(page: Page, name = "Закрити") {
 export const picture = (page: Page, name: string) =>
   page.screenshot({ path: `e2e/test-results/screens/${name}.png`, animations: "disabled" });
 
+export const expectNoSidewaysScroll = async (page: Page) =>
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    page.url(),
+  ).toBeLessThanOrEqual(0);
+
 export const expectNoViolations = async (page: Page) =>
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

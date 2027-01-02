@@ -47,13 +47,9 @@ export function useEventFields(initial?: Pick<EventDetails, "title" | "date" | "
   };
 }
 
-export function EventFields({
-  fields,
-  titleHint,
-}: {
-  fields: ReturnType<typeof useEventFields>;
-  titleHint: string;
-}) {
+type Fields = ReturnType<typeof useEventFields>;
+
+export function EventFields({ fields, titleHint }: { fields: Fields; titleHint: string }) {
   const { t, i18n } = useTranslation();
   const { date, faults } = fields;
 
@@ -81,18 +77,25 @@ export function EventFields({
           <p className="mt-1 text-small text-muted">{fullDay(date, i18n.language)}</p>
         )}
       </div>
-      <div className="grid grid-cols-2 items-start gap-3">
-        <Field
-          label={t("event.budget")}
-          inputMode="decimal"
-          placeholder={t("common.optional")}
-          required={false}
-          value={fields.sum}
-          error={faults.budget ? t("item.faults.price") : undefined}
-          onChange={(event) => fields.setSum(event.target.value)}
-        />
-        <Currency value={fields.currency} onChange={fields.setCurrency} />
-      </div>
     </>
+  );
+}
+
+export function BudgetField({ fields }: { fields: Fields }) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="grid grid-cols-2 items-start gap-3">
+      <Field
+        label={t("event.budget")}
+        inputMode="decimal"
+        placeholder={t("common.optional")}
+        required={false}
+        value={fields.sum}
+        error={fields.faults.budget ? t("item.faults.price") : undefined}
+        onChange={(event) => fields.setSum(event.target.value)}
+      />
+      <Currency value={fields.currency} onChange={fields.setCurrency} />
+    </div>
   );
 }

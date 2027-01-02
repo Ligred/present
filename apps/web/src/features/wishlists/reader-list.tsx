@@ -29,6 +29,7 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
     <Screen
       title={t("list.of", { name: list.owner.displayName })}
       face={list.owner}
+      width="wishes"
       back={{ to: "/people" }}
     >
       {connection?.birthday && <BirthdayLine birthday={connection.birthday} />}

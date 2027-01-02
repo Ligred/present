@@ -17,7 +17,7 @@ export function Segments<Value extends string>({
           key={option.value}
           type="button"
           aria-pressed={option.value === value}
-          className="min-h-11 rounded-pill bg-soft px-4 text-small font-bold aria-pressed:bg-ink aria-pressed:text-bg"
+          className="min-h-11 rounded-pill bg-soft px-4 text-small font-bold hover:brightness-95 aria-pressed:bg-ink aria-pressed:text-bg"
           onClick={() => onChange(option.value)}
         >
           {option.label}

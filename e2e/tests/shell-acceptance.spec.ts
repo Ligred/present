@@ -5,7 +5,6 @@ import { homeTitle } from "./home-title.js";
 const screens = [
   { path: "/", uk: homeTitle.uk, en: homeTitle.en, tab: "Home" },
   { path: "/lists", uk: "Списки", en: "Lists", tab: "Lists" },
-  { path: "/new", uk: "Додати", en: "Add", tab: "Add" },
   { path: "/gifting", uk: "Я дарую", en: "I am giving", tab: "Giving" },
   { path: "/people", uk: "Люди", en: "People", tab: "People" },
 ];
@@ -100,7 +99,8 @@ test.describe("offline", () => {
     await controlledByServiceWorker(page);
     await context.setOffline(true);
 
-    for (const path of [...screens.map((screen) => screen.path), "/profile", "/nothing-here"]) {
+    const tabs = screens.map((screen) => screen.path);
+    for (const path of [...tabs, "/new", "/profile", "/nothing-here"]) {
       await page.goto(path);
       await expect(heading(page, "Немає зв’язку")).toBeVisible();
       await expect(nav(page)).toBeVisible();
@@ -298,7 +298,11 @@ test.describe("routes by address", () => {
   test.use({ locale: "uk-UA" });
 
   test("each screen opens directly and keeps the tab bar", async ({ page }) => {
-    for (const screen of [...screens, { path: "/profile", uk: "Профіль" }]) {
+    const others = [
+      { path: "/new", uk: "Створити" },
+      { path: "/profile", uk: "Профіль" },
+    ];
+    for (const screen of [...screens, ...others]) {
       await page.goto(screen.path);
       await expect(heading(page, screen.uk)).toBeVisible();
       await expect(nav(page)).toBeVisible();
