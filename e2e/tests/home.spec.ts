@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addWish,
   birthday,
+  bothThemes,
   button,
   closeSheet,
   dialog,
@@ -63,8 +64,21 @@ test("home leads to the nearest birthday, the gifts, the groups and the people",
   await first.goto("/");
   await expect(hero).toContainText("1 вільне");
   const giving = part(first, "Ти даруєш");
-  await giving.getByRole("button", { name: "Чашка, Оля, Ще не куплено" }).click();
-  await button(first, "Позначити купленим").click();
+  const card = giving.getByRole("button", { name: /^Чашка, Оля, Ще не куплено, до \d+ \S+$/ });
+  await expect(card).toBeVisible();
+  // the same day in its row among the gifts and in its sheet, red in the last week
+  const byDay = /Отримувач: Оля, до \d+ \S+/;
+  await first.goto("/gifting");
+  const gift = first.getByRole("main").getByRole("listitem").getByRole("button");
+  await expect(gift).toHaveAccessibleName(byDay);
+  await setBirthday(owner, 6);
+  await first.reload();
+  await expect(gift).toHaveAccessibleName(byDay);
+  await bothThemes(first, "gifts-by-day");
+  await first.goto("/");
+  await card.click();
+  await expect(dialog(first)).toContainText(byDay);
+  await button(first, "Куплено").click();
   await expect(dialog(first).getByText("Куплено. Оля не бачить.")).toBeVisible();
   await expectNoViolations(first);
   await closeSheet(first);

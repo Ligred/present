@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { Pool, PoolSummary } from "@present/contracts";
+import { poolFacesShown, type Pool, type PoolSummary } from "@present/contracts";
 import { and, asc, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Database, type Transaction } from "../../database/database.js";
@@ -60,6 +60,11 @@ const toCard = ({ userId, displayName, avatarUrl }: Member) => ({
   displayName: displayName ?? "",
   avatarUrl,
 });
+
+const organizerOf = ({ organizerId }: PoolRow, members: Member[]) => {
+  const organizer = members.find((member) => member.userId === organizerId);
+  return organizer ? toCard(organizer) : null;
+};
 
 const isListed = ({ item, listRemovedAt }: Place) => !!item && !item.removedAt && !listRemovedAt;
 
@@ -152,6 +157,11 @@ export class PoolStates {
       return {
         ...common(place, inIt),
         organizing: place.pool.organizerId === me.id,
+        organizer: organizerOf(place.pool, inIt),
+        faces: inIt
+          .filter((member) => !member.leftAt)
+          .slice(0, poolFacesShown)
+          .map(toCard),
         myPledgeMinor: mine?.pledgeMinor ?? null,
         received: !!mine?.receivedAt,
       };
@@ -161,12 +171,11 @@ export class PoolStates {
 
 function toPool(place: Place, members: Member[], readerId: string): Omit<Pool, "event"> {
   const { pool, item, group } = place;
-  const organizer = members.find((member) => member.userId === pool.organizerId);
   return {
     ...common(place, members),
     wish: item && toWish(place, item),
     group,
-    organizer: organizer ? toCard(organizer) : null,
+    organizer: organizerOf(pool, members),
     members: members.map((member) => toMember(member, pool, readerId)),
   };
 }

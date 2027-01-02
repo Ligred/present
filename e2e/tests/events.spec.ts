@@ -2,12 +2,14 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   addWish,
   befriend,
+  bothThemes,
   button,
   dialog,
   expectNoViolations,
   expectTold,
   heading,
   newList,
+  openList,
   party,
   pickDay,
   picker,
@@ -108,6 +110,10 @@ test("friends plan a birthday and chip in, and its person sees who comes but no 
   const before = await page.getByRole("main").ariaSnapshot();
 
   await button(second, "Почати збір").click();
+  await expect(heading(second, "На що збираємо", 3)).toBeVisible();
+  await expectNoViolations(second);
+  await picture(second, "event-pool-subject");
+  await button(second, "Щось інше").click();
   await second.getByLabel("Що даруємо").fill("Квиток");
   await second.getByLabel("Скільки треба").fill("3000");
   await expect(dialog(second).getByLabel("Група")).toHaveCount(0);
@@ -172,6 +178,66 @@ async function santaOfFour(page: Page, browser: Browser) {
   await expect(heading(page, "Новий рік")).toBeVisible();
   return { first, second, third };
 }
+
+test("a wish from a list is bought together in an event, and nobody else can take it (#23)", async ({
+  page,
+  browser,
+}) => {
+  const { first, second } = await party(page, browser);
+  for (const title of ["Камера", "Плед", "Гра"]) await addWish(page, title);
+  await openList(second);
+  await button(second, /Гра/).click();
+  await button(second, "Подарую це").click();
+  await expect(dialog(second)).toContainText("Ти це даруєш.");
+
+  await newEvent(first, "День народження", { santa: false });
+  await first.getByLabel("Для кого").selectOption({ label: "Оля" });
+  await button(first, "Створити подію").click();
+  await expect(heading(first, "День народження")).toBeVisible();
+  await button(first, "Почати збір").click();
+  await button(first, "Бажання зі списку").click();
+  await expect(heading(first, "Яке саме бажання", 3)).toBeVisible();
+  const wish = (title: string) => dialog(first).getByRole("button", { name: title });
+  await expect(wish("Плед")).toBeVisible();
+  // what somebody gives already cannot be collected for
+  await expect(wish("Гра")).toHaveCount(0);
+  await bothThemes(first, "event-pool-wishes");
+  await wish("Камера").click();
+  await expect(dialog(first)).toContainText("Отримувач: Оля");
+  await first.getByLabel("Скільки треба").fill("6500");
+  await expectNoViolations(first);
+  await picture(first, "event-pool-wish");
+
+  // someone else takes it meanwhile: another one can be chosen
+  await openList(second);
+  await button(second, /Камера/).click();
+  await button(second, "Подарую це").click();
+  await expect(dialog(second)).toContainText("Ти це даруєш.");
+  await pickNames(first, "Кого кличемо", "Ірина");
+  await dialog(first).getByRole("button", { name: "Почати збір" }).click();
+  await expect(dialog(first).getByRole("alert")).toHaveText(
+    "Щойно хтось узяв це, повністю або частково. Подивись, чи щось лишилося.",
+  );
+  await expect(wish("Камера")).toHaveCount(0);
+  await wish("Плед").click();
+  await expect(dialog(first).getByRole("alert")).toHaveCount(0);
+  await first.getByLabel("Скільки треба").fill("2400");
+  await pickNames(first, "Кого кличемо", "Ірина");
+  await dialog(first).getByRole("button", { name: "Почати збір" }).click();
+  await expect(heading(first, "Плед")).toBeVisible();
+  await first.getByRole("link", { name: "Подія: День народження" }).click();
+  await expect(first.getByRole("link", { name: /Плед.*ти організатор/ })).toBeVisible();
+  await expectNoViolations(first);
+  await picture(first, "event-pool");
+
+  await openEvent(second, "День народження");
+  await expect(second.getByRole("link", { name: /Плед.*організує Андрій/ })).toBeVisible();
+  await openList(second);
+  await expect(button(second, /Разом.*Плед/)).toBeVisible();
+  // whoever it is for sees the same event and the same free wish
+  await openEvent(page, "День народження");
+  await expect(page.getByRole("main")).not.toContainText("Плед");
+});
 
 const theCard = (page: Page) => page.getByRole("region", { name: "Кому ти даруєш" });
 const names = ["Оля", "Андрій", "Ірина", "Дід"];

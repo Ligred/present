@@ -6,6 +6,7 @@ import { labelClass } from "../auth/field.js";
 export function Segments<Value extends string>({
   label,
   inForm = false,
+  equal = false,
   options,
   value,
   onChange,
@@ -13,6 +14,8 @@ export function Segments<Value extends string>({
   label: string;
   /** The label stands over it, as over the other fields. */
   inForm?: boolean;
+  /** All in one line, as wide as each other: for a few short ones. */
+  equal?: boolean;
   options: readonly { value: Value; label: string }[];
   value: Value | undefined;
   onChange: (value: Value) => void;
@@ -26,7 +29,7 @@ export function Segments<Value extends string>({
       </p>
       <SegmentedControl
         aria-labelledby={id}
-        className="flex flex-wrap gap-2"
+        className={`flex gap-2 ${equal ? "*:flex-1 *:px-1" : "flex-wrap *:px-4"}`}
         value={value ?? null}
         onValueChange={(next) => next && onChange(next)}
       >
@@ -34,7 +37,7 @@ export function Segments<Value extends string>({
           <SegmentedControlItem
             key={option.value}
             value={option.value}
-            className="min-h-11 rounded-pill bg-soft px-4 text-small font-bold hover:brightness-95 data-checked:bg-ink data-checked:text-bg"
+            className="min-h-11 max-w-full rounded-pill bg-soft py-1 text-small font-bold break-words hover:brightness-95 data-checked:bg-ink data-checked:text-bg"
           >
             {option.label}
           </SegmentedControlItem>

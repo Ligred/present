@@ -1,8 +1,16 @@
 import type { Gift, PoolSummary } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { GiftDetails, isGiven, nameOf } from "../gifting/gifts-screen.js";
+import { GiftDetails } from "../gifting/gift-details.js";
+import {
+  GiftDay,
+  isBought,
+  isGiven,
+  nameOf,
+  soonestFirst,
+  useGiftDay,
+} from "../gifting/gift-words.js";
 import { WishGone } from "../gifting/wish-gone.js";
 import { usePoolState } from "../pools/pool-progress.js";
 import { Section } from "../ui/section.js";
@@ -13,9 +21,7 @@ import { Photo } from "../wishlists/photo.js";
 const shown = 6;
 const card = "block w-full min-w-0 text-left";
 
-const isBought = (gift: Gift) => gift.claim.status === "bought";
-
-/** What the person is giving, alone and with others: what still has to be bought comes first. */
+/** What the person is giving, alone and with others: first what has to be bought, and soonest. */
 export function Giving({
   gifts,
   pools,
@@ -28,6 +34,7 @@ export function Giving({
 }) {
   const { t } = useTranslation();
   const [gone, setGone] = useState(false);
+  const dayOf = useGiftDay();
   const own = gifts.filter((gift) => !isGiven(gift));
   const open = pools.filter((pool) => pool.status === "open");
   // one that is bought here stays in its place until the next visit, with its sheet open
@@ -41,7 +48,10 @@ export function Giving({
   if (own.length + open.length === 0 && !gone) return null;
 
   const cards = [
-    ...own.filter((gift) => !before.has(gift.itemId)),
+    ...soonestFirst(
+      own.filter((gift) => !before.has(gift.itemId)),
+      dayOf,
+    ),
     ...open,
     ...own.filter((gift) => before.has(gift.itemId)),
   ].slice(0, shown);
@@ -84,7 +94,12 @@ function GiftCard({ gift, onGone }: { gift: Gift; onGone: (gone: boolean) => voi
           url={gift.state === "listed" ? gift.imageUrl : null}
           title={gift.title}
           person={nameOf(gift)}
-          words={words}
+          words={
+            <>
+              {words}
+              <GiftDay gift={gift} before=", " />
+            </>
+          }
           done={isBought(gift)}
         />
       }
@@ -122,7 +137,7 @@ function CardFace({
   url: string | null;
   title: string;
   person: string | null | undefined;
-  words: string;
+  words: ReactNode;
   done: boolean;
 }) {
   return (

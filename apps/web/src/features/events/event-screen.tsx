@@ -7,7 +7,8 @@ import { ApiError } from "../../api/client.js";
 import { useEvent } from "../../api/events.js";
 import { useMe } from "../../api/me.js";
 import { PoolRow } from "../pools/pools-list.js";
-import { StartPool, usePoolRecipient } from "../pools/start-pool.js";
+import { StartEventPool } from "../pools/start-event-pool.js";
+import { usePoolRecipient } from "../pools/start-pool.js";
 import type { Back } from "../shell/back-link.js";
 import { NotFound } from "../shell/not-found.js";
 import { Screen } from "../shell/screen.js";
@@ -171,7 +172,7 @@ function EventPools({
         ))}
       </ul>
       {mayStart && (
-        <StartPool
+        <StartEventPool
           recipient={honoree}
           event={{
             id: event.id,

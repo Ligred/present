@@ -490,6 +490,48 @@ describe("the surprise (FR-002, SC-002)", () => {
     expect(after).not.toEqual(before);
   });
 
+  it("answers a reader outside a pool alike, whoever joins, pledges or leaves (US5.4, #23)", async () => {
+    const world = await build();
+    const { owner, friend, other, guest, groupId, listId, party, together } = world;
+    const aunt = await api.person("Тітка");
+    await join(groupId, aunt);
+    const start = await api.call("POST", "pools", friend, {
+      itemId: together.pooled,
+      target: wish.price,
+      groupId,
+      eventId: party,
+      people: [other.id],
+    });
+    expect(start.status).toBe(201);
+    const pool = `pools/${start.body.id}`;
+    const outside = async () => {
+      const answers = [];
+      for (const who of [aunt, guest, owner]) {
+        for (const path of [`wishlists/${listId}`, "pools", "groups", "me/gifts", pool]) {
+          const { status, headers, body } = await api.call("GET", path, who);
+          answers.push({ status, headers: { ...headers, date: "" }, body });
+        }
+      }
+      return answers;
+    };
+    expect(JSON.stringify(await outside())).toContain('"pool":{"mine":null}');
+
+    const extra = await api.person("Сусід");
+    await join(groupId, extra);
+    const steps: [string, string, Person, object?][] = [
+      ["POST", `${pool}/members`, friend, { people: [extra.id] }],
+      ["PUT", `${pool}/pledge`, extra, { amountMinor: 20000 }],
+      ["PUT", `${pool}/members/${extra.id}/received`, friend, { received: true }],
+      ["DELETE", `${pool}/members/${friend.id}`, friend],
+    ];
+    const before = await outside();
+    for (const [method, path, who, body] of steps) {
+      const { status } = await api.call(method, path, who, body);
+      expect(status, path).toBeLessThan(300);
+      expect(await outside(), path).toEqual(before);
+    }
+  });
+
   it("keeps every byte of the owner’s reads, the ETag too, before and after claims and pools", async () => {
     const world = await build();
     const reads = Object.entries(routes).flatMap(([route, calls]) =>
