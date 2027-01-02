@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
 import { useSession } from "../../auth/use-session.js";
-import { Captcha } from "../auth/auth-screen.js";
+import { Captcha } from "../auth/captcha.js";
 import { Field, primaryButton } from "../auth/field.js";
 import { errorKey } from "../auth/flow.js";
 import { Failure } from "../ui/failure.js";
@@ -14,7 +14,7 @@ function useGuestSession() {
   const session = useSession();
   const [captcha, setCaptcha] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [error, setError] = useState<ReturnType<typeof errorKey> | "auth.errors.captcha">();
+  const [error, setError] = useState<ReturnType<typeof errorKey>>();
 
   async function ensure(name: string): Promise<boolean> {
     if (session) return true;
@@ -34,9 +34,7 @@ function useGuestSession() {
     ensure,
     error,
     ready: session === true || captcha !== "",
-    widget: session === false && (
-      <Captcha key={attempt} onToken={setCaptcha} onError={() => setError("auth.errors.captcha")} />
-    ),
+    widget: session === false && <Captcha key={attempt} onToken={setCaptcha} />,
   };
 }
 

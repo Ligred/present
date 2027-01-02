@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
-import { Captcha } from "../auth/auth-screen.js";
+import { Captcha } from "../auth/captcha.js";
 import { Field, primaryButton, quietButton } from "../auth/field.js";
 import { rememberGuest } from "./merge.js";
 import { useUpgrade } from "./use-upgrade.js";
@@ -159,11 +159,7 @@ function Exists({ upgrade }: { upgrade: Upgrade }) {
         value={upgrade.values.password}
         onChange={(event) => upgrade.change("password", event.target.value)}
       />
-      <Captcha
-        key={upgrade.attempt}
-        onToken={upgrade.setCaptcha}
-        onError={() => upgrade.setCaptcha("")}
-      />
+      <Captcha key={upgrade.attempt} onToken={upgrade.setCaptcha} />
     </>
   );
 }

@@ -143,13 +143,11 @@ export function useAuthFlow(onSignedIn: () => void) {
 
   const onCaptcha = (token: string) => {
     setCaptcha(token);
-    if (!owesCode.current) return;
+    if (!owesCode.current || !token) return;
     owesCode.current = false;
     // a code sent moments ago makes the automatic one unnecessary
     void resend(token, ["over_email_send_rate_limit"]);
   };
-
-  const onCaptchaError = () => setError("auth.errors.captcha");
 
   const canSubmit = !busy && (!needsCaptcha(step) || captcha !== "");
 
@@ -177,6 +175,5 @@ export function useAuthFlow(onSignedIn: () => void) {
     canResend: captcha !== "",
     sendNewCode,
     onCaptcha,
-    onCaptchaError,
   };
 }

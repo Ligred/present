@@ -27,6 +27,7 @@ export const en: Translation = {
       taken: "You may have an account already. Sign in or reset the password.",
       weakPassword: "The password needs at least 8 characters.",
       captcha: "The check did not pass. Try again.",
+      captchaMissing: "The check did not load. Look at your connection or blocker and try again.",
       tooMany: "Too many attempts. Wait a little.",
       asleep: "The server is waking up. Wait a few seconds and try again.",
       generic: "Something went wrong. Try again.",
