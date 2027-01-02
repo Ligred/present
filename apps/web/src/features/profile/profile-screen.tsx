@@ -24,7 +24,8 @@ export function ProfileScreen() {
   const router = useRouter();
   // a deliberate sign-out leaves no return address: that is for links opened signed out (US1.4)
   const signOut = async () => {
-    await supabase.auth.signOut();
+    // only this device, and also when the sign-in server does not answer
+    await supabase.auth.signOut({ scope: "local" });
     await router.navigate({ to: "/welcome", replace: true });
   };
   const { t, i18n } = useTranslation();

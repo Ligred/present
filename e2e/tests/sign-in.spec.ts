@@ -231,3 +231,43 @@ test("registering with a taken address leads to signing in", async ({ page }) =>
   await page.getByRole("button", { name: "Увійти", exact: true }).click();
   await expect(heading(page, homeTitle.uk)).toBeVisible();
 });
+
+test("signing out is for one device, and works when the server fails (#32)", async ({
+  page,
+  browser,
+}) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1");
+  await confirm(page, await emailCode(email));
+  await expect(heading(page, homeTitle.uk)).toBeVisible();
+  const other = await browser.newContext({
+    locale: "uk-UA",
+    storageState: { cookies: [], origins: [] },
+  });
+  const phone = await other.newPage();
+  await phone.goto("/");
+  await signIn(phone, email, "first-password-1");
+  await expect(heading(phone, homeTitle.uk)).toBeVisible();
+
+  await signOut(page);
+  // the token of the phone is over, so it has to be renewed
+  await phone.evaluate(() => {
+    for (const key of Object.keys(localStorage).filter((name) => name.startsWith("sb-"))) {
+      const stored = JSON.parse(localStorage.getItem(key) ?? "null") as object;
+      localStorage.setItem(key, JSON.stringify({ ...stored, expires_at: 1 }));
+    }
+  });
+  const renewed = phone.waitForResponse("**/auth/v1/token?grant_type=refresh_token");
+  await phone.reload();
+  expect((await renewed).status()).toBe(200);
+  await expect(heading(phone, homeTitle.uk)).toBeVisible();
+
+  await phone.route("**/auth/v1/logout**", (route) =>
+    route.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, json: {} }),
+  );
+  await signOut(phone);
+  await phone.goto("/profile");
+  await expect(phone).toHaveURL(/welcome/);
+  await other.close();
+});
