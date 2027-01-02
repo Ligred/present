@@ -64,8 +64,9 @@ test("name, birthday, theme and language are kept, and others see the new name",
     .context()
     .route(photo, (route) => route.fulfill({ path: "apps/web/public/icons/icon-192.png" }));
   await friend.goto("/people");
-  await expect(friend.getByRole("link", { name: /Ольга.*3 січня/ })).toBeVisible();
-  await expect(friend.locator(`main img[src="${photo}"]`)).toBeVisible();
+  const row = friend.getByRole("link", { name: /Ольга.*3 січня/ });
+  // the same face stands on the card of their group too
+  await expect(row.locator(`img[src="${photo}"]`)).toBeVisible();
 });
 
 test("the chosen language follows the account to another browser", async ({ page, browser }) => {

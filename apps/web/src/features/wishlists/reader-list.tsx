@@ -1,4 +1,4 @@
-import type { PersonCard, ReaderItem, ReaderWishlist } from "@present/contracts";
+import type { Person, PersonCard, ReaderItem, ReaderWishlist } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,9 @@ import { ClaimPanel, useGiverWords } from "../gifting/claim-panel.js";
 import { WishGone } from "../gifting/wish-gone.js";
 import { BirthdayLine } from "../groups/person-line.js";
 import { StartPool, usePoolRecipient } from "../pools/start-pool.js";
+import { Icon } from "../shell/icons.js";
 import { Screen } from "../shell/screen.js";
+import { Faces } from "../ui/faces.js";
 import { Segments } from "../ui/segments.js";
 import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
 import { useReaderAudienceWords } from "./audience-words.js";
@@ -29,22 +31,27 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
     <Screen
       title={t("list.of", { name: list.owner.displayName })}
       face={list.owner}
+      about={connection?.birthday && <BirthdayLine birthday={connection.birthday} between=", " />}
       width="wishes"
       back={{ to: "/people" }}
     >
-      {connection?.birthday && <BirthdayLine birthday={connection.birthday} />}
-      {people.data && !connection && (
-        <p className="mb-4 text-small text-muted">{t("list.byLink")}</p>
-      )}
+      <div className="mb-4 flex items-center gap-2.5 rounded-button bg-soft px-3.5 py-2.5 text-caption font-bold">
+        <Icon name="lock" />
+        <p className="min-w-0 flex-1 break-words">
+          {people.data && !connection && `${t("list.byLink")} `}
+          {words(list.audience, list.owner.displayName)}{" "}
+          {t("list.secret", { name: list.owner.displayName })}
+        </p>
+        {/* the edge between two faces has the color of what is under them */}
+        <span className="[--bg:var(--soft)]">
+          <Faces people={readersIn(list, people.data ?? [])} />
+        </span>
+      </div>
       {connection && <OtherLists ownerId={connection.userId} />}
       <h2 className="mt-4 text-title font-extrabold break-words">{list.title}</h2>
       {list.description && (
         <p className="mt-1 break-words whitespace-pre-line text-muted">{list.description}</p>
       )}
-      <p className="mt-1 text-small break-words text-muted">
-        {words(list.audience, list.owner.displayName)}{" "}
-        {t("list.secret", { name: list.owner.displayName })}
-      </p>
       <div ref={wishes} tabIndex={-1} className="mt-4 outline-none">
         <WishGone shown={gone} />
         {list.items.length ? (
@@ -60,6 +67,20 @@ export function ReaderList({ list }: { list: ReaderWishlist }) {
       )}
     </Screen>
   );
+}
+
+const shownFaces = 3;
+
+/** The first few people of the groups that the list is open to; nobody where it names no group. */
+export function readersIn({ audience, owner }: ReaderWishlist, people: Person[]): Person[] {
+  if (audience.visibility !== "selected") return [];
+  const named = audience.groups.map((group) => group.id);
+  return people
+    .filter(
+      ({ userId, groups }) =>
+        userId !== owner.userId && groups.some((group) => named.includes(group.id)),
+    )
+    .slice(0, shownFaces);
 }
 
 type Filter = "all" | "free" | "together";
@@ -120,7 +141,7 @@ function Wishes({
           {t(filter === "together" ? "claim.noneTogether" : "claim.noneFree")}
         </p>
       )}
-      <ReaderItems items={shown} mark={mark}>
+      <ReaderItems items={shown} owner={owner} mark={mark}>
         {(item, close) => <ClaimPanel item={item} owner={owner} onGone={onGone} close={close} />}
       </ReaderItems>
     </>

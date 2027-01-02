@@ -4,19 +4,26 @@ import {
   transferGroupSchema,
   updateGroupSchema,
   updateMemberSchema,
+  type GroupSummary,
   type Me,
 } from "@present/contracts";
 import { IdPipe, parseBody } from "../../http.js";
 import { CurrentUser } from "../auth/decorators.js";
+import { GroupPictures } from "./group-pictures.js";
 import { GroupsService } from "./groups.service.js";
 
 @Controller("groups")
 export class GroupsController {
-  constructor(private readonly groups: GroupsService) {}
+  constructor(
+    private readonly groups: GroupsService,
+    private readonly pictures: GroupPictures,
+  ) {}
 
   @Get()
-  list(@CurrentUser() me: Me) {
-    return this.groups.list(me.id);
+  async list(@CurrentUser() me: Me): Promise<GroupSummary[]> {
+    const picturesOf = await this.pictures.seenBy(me);
+    const groups = await this.groups.list(me.id);
+    return groups.map((group) => ({ ...group, ...picturesOf(group.id) }));
   }
 
   @Post()

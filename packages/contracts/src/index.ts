@@ -19,6 +19,7 @@ export { isVisible, stripFormat } from "./text.js";
 export {
   createGroupSchema,
   groupNameMaxLength,
+  groupPicturesShown,
   groupRoleSchema,
   groupSchema,
   groupSummarySchema,

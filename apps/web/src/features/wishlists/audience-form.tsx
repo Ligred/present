@@ -69,6 +69,7 @@ export function AudienceForm({
       }}
     >
       <Choice
+        isTitle
         legend={t("audience.question")}
         options={offered.map((value) => ({
           value,

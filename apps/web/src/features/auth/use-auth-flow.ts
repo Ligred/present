@@ -15,9 +15,9 @@ import {
   type Values,
 } from "./flow.js";
 
-export function useAuthFlow(onSignedIn: () => void) {
+export function useAuthFlow(onSignedIn: () => void, first: Step = "welcome") {
   const [pending] = useState(loadPending);
-  const [step, setStep] = useState<Step>(pending.step);
+  const [step, setStep] = useState<Step>(pending.step === "welcome" ? first : pending.step);
   const [values, setValues] = useState<Values>({
     name: "",
     email: pending.email,

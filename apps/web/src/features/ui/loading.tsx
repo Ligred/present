@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { tilePhoto, tiles } from "./tiles.js";
 import { Columns } from "../shell/columns.js";
 
 const block = "block shimmer";
@@ -9,7 +10,7 @@ const some = (count: number, each: ReactNode) =>
 
 const tile = (
   <>
-    <span className={`${block} aspect-square rounded-photo`} />
+    <span className={`${block} ${tilePhoto}`} />
     <span className={`${block} mt-2 h-4 w-4/5 rounded-pill`} />
     <span className={`${block} mt-1.5 h-4 w-2/5 rounded-pill`} />
   </>
@@ -32,15 +33,15 @@ const title = (
 
 /** What is about to come, without anything in it. */
 const shapes = {
-  tiles: (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 min-[1440px]:grid-cols-6">
-      {some(4, tile)}
-    </ul>
-  ),
+  tiles: <ul className={tiles}>{some(4, tile)}</ul>,
   cards: (
     <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       {some(3, <span className={`${block} h-48 rounded-card`} />)}
     </ul>
+  ),
+  /** The same one under the other. */
+  groups: (
+    <ul className="space-y-4">{some(2, <span className={`${block} h-48 rounded-card`} />)}</ul>
   ),
   rows: <ul>{some(4, line)}</ul>,
   /** Rows that are cards in a window. */
@@ -50,6 +51,13 @@ const shapes = {
       <span className={`${block} mb-4 h-12 rounded-field`} />
       <span className={`${block} mb-4 h-12 rounded-field`} />
       <span className={`${block} h-12 rounded-button`} />
+    </>
+  ),
+  wish: (
+    <>
+      <span className={`${block} mb-4 h-42.5 rounded-photo`} />
+      <span className={`${block} mb-4 h-13.5 rounded-field`} />
+      <span className={`${block} mb-4 h-13.5 w-3/5 rounded-field`} />
     </>
   ),
   home: (
@@ -70,15 +78,20 @@ const shapes = {
 export function Loading({
   shape,
   titled = false,
+  label,
 }: {
   shape: keyof typeof shapes;
   titled?: boolean;
+  /** What is being read, where it takes long enough to say so. */
+  label?: string;
 }) {
   const { t } = useTranslation();
 
   return (
     <div role="status">
-      <span className="sr-only">{t("common.loading")}</span>
+      <p className={label ? "mb-4 font-semibold text-muted" : "sr-only"}>
+        {label ?? t("common.loading")}
+      </p>
       <div aria-hidden="true">
         {titled && title}
         {shapes[shape]}

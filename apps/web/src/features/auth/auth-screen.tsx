@@ -25,14 +25,17 @@ function StepHeading({ className, children }: { className: string; children: str
 }
 
 export function AuthScreen({
+  first,
   onSignedIn,
   onBack,
 }: {
+  /** The step to start with for who has chosen a way in already. */
+  first?: "signIn" | undefined;
   onSignedIn: () => void;
   /** Back to the page the visitor came from; absent where this screen is the first one. */
   onBack?: () => void;
 }) {
-  const flow = useAuthFlow(onSignedIn);
+  const flow = useAuthFlow(onSignedIn, first);
 
   return flow.step === "welcome" ? (
     <Welcome flow={flow} onBack={onBack} />
@@ -48,7 +51,7 @@ function Welcome({ flow, onBack }: { flow: Flow; onBack: (() => void) | undefine
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-end gap-3 p-6">
       <StepHeading className="text-hero font-extrabold tracking-tight">{productName}</StepHeading>
       <p className="mb-6 text-muted">{t("auth.pitch")}</p>
-      {import.meta.env.VITE_GOOGLE_SIGN_IN === "true" && <GoogleButton />}
+      {hasGoogle && <GoogleButton />}
       <button type="button" className={primaryButton} onClick={() => flow.go("signIn")}>
         {t("auth.withEmail")}
       </button>
@@ -61,7 +64,9 @@ function Welcome({ flow, onBack }: { flow: Flow; onBack: (() => void) | undefine
   );
 }
 
-function GoogleButton() {
+export const hasGoogle = import.meta.env.VITE_GOOGLE_SIGN_IN === "true";
+
+export function GoogleButton() {
   const { t } = useTranslation();
 
   return (

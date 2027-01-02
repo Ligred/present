@@ -87,12 +87,15 @@ test("whoever is second is told so", async ({ page, browser }) => {
   await button(second, "Подарую це").click();
 
   await expect(second.getByRole("alert")).toHaveText(
-    "Щойно хтось узяв це, повністю або частково. Подивись, чи щось лишилося.",
+    "Щойно це взяв хтось інший. Обери інший подарунок.",
   );
-  await expect(dialog(second)).toContainText("Вже дарують");
   await expect(button(second, "Подарую це")).toHaveCount(0);
   await expectNoViolations(second);
   await picture(second, "claim-too-late");
+  await button(second, "Повернутись до списку").click();
+  await expect(dialog(second)).toHaveCount(0);
+  await button(second, /Вже дарують.*Плед/).click();
+  await expect(dialog(second)).toContainText("Вже хтось дарує");
 });
 
 test("several pieces are shared, and the giver learns what became of them", async ({
@@ -107,8 +110,8 @@ test("several pieces are shared, and the giver learns what became of them", asyn
   await button(first, /Чашка/).click();
   await openList(second);
   await button(second, /Чашка/).click();
-  await second.getByLabel("Скільки візьму").fill("2");
-  await first.getByLabel("Скільки візьму").fill("2");
+  await second.getByLabel("Візьму з 3 штук").fill("2");
+  await first.getByLabel("Візьму з 3 штук").fill("2");
   await dialog(first)
     .getByRole("switch", { name: /Показати моє ім’я/ })
     .check();

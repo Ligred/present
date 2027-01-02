@@ -17,6 +17,8 @@ import { ClaimEndings } from "../gifting/claim-endings.js";
 import { profiles } from "../users/users.schema.js";
 import { groupInvites, groupMembers, groups } from "./groups.schema.js";
 
+export type ListedGroup = Omit<GroupSummary, "faces" | "covers">;
+
 const groupsPerUser = 30;
 const tooManyGroups = () => conflict("GROUP_LIMIT", "Too many groups");
 
@@ -65,7 +67,7 @@ export class GroupsService {
     return rows.length > 0;
   }
 
-  async list(userId: string): Promise<GroupSummary[]> {
+  async list(userId: string): Promise<ListedGroup[]> {
     const db = this.database.db;
     const rows = await db
       .select({
@@ -89,7 +91,7 @@ export class GroupsService {
       const [group] = await tx.insert(groups).values(values).returning();
       if (!group) throw new Error("insert returned no group");
       await tx.insert(groupMembers).values({ groupId: group.id, userId: me.id, role: "owner" });
-      return { id: group.id, ...values, role: "owner", memberCount: 1 };
+      return { id: group.id, ...values, role: "owner", memberCount: 1, faces: [], covers: [] };
     });
   }
 

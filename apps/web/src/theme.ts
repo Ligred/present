@@ -15,7 +15,9 @@ export function applyTheme(theme: Theme): void {
   if (theme === "system") delete root.dataset.theme;
   else root.dataset.theme = theme;
 
-  const background = getComputedStyle(root).getPropertyValue("--bg").trim();
+  // a screen with a ground of its own
+  const ground = document.querySelector(":root[data-ground] main") ?? root;
+  const background = getComputedStyle(ground).getPropertyValue("--bg").trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", longHex(background));
 }
 

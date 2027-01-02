@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register } from "./account.js";
+import { closeSheet, revoking } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -38,14 +39,15 @@ test("an invite revoked after the page opened lets no guest in", async ({ browse
   await expect(owner.getByRole("heading", { level: 1, name: "🏡 Сім’я" })).toBeVisible();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
-  const link = await owner.getByLabel("Посилання").inputValue();
+  const link = await owner.getByLabel("Посилання", { exact: true }).inputValue();
 
   const guest = await fresh(browser);
   await guest.goto(link);
   await expect(guest.getByText("Тебе запрошують у групу «Сім’я».")).toBeVisible();
-  await button(owner, "Відкликати").click();
+  await closeSheet(owner);
+  await revoking(owner).click();
   await owner.getByRole("alertdialog").getByRole("button", { name: "Відкликати" }).click();
-  await expect(button(owner, "Відкликати")).toHaveCount(0);
+  await expect(revoking(owner)).toHaveCount(0);
 
   await button(guest, "Продовжити як гість").click();
   await guest.getByLabel("Ім’я").fill("Гість Петро");

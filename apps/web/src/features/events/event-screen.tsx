@@ -1,23 +1,26 @@
 import type { EventDetails } from "@present/contracts";
+import { Banner } from "../ui/banner.js";
 import { getRouteApi } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/client.js";
 import { useEvent } from "../../api/events.js";
 import { useMe } from "../../api/me.js";
 import { PoolRow } from "../pools/pools-list.js";
 import { StartPool, usePoolRecipient } from "../pools/start-pool.js";
+import type { Back } from "../shell/back-link.js";
 import { NotFound } from "../shell/not-found.js";
 import { Screen } from "../shell/screen.js";
 import { useToday } from "../shell/use-today.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
-import { MyAnswer } from "./my-answer.js";
-import { dayInWords, isBehind } from "./day.js";
+import { isBehind } from "./day.js";
 import { EventMenu } from "./event-menu.js";
-import { useEventWords } from "./event-words.js";
+import { DrawnAt, EventFacts, EventNotes } from "./event-notes.js";
+import { MyAnswer } from "./my-answer.js";
 import { Participants } from "./participants.js";
-import { SantaCard } from "./santa-card.js";
-import { SantaDesk } from "./santa-desk.js";
+import { SantaDesk, ToMyCard } from "./santa-desk.js";
+import { hasCard, SantaScreen } from "./santa-screen.js";
 
 const route = getRouteApi("/app/events/$eventId");
 
@@ -39,78 +42,103 @@ export function EventScreen() {
   );
 }
 
-/** What it is and what to do about it on one side, the gifts and who comes on the other. */
+/** The card of the draw for who takes part in it; the organizer comes to it from their own screen. */
 function OneEvent({ event, myId }: { event: EventDetails; myId: string }) {
-  const open = event.state === "open";
+  const { view } = route.useSearch();
   const today = useToday();
+  const toEvents: Back = { to: "/events", search: isBehind(event, today) ? { tab: "past" } : {} };
+  const drawnAt = (!event.organizing || view === "card") && hasCard(event) && event.santa?.drawnAt;
+
+  return (
+    <Step deeper={!!drawnAt}>
+      {drawnAt ? (
+        <SantaScreen
+          event={event}
+          drawnAt={drawnAt}
+          myId={myId}
+          back={
+            event.organizing ? { to: "/events/$eventId", params: { eventId: event.id } } : toEvents
+          }
+        />
+      ) : (
+        <Plan event={event} myId={myId} back={toEvents} />
+      )}
+    </Step>
+  );
+}
+
+/** Two screens at one address: each comes in, and gets the keyboard, as one of its own would. */
+function Step({ deeper, children }: { deeper: boolean; children: ReactNode }) {
+  const [before, setBefore] = useState(deeper);
+  const [way, setWay] = useState("");
+  const screen = useRef<HTMLDivElement>(null);
+  if (before !== deeper) {
+    setBefore(deeper);
+    setWay(deeper ? "animate-deeper" : "animate-back");
+  }
+  useEffect(() => {
+    if (!way || document.activeElement !== document.body) return;
+    screen.current?.querySelector("h1")?.focus({ preventScroll: true });
+  }, [way]);
+
+  return (
+    <div key={String(deeper)} ref={screen} className={way}>
+      {children}
+    </div>
+  );
+}
+
+/** What it is and what to do about it on one side, the gifts and who comes on the other. */
+function Plan({ event, myId, back }: { event: EventDetails; myId: string; back: Back }) {
+  const mayChange = event.organizing && event.state === "open";
 
   return (
     <Screen
       title={event.title}
-      back={{ to: "/events", search: isBehind(event, today) ? { tab: "past" } : {} }}
-      action={event.organizing && open ? <EventMenu event={event} /> : undefined}
+      back={back}
+      action={mayChange ? <EventMenu event={event} /> : undefined}
       beside={
         <div className="space-y-6">
           {event.honoree && event.pools && <EventPools event={event} honoree={event.honoree} />}
-          <Participants event={event} myId={myId} />
+          <Participants event={event} myId={myId} mayChange={mayChange} />
         </div>
       }
     >
       <EventFacts event={event} />
       <EventNotes event={event} myId={myId} />
-      {event.santa && <SantaCard event={event} santa={event.santa} />}
-      {open && <ToDo event={event} />}
+      {event.santa && event.state !== "cancelled" && <DrawNote event={event} santa={event.santa} />}
+      <ToDo event={event} />
     </Screen>
   );
 }
 
-/** While it is ahead: the caller's answer, and the draw for its organizer. */
-function ToDo({ event }: { event: EventDetails }) {
+/** When the draw was, or that there was none yet. The organizer sees that where they draw. */
+function DrawNote({
+  event,
+  santa,
+}: {
+  event: EventDetails;
+  santa: NonNullable<EventDetails["santa"]>;
+}) {
+  const { t } = useTranslation();
+  if (santa.drawnAt) return <DrawnAt at={santa.drawnAt} />;
   return (
-    <>
-      {event.answer && <MyAnswer event={event} answer={event.answer} />}
-      {event.santa && event.organizing && <SantaDesk event={event} santa={event.santa} />}
-    </>
+    event.state === "open" &&
+    !event.organizing && (
+      <div className="mb-4">
+        <Banner icon="clock">{t("santa.notYet")}</Banner>
+      </div>
+    )
   );
 }
 
-function EventFacts({ event }: { event: EventDetails }) {
-  const { t, i18n } = useTranslation();
-  const words = useEventWords();
-  const today = useToday();
-  const { organizing, organizer } = event;
-  const facts = [
-    dayInWords(event.date, i18n.language, today),
-    ...words(event),
-    organizing
-      ? t("pool.organizing")
-      : organizer && t("pool.organizer", { name: organizer.displayName }),
-  ].filter(Boolean);
-
-  return <p className="mb-4 break-words text-muted">{facts.join(" · ")}</p>;
-}
-
-/** Always there, so that a screen reader hears it when the event is over. */
-function EventNotes({ event, myId }: { event: EventDetails; myId: string }) {
-  const { t } = useTranslation();
-  const { state, honoree } = event;
-  const isMine = honoree?.userId === myId;
-
+/** The caller's answer and the draw while it is ahead; afterwards the organizer's card stays. */
+function ToDo({ event }: { event: EventDetails }) {
+  if (event.state !== "open") return event.organizing && <ToMyCard event={event} isMain />;
   return (
     <>
-      <div role="status">
-        {state !== "open" && (
-          <p className="mb-4 animate-pop rounded-button bg-soft p-4 font-bold">
-            {t(`event.over.${state}`)}
-          </p>
-        )}
-      </div>
-      {isMine && <p className="mb-4 rounded-button bg-soft p-4">{t("event.yours")}</p>}
-      {honoree && !isMine && (
-        <p className="mb-4 text-small break-words text-muted">
-          {t("event.secret", { name: honoree.displayName })}
-        </p>
-      )}
+      {event.answer && !hasCard(event) && <MyAnswer event={event} answer={event.answer} />}
+      {event.santa && event.organizing && <SantaDesk event={event} santa={event.santa} />}
     </>
   );
 }

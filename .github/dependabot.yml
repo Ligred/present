@@ -14,6 +14,9 @@ updates:
       # pinned to 6 on purpose: R8 in ARCHITECTURE.md
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+      # the types of the Node.js that the app runs on
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

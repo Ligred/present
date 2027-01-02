@@ -1,7 +1,9 @@
 import type { Claim, PutClaim } from "@present/contracts";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { primaryButton, quietButton } from "../auth/field.js";
+import { Banner } from "../ui/banner.js";
+import { wideSoftButton } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Stepper } from "../ui/stepper.js";
 import { SwitchRow } from "../ui/switch-row.js";
@@ -15,12 +17,15 @@ export function TakeForm({
   owner,
   busy,
   save,
+  children,
 }: {
   wanted: number;
   left: number;
   owner: string;
   busy: boolean;
   save: Save;
+  /** Another way to give it, under this one. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [quantity, setQuantity] = useState(1);
@@ -30,6 +35,7 @@ export function TakeForm({
 
   return (
     <form
+      className="space-y-2.5"
       onSubmit={(event) => {
         event.preventDefault();
         save({ quantity: pieces, showName, status: "reserved" });
@@ -37,22 +43,21 @@ export function TakeForm({
     >
       {left > 1 ? (
         <Stepper
-          label={t("claim.quantity")}
+          label={t("claim.quantity", { count: left })}
           beside
-          hint={t("claim.left", { left, wanted })}
+          {...(left < wanted && { hint: t("claim.left", { left, wanted }) })}
           value={pieces}
           max={left}
           onChange={setQuantity}
         />
       ) : (
-        wanted > 1 && (
-          <p className="mb-3 text-small text-muted">{t("claim.left", { left, wanted })}</p>
-        )
+        wanted > 1 && <p className="text-small text-muted">{t("claim.left", { left, wanted })}</p>
       )}
-      <NameSwitch owner={owner} checked={showName} onChange={setShowName} />
       <button type="submit" className={primaryButton} disabled={busy}>
         {t("claim.take")}
       </button>
+      {children}
+      <NameSwitch owner={owner} checked={showName} onChange={setShowName} />
     </form>
   );
 }
@@ -84,14 +89,13 @@ export function MyClaim({
   const saved = asked && !busy && quantity === claim.quantity;
 
   return (
-    <>
-      <p className="mb-3 animate-pop font-bold text-ok-text">
+    <div className="space-y-2.5">
+      <Banner tone="ok" icon="check">
         {t(`claim.mine.${claim.status}`, { name: owner })}
-      </p>
+      </Banner>
       <Overbooked claim={claim} wanted={wanted} owner={owner} />
       {max > 1 && (
         <form
-          className="mb-3"
           onSubmit={(event) => {
             event.preventDefault();
             save({ ...toPut(claim), quantity });
@@ -99,7 +103,7 @@ export function MyClaim({
           }}
         >
           <Stepper
-            label={t("claim.quantity")}
+            label={t("claim.quantity", { count: max })}
             beside
             value={quantity}
             max={max}
@@ -113,20 +117,21 @@ export function MyClaim({
           </p>
         </form>
       )}
-      <NameSwitch
-        owner={owner}
-        checked={claim.showName}
-        onChange={(showName) => save({ ...toPut(claim), showName })}
-      />
       <BoughtButton claim={claim} busy={busy} save={save} />
       <Confirm
+        className={wideSoftButton}
         trigger={t("claim.cancel")}
         title={t("claim.cancelQuestion.title")}
         body={claim.overbooked ? undefined : t("claim.cancelQuestion.body")}
         action={t("claim.release")}
         onConfirm={() => save(null)}
       />
-    </>
+      <NameSwitch
+        owner={owner}
+        checked={claim.showName}
+        onChange={(showName) => save({ ...toPut(claim), showName })}
+      />
+    </div>
   );
 }
 

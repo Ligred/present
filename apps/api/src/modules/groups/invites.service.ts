@@ -3,7 +3,6 @@ import type {
   AcceptInvite,
   CreatedInvite,
   CreateInvite,
-  GroupSummary,
   Invite,
   InvitePreview,
   Me,
@@ -13,10 +12,10 @@ import { createHash, randomBytes } from "node:crypto";
 import { Database, type Transaction } from "../../database/database.js";
 import { badRequest, conflict, forbidden, notFound, tooMany } from "../../http.js";
 import { canInvite, canRevokeInvite } from "../access/group-rules.js";
-import { memberOf } from "../access/predicates.js";
+import { canReadInvite, memberOf } from "../access/predicates.js";
 import { RateLimiter } from "../access/rate-limiter.js";
 import { UsersService } from "../users/users.service.js";
-import { GroupsService } from "./groups.service.js";
+import { GroupsService, type ListedGroup } from "./groups.service.js";
 import { groupInvites, groupMembers, groups } from "./groups.schema.js";
 
 const membersPerGroup = 100;
@@ -75,9 +74,7 @@ export class InvitesService {
     const rows = await this.database.db
       .select()
       .from(groupInvites)
-      .where(
-        and(eq(groupInvites.groupId, groupId), memberOf(me.id, groupInvites.groupId), usable()),
-      )
+      .where(and(eq(groupInvites.groupId, groupId), canReadInvite(me.id), usable()))
       .orderBy(asc(groupInvites.createdAt), asc(groupInvites.id));
     return rows.map(toInvite);
   }
@@ -113,7 +110,7 @@ export class InvitesService {
     return row;
   }
 
-  async accept(me: Me, { token, name }: AcceptInvite): Promise<GroupSummary> {
+  async accept(me: Me, { token, name }: AcceptInvite): Promise<ListedGroup> {
     await this.limit(`accept:${me.id}`, 20);
     const groupId = await this.database.db.transaction((tx) => this.join(tx, me, token, name));
     const summary = (await this.groups.list(me.id)).find((group) => group.id === groupId);

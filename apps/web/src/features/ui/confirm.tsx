@@ -7,9 +7,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useSilence } from "../../toast.js";
+import { primaryButton } from "../auth/field.js";
 import { dangerButton } from "./buttons.js";
 import { Failure } from "./failure.js";
 import { fadingScrim } from "./scrim.js";
@@ -48,7 +49,7 @@ export function Confirm({
   onConfirm,
 }: Question & {
   /** The button that asks; without one, `open` does. */
-  trigger?: string;
+  trigger?: ReactNode;
   /** Said in place of the trigger where many alike stand in one list. */
   triggerLabel?: string;
   className?: string;
@@ -72,16 +73,7 @@ export function Confirm({
           {trigger}
         </AlertDialogTrigger>
       )}
-      <AlertDialogBackdrop className={fadingScrim} />
-      <AlertDialogContent className="raised popping fixed inset-0 m-auto h-fit max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] max-w-105 space-y-3 overflow-y-auto rounded-card p-5 pt-6">
-        <AlertDialogTitle className="text-sheet font-extrabold tracking-tight break-words">
-          {title}
-        </AlertDialogTitle>
-        {body && (
-          <AlertDialogDescription className="text-small font-semibold break-words text-muted">
-            {body}
-          </AlertDialogDescription>
-        )}
+      <Panel title={title} body={body}>
         <AlertDialogClose
           action={() => onConfirm()}
           render={(props, { error }) => (
@@ -98,7 +90,60 @@ export function Confirm({
             </div>
           )}
         />
-      </AlertDialogContent>
+      </Panel>
     </AlertDialog>
+  );
+}
+
+/** Says why something cannot be done, when there is nothing to choose. */
+export function Notice({
+  open,
+  onClosed,
+  title,
+  body,
+  seen,
+}: {
+  open: boolean;
+  onClosed: () => void;
+  title: string;
+  body: string;
+  /** The one way out of it. */
+  seen: string;
+}) {
+  useSilence(open);
+
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => next || onClosed()}>
+      <Panel title={title} body={body}>
+        <AlertDialogClose className={primaryButton}>{seen}</AlertDialogClose>
+      </Panel>
+    </AlertDialog>
+  );
+}
+
+function Panel({
+  title,
+  body,
+  children,
+}: {
+  title: string;
+  body: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <AlertDialogBackdrop className={fadingScrim} />
+      <AlertDialogContent className="raised popping fixed inset-0 m-auto h-fit max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] max-w-105 space-y-3 overflow-y-auto rounded-card p-5 pt-6">
+        <AlertDialogTitle className="text-sheet font-extrabold tracking-tight break-words">
+          {title}
+        </AlertDialogTitle>
+        {body && (
+          <AlertDialogDescription className="text-small font-semibold break-words text-muted">
+            {body}
+          </AlertDialogDescription>
+        )}
+        {children}
+      </AlertDialogContent>
+    </>
   );
 }

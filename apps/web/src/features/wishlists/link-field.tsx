@@ -1,125 +1,94 @@
-import type { LinkPreview } from "@present/contracts";
-import { useRef, useState } from "react";
+import { useRef, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError } from "../../api/client.js";
 import { useMe } from "../../api/me.js";
-import { usePreviewLink } from "../../api/wishlists.js";
 import { Field } from "../auth/field.js";
 import { softButton } from "../ui/buttons.js";
-import {
-  fillIn,
-  isSame,
-  nothingFilled,
-  nothingSaid,
-  webAddress,
-  type ItemForm,
-} from "./item-values.js";
+import { webAddress } from "./item-values.js";
+import type { Draft } from "./use-draft.js";
+
+/** A field for a link, which tells when a whole one was pasted into it. */
+export function PastedLink({
+  onType,
+  onPasted,
+  ...field
+}: Omit<ComponentProps<typeof Field>, "onChange" | "onPaste" | "inputMode"> & {
+  onType: (text: string) => void;
+  onPasted: (text: string, address: string) => void;
+}) {
+  const pasted = useRef(false);
+
+  return (
+    <Field
+      {...field}
+      inputMode="url"
+      onPaste={() => {
+        pasted.current = true;
+      }}
+      onChange={(event) => {
+        const { value } = event.target;
+        onType(value);
+        const address = webAddress(value);
+        if (pasted.current && address) onPasted(value, address);
+        pasted.current = false;
+      }}
+    />
+  );
+}
 
 /**
- * The link to a product, which can fill in the rest: at once when it is pasted, or when asked.
- * Everything stays editable, and the form can be sent without waiting (US7).
+ * The link to a product in the form of a wish. It can fill in the rest again: at once when another
+ * one is pasted, or when asked. Everything stays editable, and nothing waits for it (US7).
  */
 export function LinkField({
-  form,
+  draft: { form, change, read, isReading, status },
   error,
-  onChange,
-  onFilled,
+  isTold,
+  onRead,
 }: {
-  form: ItemForm;
+  draft: Draft;
   error: string | undefined;
-  onChange: (update: (form: ItemForm) => ItemForm) => void;
-  onFilled: (form: ItemForm) => void;
+  /** What came of reading the page stands over the form. */
+  isTold: boolean;
+  onRead: () => void;
 }) {
   const { t } = useTranslation();
+  // a guest has no links read for them (US8.4)
   const isGuest = useMe().data?.isGuest;
-  const { reading, status, read } = useFilling(form, onChange, onFilled);
-  const pasted = useRef(false);
   const url = webAddress(form.url);
+  const fill = (typed: string, address: string) => {
+    if (isGuest) return;
+    onRead();
+    read(typed, address);
+  };
 
   return (
     <div>
-      <Field
+      <PastedLink
         label={t("item.url")}
-        inputMode="url"
         placeholder={t("common.optional")}
         required={false}
         error={error}
         value={form.url}
-        onPaste={() => {
-          pasted.current = true;
-        }}
-        onChange={(event) => {
-          const { value } = event.target;
-          onChange((current) => ({ ...current, url: value }));
-          const address = webAddress(value);
-          if (pasted.current && address && !isGuest) read(value, address);
-          pasted.current = false;
-        }}
+        onType={(value) => change({ url: value })}
+        onPasted={fill}
       />
-      {isGuest ? (
-        <p className="mt-1 text-small text-muted">{t("item.fromLink.account")}</p>
-      ) : (
+      {!isGuest && (
         <>
           {url && (
             <button
               type="button"
               className={`${softButton} mt-2 w-full`}
-              disabled={reading}
-              onClick={() => read(form.url, url)}
+              disabled={isReading}
+              onClick={() => fill(form.url, url)}
             >
               {t("item.fromLink.action")}
             </button>
           )}
           <p role="status" className="mt-1 text-small text-muted">
-            {status && t(status)}
+            {status && !isTold && t(status)}
           </p>
         </>
       )}
     </div>
   );
-}
-
-function useFilling(
-  form: ItemForm,
-  onChange: (update: (form: ItemForm) => ItemForm) => void,
-  onFilled: (form: ItemForm) => void,
-) {
-  const page = usePreviewLink();
-  // the answer comes later, to the form as it is by then
-  const latest = useRef(form);
-  latest.current = form;
-  const before = useRef({ said: nothingFilled, address: "" });
-  const [isNew, setIsNew] = useState(false);
-
-  const take = (address: string, answer: LinkPreview) => {
-    const { form: filled, said } = fillIn(latest.current, before.current.said, answer);
-    before.current = { said, address };
-    setIsNew(!isSame(filled, latest.current));
-    onChange(() => filled);
-    onFilled(filled);
-  };
-  const read = (typed: string, address: string) =>
-    page.mutate(address, {
-      onSuccess: (answer) => {
-        // another link was typed meanwhile, and this is not what it leads to
-        if (latest.current.url !== typed) return page.reset();
-        take(address, answer);
-      },
-      onError: () => {
-        // what the page before this one said is not about the new link
-        const isOther = before.current.address !== address;
-        if (latest.current.url === typed && isOther) take(address, nothingSaid);
-      },
-    });
-  return { read, reading: page.isPending, status: statusOf(page, isNew) };
-}
-
-function statusOf(
-  { isPending, isSuccess, error }: ReturnType<typeof usePreviewLink>,
-  isNew: boolean,
-) {
-  if (isPending) return "item.fromLink.reading" as const;
-  if (isSuccess) return isNew ? ("item.fromLink.done" as const) : ("item.fromLink.same" as const);
-  if (error instanceof ApiError && error.status === 429) return "errors.tooMany" as const;
-  return error ? ("item.fromLink.failed" as const) : undefined;
 }

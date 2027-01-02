@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { befriend, button, expectTold, heading, signUp, visitor } from "./people.js";
+import { befriend, button, expectTold, heading, revoking, signUp, visitor } from "./people.js";
 
 // T065, by the tester: what only a browser shows.
 
@@ -18,15 +18,14 @@ test("back from a group just joined is not the used invite, and the owner takes 
   await button(friend, "Запросити").click();
   await friend.getByRole("switch", { name: "Тільки для однієї людини" }).check();
   await button(friend, "Створити посилання").click();
-  await expect(button(friend, "Відкликати")).toHaveCount(1);
   await button(friend, "Закрити").click();
+  await expect(revoking(friend)).toHaveCount(1);
   await friend.getByRole("link", { name: "Назад" }).click();
   await expect(friend).toHaveURL("/people");
 
   // their own link and the one of the member
   await owner.reload();
-  await button(owner, "Запросити").click();
-  await expect(button(owner, "Відкликати")).toHaveCount(2);
+  await expect(revoking(owner)).toHaveCount(2);
 });
 
 test("a photo that does not load leaves the letter, and can be taken away", async ({ page }) => {

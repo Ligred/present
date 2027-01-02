@@ -8,7 +8,8 @@ import { Icon } from "./icons.js";
 export type Back =
   | { to: "/" | "/lists" | "/people" }
   | { to: "/gifting"; search: { tab: "together" | "past" } }
-  | { to: "/events"; search: { tab?: "past" } };
+  | { to: "/events"; search: { tab?: "past" } }
+  | { to: "/events/$eventId"; params: { eventId: string } };
 
 /** With a key or another button the link opens somewhere else, and nothing goes back here. */
 const isPlain = (event: MouseEvent) =>

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { Database } from "../../src/database/database.js";
 import {
   canReadEvent,
+  canReadInvite,
   canReadList,
   canReadPool,
   sharedByLink,
@@ -11,6 +12,8 @@ import {
 } from "../../src/modules/access/predicates.js";
 import { events } from "../../src/modules/events/events.schema.js";
 import { giftPools } from "../../src/modules/gifting/gifting.schema.js";
+import { groupInvites } from "../../src/modules/groups/groups.schema.js";
+import { GroupCovers } from "../../src/modules/wishlists/group-covers.js";
 import { wishlists } from "../../src/modules/wishlists/wishlists.schema.js";
 import { createTestDatabase } from "./test-database.js";
 
@@ -199,6 +202,70 @@ describe("who can read a wishlist (FR-001, SC-003)", () => {
       for (const id of Object.values(lists)) expect(await reads(viewer, id)).toBe(false);
     }
     expect(await opens(`hash-${lists.link}`)).toBe(false);
+  });
+});
+
+describe("whose photos a group is shown with (FR-001, SC-003, #22)", () => {
+  it("has those of the lists that the reader may read, in the groups that they are in", async () => {
+    const { people, lists, family, friends } = await world();
+    for (const [name, id] of Object.entries(lists)) {
+      await testDatabase.sql`insert into items (id, wishlist_id, title, image_url)
+        values (${randomUUID()}, ${id}, 'W', ${name})`;
+    }
+    const covers = new GroupCovers(database);
+    const seen: Record<string, string[][]> = {};
+    for (const [name, viewer] of Object.entries(people)) {
+      const byGroup = await covers.seenBy(viewer);
+      seen[name] = [family, friends].map((id) => (byGroup.get(id) ?? []).toSorted());
+      byGroup.delete(family);
+      byGroup.delete(friends);
+      expect([...byGroup], name).toEqual([]);
+    }
+
+    const nothing: string[] = [];
+    expect(seen).toEqual({
+      // their own lists are left out
+      owner: [nothing, nothing],
+      listed: [nothing, ["connections", "selected"]],
+      listedGuest: [nothing, ["connections", "selected"]],
+      formerListed: [nothing, nothing],
+      inListedGroup: [["connections", "selected"], nothing],
+      formerMember: [nothing, nothing],
+      outsideAudience: [nothing, ["connections"]],
+      guestOfListedGroup: [["connections", "selected"], nothing],
+      guestOfOtherGroup: [nothing, ["connections"]],
+      guestElsewhere: [nothing, nothing],
+      stranger: [nothing, nothing],
+      linkHolder: [nothing, nothing],
+      guestLinkHolder: [nothing, nothing],
+      connectedGuestLinkHolder: [nothing, ["connections", "link"]],
+    });
+  });
+});
+
+describe("who can see an invite (FR-001, FR-011)", () => {
+  it("is who made it while they are in the group, and whoever runs the group", async () => {
+    const roles = ["owner", "admin", "member", "other", "gone", "stranger"] as const;
+    const people = {} as Record<(typeof roles)[number], Viewer>;
+    for (const name of roles) people[name] = await person();
+    const { gone, stranger, ...inside } = people;
+    const id = await group(...Object.values(inside));
+    for (const role of ["owner", "admin"] as const) {
+      await testDatabase.sql`update group_members set role = ${role}
+        where group_id = ${id} and user_id = ${people[role].id}`;
+    }
+    await group(gone, stranger, people.member);
+    for (const maker of ["owner", "member", "gone"] as const) {
+      await testDatabase.sql`insert into group_invites
+        (id, group_id, token_hash, expires_at, created_by)
+        values (${randomUUID()}, ${id}, ${randomUUID()}, now(), ${people[maker].id})`;
+    }
+    const seen: Record<string, number> = {};
+    for (const name of roles) {
+      seen[name] = await database.db.$count(groupInvites, canReadInvite(people[name].id));
+    }
+
+    expect(seen).toEqual({ owner: 3, admin: 3, member: 1, other: 0, gone: 0, stranger: 0 });
   });
 });
 

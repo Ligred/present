@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { initReactI18next } from "react-i18next";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useGiverWords } from "../src/features/gifting/claim-panel.js";
-import { useInviteWords } from "../src/features/groups/invite-sheet.js";
+import { useInviteWords } from "../src/features/groups/group-invites.js";
 import { PoolRow } from "../src/features/pools/pools-list.js";
 import { useAudienceWords } from "../src/features/wishlists/audience-words.js";
 import { Tile } from "../src/features/wishlists/item-grid.js";

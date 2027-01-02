@@ -160,7 +160,7 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
   await page.getByRole("link", { name: /Сім’я \d+ люд/ }).click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
-  await third.goto(await page.getByLabel("Посилання").inputValue());
+  await third.goto(await page.getByLabel("Посилання", { exact: true }).inputValue());
   await button(third, "Продовжити як гість").click();
   await third.getByLabel("Ім’я").fill("Дід Василь");
   await button(third, "Приєднатися").click();

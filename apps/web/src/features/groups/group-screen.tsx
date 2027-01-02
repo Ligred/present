@@ -11,10 +11,13 @@ import { row } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { Rising } from "../ui/rising.js";
-import { GroupSettings, LeaveGroup } from "./group-settings.js";
+import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
+import { GroupInvites } from "./group-invites.js";
+import { GroupMenu } from "./group-menu.js";
+import { groupInShort } from "./group-words.js";
 import { InviteSheet } from "./invite-sheet.js";
 import { MemberActions } from "./member-actions.js";
-import { mayRevoke, showsMemberActions, showsSettings } from "./permissions.js";
+import { showsMemberActions } from "./permissions.js";
 import { PersonLine } from "./person-line.js";
 
 const route = getRouteApi("/app/groups/$groupId");
@@ -28,51 +31,77 @@ export function GroupScreen() {
     <>
       <Failure error={group.error} onRetry={() => void group.refetch()} />
       {/* what was read stays, and with it what is being changed */}
-      {group.data && <Members group={group.data} />}
+      {group.data && <Details group={group.data} />}
     </>
   );
 }
 
-function Members({ group }: { group: Group }) {
+function Details({ group }: { group: Group }) {
   const { t } = useTranslation();
-  const me = useMe();
-  const account = me.data && !me.data.isGuest;
+  const me = useMe().data;
+  // a guest invites nobody, and has no other place to go to
+  const account = me && !me.isGuest ? me : undefined;
 
   return (
     <Screen
       title={`${group.emoji} ${group.name}`}
       back={{ to: "/people" }}
-      action={showsSettings(group.role) ? <GroupSettings group={group} /> : undefined}
+      action={account && <GroupMenu group={group} myId={account.id} />}
       beside={
         <>
-          <Rising className="mb-4">
-            {group.members.map((member) => (
-              <Member key={member.userId} group={group} member={member} />
-            ))}
-          </Rising>
-          {account && group.role !== "owner" && (
-            <LeaveGroup groupId={group.id} userId={me.data.id} />
-          )}
+          <Members group={group} myId={me?.id} />
+          {account && <GroupInvites group={group} myId={account.id} />}
         </>
       }
     >
-      <p className="mb-4 text-muted">{t("people.total", { count: group.members.length })}</p>
-      {account && <InviteSheet groupId={group.id} mayRevoke={mayRevoke(me.data.id, group.role)} />}
+      <p className="-mt-2 mb-4 text-muted">{groupInShort(t, group.members.length, group.role)}</p>
+      {account && <InviteSheet group={group} />}
     </Screen>
   );
 }
 
-function Member({ group, member }: { group: Group; member: Group["members"][number] }) {
+function Members({ group, myId }: { group: Group; myId: string | undefined }) {
+  const { t } = useTranslation();
+  const list = useFocusAfterRemoval<HTMLUListElement>(group.members.length);
+
+  return (
+    <section aria-labelledby="members" className="mb-6">
+      <h2 id="members" className="mb-2 text-title font-extrabold">
+        {t("pool.members")}
+      </h2>
+      <Rising ref={list} tabIndex={-1} className="outline-none">
+        {group.members.map((member) => (
+          <Member key={member.userId} group={group} member={member} isMe={member.userId === myId} />
+        ))}
+      </Rising>
+    </section>
+  );
+}
+
+function Member({
+  group,
+  member,
+  isMe,
+}: {
+  group: Group;
+  member: Group["members"][number];
+  isMe: boolean;
+}) {
   const { t } = useTranslation();
 
   return (
-    <li className={row}>
+    <li className={`${row} relative`}>
       <Avatar person={member} className="size-11" />
-      <PersonLine person={member}>
-        <span className="block text-small text-muted">{t(`group.roles.${member.role}`)}</span>
+      <PersonLine person={member} isMe={isMe} leads={!isMe}>
+        <span className="block text-small text-muted">
+          {t(member.isGuest ? "group.noEmail" : `group.roles.${member.role}`)}
+        </span>
       </PersonLine>
-      {showsMemberActions(group.role, member.role) && (
-        <MemberActions group={group} member={member} />
+      {!isMe && showsMemberActions(group.role, member.role) && (
+        // over the link that the rest of the row is
+        <span className="relative">
+          <MemberActions group={group} member={member} />
+        </span>
       )}
     </li>
   );
