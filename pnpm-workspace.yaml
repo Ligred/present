@@ -8,35 +8,35 @@ catalogMode: prefer
 catalog:
   "@axe-core/playwright": 4.14.1
   "@fontsource-variable/manrope": 5.3.2
-  "@marsidev/react-turnstile": 1.7.0
-  "@nestjs/common": 12.7.4
-  "@nestjs/core": 12.7.4
-  "@nestjs/platform-express": 12.7.4
-  "@nestjs/testing": 12.7.4
+  "@marsidev/react-turnstile": 1.8.0
+  "@nestjs/common": 12.8.0
+  "@nestjs/core": 12.8.0
+  "@nestjs/platform-express": 12.8.0
+  "@nestjs/testing": 12.8.0
   "@playwright/test": 1.66.1
   "@tailwindcss/vite": 4.3.5
-  "@supabase/supabase-js": 2.120.1
-  "@tanstack/react-query": 5.108.9
-  "@tanstack/react-router": 1.171.0
+  "@supabase/supabase-js": 2.121.0
+  "@tanstack/react-query": 5.109.0
+  "@tanstack/react-router": 1.172.1
   "@types/node": ^24
   "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
-  "@vitejs/plugin-react": 6.3.1
+  "@vitejs/plugin-react": 6.4.0
   cspell: 10.7.0
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
-  fallow: 3.59.1
+  fallow: 4.1.0
   htmlparser2: 12.0.0
-  i18next: 27.2.16
+  i18next: 27.2.17
   jose: 6.3.1
-  knip: 6.57.0
-  postgres: 4.3.0
+  knip: 6.59.0
+  postgres: 4.4.0
   react: 19.3.1
   react-dom: 19.3.1
-  react-i18next: 18.0.4
+  react-i18next: 18.0.5
   reflect-metadata: 0.2.2
   rxjs: 7.8.2
-  supabase: 3.7.0
+  supabase: 3.8.0
   tailwindcss: 4.3.5
   typescript: 6.0.3
   # the version that the pinned vite-plus depends on; they move together, or the types clash
