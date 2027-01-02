@@ -41,6 +41,7 @@ async function inviteLink(page: Page) {
   const link = await page.getByLabel("Посилання").inputValue();
   expect(link).toMatch(/\/invite#[\w-]{43}$/);
   await button(page, "Закрити").click();
+  await expect(dialog(page)).toHaveCount(0);
   return link;
 }
 
@@ -122,7 +123,8 @@ test("the owner changes a role and removes a member, with a question first", asy
   await button(page, "Дії: Андрій").click();
   await button(page, "Прибрати з групи").click();
   const question = page.getByRole("alertdialog");
-  await question.getByRole("button", { name: "Залишити" }).click();
+  await expect(question).toContainText("Прибрати з групи: Андрій?");
+  await question.getByRole("button", { name: "Скасувати" }).click();
   // the actions stay open once the question is answered
   await button(page, "Прибрати з групи").click();
   await question.getByRole("button", { name: "Прибрати з групи" }).click();

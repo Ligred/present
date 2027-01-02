@@ -95,6 +95,8 @@ test("a wish moves to another list, and its form says who sees it there", async 
 
   await button(page, /Плед/).click();
   await button(page, "Редагувати").click();
+  // the wish's own sheet makes room for the form
+  await expect(dialog(page)).toHaveCount(1);
   await expect(dialog(page)).toContainText("Бачить кожен, хто має посилання");
   await dialog(page).getByRole("combobox", { name: "Список" }).selectOption("Для дому");
   await expect(dialog(page)).toContainText("Бачу тільки я");

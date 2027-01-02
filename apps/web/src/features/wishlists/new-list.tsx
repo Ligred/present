@@ -2,8 +2,8 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateList } from "../../api/wishlists.js";
 import { useOpenNew } from "../shell/use-open-new.js";
-import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
+import { useUnsaved } from "../ui/use-unsaved.js";
 import { AudienceForm } from "./audience-form.js";
 import { ListTextsForm, type ListTexts } from "./list-texts.js";
 import { Step } from "./step.js";
@@ -11,8 +11,6 @@ import { Step } from "./step.js";
 /** A name first, then who sees it; the list opens once it is made. */
 export function NewList({ trigger, className }: { trigger: ReactNode; className: string }) {
   const { t } = useTranslation();
-  const open = useOpenNew();
-  const create = useCreateList();
   const [texts, setTexts] = useState<ListTexts>();
 
   return (
@@ -25,20 +23,7 @@ export function NewList({ trigger, className }: { trigger: ReactNode; className:
       {() =>
         texts ? (
           <Step>
-            <AudienceForm
-              initial={{ visibility: "connections" }}
-              submit={t("list.create")}
-              busy={create.isPending}
-              onSubmit={(audience) =>
-                create.mutate(
-                  { ...texts, audience },
-                  {
-                    onSuccess: ({ id }) => open({ to: "/lists/$listId", params: { listId: id } }),
-                  },
-                )
-              }
-            />
-            <Failure error={create.error} />
+            <ChooseAudience texts={texts} />
           </Step>
         ) : (
           <ListTextsForm
@@ -49,5 +34,28 @@ export function NewList({ trigger, className }: { trigger: ReactNode; className:
         )
       }
     </Sheet>
+  );
+}
+
+function ChooseAudience({ texts }: { texts: ListTexts }) {
+  const { t } = useTranslation();
+  const open = useOpenNew();
+  const create = useCreateList();
+  // the name was typed one step before
+  useUnsaved(true);
+
+  return (
+    <AudienceForm
+      initial={{ visibility: "connections" }}
+      submit={t("list.create")}
+      busy={create.isPending}
+      error={create.error}
+      onSubmit={(audience) =>
+        create.mutate(
+          { ...texts, audience },
+          { onSuccess: ({ id }) => open({ to: "/lists/$listId", params: { listId: id } }) },
+        )
+      }
+    />
   );
 }

@@ -32,6 +32,7 @@
   --text-small: 0.875rem;
   --text-body: 1rem;
   --text-lead: 1.25rem;
+  --text-sheet: 1.375rem;
   --text-title: 1.5rem;
   --text-heading: 2rem;
   --text-hero: 2.25rem;
@@ -47,6 +48,7 @@
   --shadow-*: initial;
   --shadow-hero: 0 24px 40px -20px rgb(15 15 16 / 0.45);
   --shadow-fab: 0 8px 20px rgb(15 15 16 / 0.3);
+  --shadow-window: 0 40px 80px -30px rgb(0 0 0 / 0.45);
 
   --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
 }

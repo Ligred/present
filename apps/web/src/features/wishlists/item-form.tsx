@@ -7,9 +7,11 @@ import {
 } from "@present/contracts";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, fieldClass, primaryButton, someText, TextArea } from "../auth/field.js";
+import { Field, fieldClass, someText, TextArea } from "../auth/field.js";
 import { Choice } from "../ui/choice.js";
 import { Currency } from "../ui/currency.js";
+import { SheetFooter } from "../ui/sheet-footer.js";
+import { useUnsavedFields } from "../ui/use-unsaved.js";
 import { useAudienceWords } from "./audience-words.js";
 import {
   webAddress,
@@ -27,6 +29,7 @@ export function ItemForm({
   listId,
   submit,
   busy,
+  error,
   onSubmit,
 }: {
   initial: Form;
@@ -35,14 +38,18 @@ export function ItemForm({
   listId: string | undefined;
   submit: string;
   busy: boolean;
+  /** Why it could not be saved. */
+  error: Error | null;
   onSubmit: (item: CreateItem, listId: string | undefined) => void;
 }) {
   const { t } = useTranslation();
+  const formId = useId();
   const [form, setForm] = useState(initial);
   const [target, setTarget] = useState(listId);
   // loaded when the field is left, not for every letter typed into it
   const [preview, setPreview] = useState(() => webAddress(initial.imageUrl));
   const [faults, setFaults] = useState<FaultyField[]>([]);
+  useUnsavedFields([form, target]);
   const field = (name: keyof Form) => ({
     value: form[name],
     onChange: (event: { target: { value: string } }) =>
@@ -53,7 +60,8 @@ export function ItemForm({
 
   return (
     <form
-      className="mb-2 space-y-4"
+      id={formId}
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         const result = toItem(form);
@@ -119,9 +127,7 @@ export function ItemForm({
         value={form.priority}
         onChange={(priority) => setForm({ ...form, priority })}
       />
-      <button type="submit" className={primaryButton} disabled={busy}>
-        {submit}
-      </button>
+      <SheetFooter form={formId} submit={submit} disabled={busy} error={error} />
     </form>
   );
 }

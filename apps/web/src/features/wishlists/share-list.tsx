@@ -64,13 +64,13 @@ function ShareLink({ listId }: { listId: string }) {
       <LinkToCopy url={linkFor(token.data)} disabled={reset.isPending} />
       <Confirm
         trigger={t("share.reset")}
-        question={t("share.resetQuestion")}
+        title={t("share.resetQuestion.title")}
+        body={t("share.resetQuestion.body")}
         action={t("share.reset")}
         onConfirm={() =>
-          reset.mutate({ method: "POST", path: `wishlists/${listId}/share-link/reset` })
+          reset.mutateAsync({ method: "POST", path: `wishlists/${listId}/share-link/reset` })
         }
       />
-      <Failure error={reset.error} />
     </div>
   );
 }

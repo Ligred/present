@@ -25,7 +25,8 @@ export function Leaving({ guest, onSignOut }: { guest: boolean; onSignOut: () =>
         // a guest cannot come back, so this asks first
         <Confirm
           trigger={t("profile.signOut")}
-          question={t("account.signOutGuest")}
+          title={t("account.signOutGuest.title")}
+          body={t("account.signOutGuest.body")}
           action={t("profile.signOut")}
           onConfirm={signOut}
         />

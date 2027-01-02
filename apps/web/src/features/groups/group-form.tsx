@@ -2,6 +2,7 @@ import { groupNameMaxLength, type CreateGroup } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, primaryButton, someText } from "../auth/field.js";
+import { useUnsavedFields } from "../ui/use-unsaved.js";
 
 const icons = [
   { emoji: "🏡", name: "group.icons.home" },
@@ -67,6 +68,7 @@ export function GroupForm({
 }) {
   const { t } = useTranslation();
   const [values, setValues] = useState({ ...initial, emoji: initial.emoji || icons[0].emoji });
+  useUnsavedFields([values.name, values.emoji]);
 
   return (
     <form

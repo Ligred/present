@@ -7,52 +7,98 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { quietButton } from "../auth/field.js";
 import { dangerButton } from "./buttons.js";
-import { backdrop, panel } from "./sheet.js";
+import { Failure } from "./failure.js";
+import { scrim } from "./scrim.js";
 
-/** Asks before something that cannot be taken back; the two answers read differently. */
-export function Confirm({
-  trigger,
-  question,
-  details,
-  action,
-  triggerLabel,
-  back,
-  className = dangerButton,
-  onConfirm,
-}: {
-  trigger: string;
-  question: string;
-  /** What else there is to know; several sentences are too much for a title. */
-  details?: string;
+/** What is asked: one question, then what follows from a yes. */
+export interface Question {
+  title: string;
+  body?: string | undefined;
+  /** The yes, which says what happens. */
   action: string;
-  /** Said in place of the trigger where many alike stand in one list. */
-  triggerLabel?: string;
-  /** The way out, where nothing would be kept. */
+  /** The way out, where "cancel" would be taken for the action or something is to be kept. */
   back?: string;
   /** For something that destroys nothing but still asks first. */
+  calm?: boolean;
+}
+
+// side by side while both fit, one under the other when one does not
+const answer =
+  "min-h-12.5 min-w-fit flex-[1_1_calc(50%-0.25rem)] rounded-button px-3 font-extrabold aria-disabled:opacity-60";
+
+/**
+ * Asks before something that cannot be taken back. When `onConfirm` gives a promise, the
+ * question stays until it is done, and says itself what went wrong.
+ */
+export function Confirm({
+  trigger,
+  triggerLabel,
+  className = dangerButton,
+  open: opened,
+  onClosed,
+  title,
+  body,
+  action,
+  back,
+  calm = false,
+  onConfirm,
+}: Question & {
+  /** The button that asks; without one, `open` does. */
+  trigger?: string;
+  /** Said in place of the trigger where many alike stand in one list. */
+  triggerLabel?: string;
   className?: string;
-  onConfirm: () => void;
+  open?: boolean;
+  onClosed?: () => void;
+  onConfirm: () => unknown;
 }) {
   const { t } = useTranslation();
+  const [pressed, setPressed] = useState(false);
+  const change = (next: boolean) => {
+    setPressed(next);
+    if (!next) onClosed?.();
+  };
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger className={className} aria-label={triggerLabel}>
-        {trigger}
-      </AlertDialogTrigger>
-      <AlertDialogBackdrop className={backdrop} />
-      <AlertDialogContent className={panel}>
-        <AlertDialogTitle className="mb-4 text-title font-extrabold break-words">
-          {question}
+    <AlertDialog
+      open={opened ?? pressed}
+      onOpenChange={change}
+      pendingAnnouncement={t("common.loading")}
+    >
+      {trigger && (
+        <AlertDialogTrigger className={className} aria-label={triggerLabel}>
+          {trigger}
+        </AlertDialogTrigger>
+      )}
+      <AlertDialogBackdrop className={scrim} />
+      <AlertDialogContent className="raised fixed inset-0 m-auto h-fit max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] max-w-105 space-y-3 overflow-y-auto rounded-card p-5 pt-6">
+        <AlertDialogTitle className="text-sheet font-extrabold tracking-tight break-words">
+          {title}
         </AlertDialogTitle>
-        {details && <AlertDialogDescription className="mb-4">{details}</AlertDialogDescription>}
-        <AlertDialogClose className={className} onClick={onConfirm}>
-          {action}
-        </AlertDialogClose>
-        <AlertDialogClose className={quietButton}>{back ?? t("common.keep")}</AlertDialogClose>
+        {body && (
+          <AlertDialogDescription className="text-small font-semibold break-words text-muted">
+            {body}
+          </AlertDialogDescription>
+        )}
+        <AlertDialogClose
+          action={() => onConfirm()}
+          render={(props, { error }) => (
+            <div>
+              <Failure error={error instanceof Error ? error : null} />
+              <div className="flex flex-wrap gap-2 pt-1">
+                <AlertDialogClose className={`${answer} bg-soft`}>
+                  {back ?? t("common.cancel")}
+                </AlertDialogClose>
+                <button {...props} className={`${answer} text-bg ${calm ? "bg-ink" : "bg-hot"}`}>
+                  {action}
+                </button>
+              </div>
+            </div>
+          )}
+        />
       </AlertDialogContent>
     </AlertDialog>
   );

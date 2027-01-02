@@ -2,6 +2,7 @@ import type { Person } from "@present/contracts";
 import { useTranslation } from "react-i18next";
 import { Failure } from "./failure.js";
 import { Tick, toggled } from "./tick.js";
+import { useUnsaved } from "./use-unsaved.js";
 
 type Candidate = Pick<Person, "userId" | "displayName" | "avatarUrl" | "isGuest">;
 
@@ -31,6 +32,7 @@ export function PeopleChoice({
   onChange: (chosen: string[]) => void;
 }) {
   const { t } = useTranslation();
+  useUnsaved(chosen.length > 0);
 
   return (
     <fieldset className="mb-4">

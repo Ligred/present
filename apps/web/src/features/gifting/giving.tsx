@@ -103,7 +103,8 @@ export function MyClaim({
       <BoughtButton claim={claim} busy={busy} save={save} />
       <Confirm
         trigger={t("claim.cancel")}
-        question={t(claim.overbooked ? "claim.cancelOne" : "claim.cancelQuestion")}
+        title={t("claim.cancelQuestion.title")}
+        body={claim.overbooked ? undefined : t("claim.cancelQuestion.body")}
         action={t("claim.release")}
         onConfirm={() => save(null)}
       />

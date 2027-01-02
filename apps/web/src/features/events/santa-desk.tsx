@@ -79,10 +79,10 @@ function Draw({
         <Confirm
           trigger={name}
           className={primaryButton}
-          question={t(drawn ? "santa.redrawQuestion" : "santa.drawQuestion")}
-          details={details.join(" ")}
+          title={t(drawn ? "santa.redrawQuestion" : "santa.drawQuestion")}
+          body={details.join(" ")}
           action={name}
-          back={t("common.cancel")}
+          calm
           onConfirm={() =>
             action.mutate({
               method: "POST",

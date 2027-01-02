@@ -1,61 +1,76 @@
 import type { Pool } from "@present/contracts";
 import { useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
-import { primaryButton, quietButton } from "../auth/field.js";
-import { softButton } from "../ui/buttons.js";
+import { primaryButton } from "../auth/field.js";
+import type { Action } from "../ui/action-face.js";
+import { ActionMenu } from "../ui/action-menu.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
+import { SheetFooter } from "../ui/sheet-footer.js";
 import { Sheet } from "../ui/sheet.js";
 import { typedPrice } from "../wishlists/money.js";
-import { Step } from "../wishlists/step.js";
 import { AmountField, useAmount } from "./amount-field.js";
 import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
 import { hintFor, usePoolCandidates } from "./pool-people.js";
 
-type StepName = "menu" | "target" | "invite";
-
 /** What the organizer of an open pool can change. */
 export function PoolMenu({ pool, myId }: { pool: Pool; myId: string }) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<StepName>("menu");
-  const titles = {
-    menu: t("pool.actions"),
-    target: t("pool.target"),
-    invite: t("pool.inviteMore"),
+  const [opened, setOpened] = useState<"target" | "invite">();
+  const closed = () => setOpened(undefined);
+  const leaving = useLeaving(pool, myId);
+  const cancel = useAction();
+  const follows = [
+    t(pool.wish?.state === "listed" ? "pool.cancelQuestion.wish" : "pool.cancelQuestion.body"),
+    ...(holdsMoney(pool, myId) ? [t("pool.giveBack")] : []),
+  ];
+  const invite: Action = {
+    icon: "people",
+    label: t("pool.inviteMore"),
+    run: () => setOpened("invite"),
   };
+  const actions: Action[] = [
+    { icon: "edit", label: t("pool.changeTarget"), run: () => setOpened("target") },
+    // nobody new can read a wish that is off its list
+    ...(pool.wish?.state === "removed" ? [] : [invite]),
+    {
+      icon: "close",
+      label: t("pool.leave"),
+      danger: true,
+      question: leaving.question,
+      run: leaving.leave,
+    },
+    {
+      icon: "trash",
+      label: t("pool.cancel"),
+      danger: true,
+      question: {
+        title: t("pool.cancelQuestion.title"),
+        body: follows.join(" "),
+        action: t("pool.cancel"),
+        back: t("common.keep"),
+      },
+      run: () =>
+        cancel.mutateAsync({
+          method: "PATCH",
+          path: `pools/${pool.id}`,
+          body: { status: "cancelled" },
+        }),
+    },
+  ];
 
   return (
-    <Sheet
-      trigger="⋯"
-      triggerLabel={t("pool.actions")}
-      className={softButton}
-      title={titles[step]}
-      onClosed={() => setStep("menu")}
-    >
-      {(close) => (
-        <Step key={step}>
-          {step === "menu" && (
-            <>
-              <button type="button" className={quietButton} onClick={() => setStep("target")}>
-                {t("pool.changeTarget")}
-              </button>
-              {/* nobody new can read a wish that is off its list */}
-              {pool.wish?.state !== "removed" && (
-                <button type="button" className={quietButton} onClick={() => setStep("invite")}>
-                  {t("pool.inviteMore")}
-                </button>
-              )}
-              <LeavePool pool={pool} myId={myId} />
-              <CancelPool pool={pool} myId={myId} close={close} />
-            </>
-          )}
-          {step === "target" && <ChangeTarget pool={pool} close={close} />}
-          {step === "invite" && <InviteMore pool={pool} close={close} />}
-        </Step>
-      )}
-    </Sheet>
+    <>
+      <ActionMenu label={t("pool.actions")} actions={actions} />
+      <Sheet open={opened === "target"} onClosed={closed} title={t("pool.target")}>
+        {(close) => <ChangeTarget pool={pool} close={close} />}
+      </Sheet>
+      <Sheet open={opened === "invite"} onClosed={closed} title={t("pool.inviteMore")}>
+        {(close) => <InviteMore pool={pool} close={close} />}
+      </Sheet>
+    </>
   );
 }
 
@@ -86,6 +101,7 @@ function ChangeTarget({ pool, close }: { pool: Pool; close: () => void }) {
 
 function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
   const { t } = useTranslation();
+  const formId = useId();
   const action = useAction(close);
   const [chosen, setChosen] = useState<string[]>([]);
   const { wish } = pool;
@@ -100,7 +116,7 @@ function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
 
   return (
     <form
-      className="mb-2"
+      id={formId}
       onSubmit={(event) => {
         event.preventDefault();
         action.mutate({ method: "POST", path: `pools/${pool.id}/members`, body: { people } });
@@ -115,42 +131,13 @@ function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
         chosen={people}
         onChange={setChosen}
       />
-      <button
-        type="submit"
-        className={primaryButton}
+      <SheetFooter
+        form={formId}
+        submit={t("pool.invite")}
         disabled={action.isPending || people.length === 0}
-      >
-        {t("pool.invite")}
-      </button>
-      <Failure error={action.error} />
-    </form>
-  );
-}
-
-function CancelPool({ pool, myId, close }: { pool: Pool; myId: string; close: () => void }) {
-  const { t } = useTranslation();
-  const action = useAction(close);
-  const question = [
-    t(pool.wish?.state === "listed" ? "pool.cancelWish" : "pool.cancelQuestion"),
-    holdsMoney(pool, myId) && t("pool.giveBack"),
-  ].filter(Boolean);
-
-  return (
-    <>
-      <Confirm
-        trigger={t("pool.cancel")}
-        question={question.join(" ")}
-        action={t("pool.cancel")}
-        onConfirm={() =>
-          action.mutate({
-            method: "PATCH",
-            path: `pools/${pool.id}`,
-            body: { status: "cancelled" },
-          })
-        }
+        error={action.error}
       />
-      <Failure error={action.error} />
-    </>
+    </form>
   );
 }
 
@@ -158,30 +145,31 @@ function CancelPool({ pool, myId, close }: { pool: Pool; myId: string; close: ()
 const holdsMoney = ({ members }: Pool, myId: string) =>
   members.some((member) => member.received && member.userId !== myId);
 
-function leaveQuestion(pool: Pool, myId: string) {
-  if (pool.organizer?.userId !== myId) return "pool.leaveQuestion";
-  return holdsMoney(pool, myId) ? "pool.leaveWithMoney" : "pool.leaveOrganizer";
+function whatFollows(pool: Pool, myId: string) {
+  if (pool.organizer?.userId !== myId) return "pool.leaveQuestion.body";
+  return holdsMoney(pool, myId) ? "pool.leaveQuestion.withMoney" : "pool.leaveQuestion.organizer";
 }
 
 /** The pool is no longer theirs to see, so the screen goes back to the others. */
-export function LeavePool({ pool, myId }: { pool: Pool; myId: string }) {
+function useLeaving(pool: Pool, myId: string) {
   const { t } = useTranslation();
   const router = useRouter();
   const action = useAction(
     () => void router.navigate({ to: "/gifting", search: { tab: "together" }, replace: true }),
   );
+  const question = {
+    title: t("pool.leaveQuestion.title"),
+    body: t(whatFollows(pool, myId)),
+    action: t("pool.out"),
+  };
+  const leave = () =>
+    action.mutateAsync({ method: "DELETE", path: `pools/${pool.id}/members/${myId}` });
+  return { question, leave };
+}
 
-  return (
-    <>
-      <Confirm
-        trigger={t("pool.leave")}
-        question={t(leaveQuestion(pool, myId))}
-        action={t("pool.out")}
-        onConfirm={() =>
-          action.mutate({ method: "DELETE", path: `pools/${pool.id}/members/${myId}` })
-        }
-      />
-      <Failure error={action.error} />
-    </>
-  );
+export function LeavePool({ pool, myId }: { pool: Pool; myId: string }) {
+  const { t } = useTranslation();
+  const { question, leave } = useLeaving(pool, myId);
+
+  return <Confirm trigger={t("pool.leave")} {...question} onConfirm={leave} />;
 }

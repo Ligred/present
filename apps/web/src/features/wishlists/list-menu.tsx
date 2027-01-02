@@ -4,74 +4,55 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
 import { useMe } from "../../api/me.js";
-import { quietButton } from "../auth/field.js";
-import { softButton } from "../ui/buttons.js";
-import { Confirm } from "../ui/confirm.js";
+import type { Action } from "../ui/action-face.js";
+import { ActionMenu } from "../ui/action-menu.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
 import { AudienceForm } from "./audience-form.js";
 import { ListTextsForm } from "./list-texts.js";
 import { ShareList } from "./share-list.js";
-import { Step } from "./step.js";
 
-type StepName = "menu" | "texts" | "audience" | "share";
+type Opened = "texts" | "audience" | "share";
 
 export function ListMenu({ list }: { list: OwnWishlist }) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<StepName>("menu");
-  const titles = {
-    menu: t("list.actions"),
-    texts: t("list.texts"),
-    audience: t("audience.title"),
-    share: t("share.title"),
-  };
-
-  return (
-    <Sheet
-      trigger="⋯"
-      triggerLabel={t("list.actions")}
-      className={softButton}
-      title={titles[step]}
-      onClosed={() => setStep("menu")}
-    >
-      {(close) => (
-        <Step key={step}>
-          {step === "menu" && <Menu list={list} go={setStep} />}
-          {step === "texts" && <EditTexts list={list} close={close} />}
-          {step === "audience" && <EditAudience list={list} close={close} />}
-          {step === "share" && <ShareList list={list} />}
-        </Step>
-      )}
-    </Sheet>
-  );
-}
-
-function Menu({ list, go }: { list: OwnWishlist; go: (step: StepName) => void }) {
-  const { t } = useTranslation();
   const me = useMe();
   const router = useRouter();
+  const [opened, setOpened] = useState<Opened>();
+  const closed = () => setOpened(undefined);
   const remove = useAction(() => void router.navigate({ to: "/lists", replace: true }));
-  const steps: [StepName, string][] = [
-    ["texts", t("list.texts")],
-    ["audience", t("audience.title")],
+  const share: Action = { icon: "link", label: t("share.title"), run: () => setOpened("share") };
+  const actions: Action[] = [
+    { icon: "edit", label: t("list.texts"), run: () => setOpened("texts") },
+    { icon: "lock", label: t("audience.title"), run: () => setOpened("audience") },
+    // a guest has no share links (US8.4)
+    ...(me.data && !me.data.isGuest ? [share] : []),
+    {
+      icon: "trash",
+      label: t("list.delete"),
+      danger: true,
+      question: {
+        title: t("list.deleteQuestion.title"),
+        body: t("list.deleteQuestion.body", { name: list.title }),
+        action: t("list.delete"),
+        back: t("common.keep"),
+      },
+      run: () => remove.mutateAsync({ method: "DELETE", path: `wishlists/${list.id}` }),
+    },
   ];
-  // a guest has no share links (US8.4)
-  if (me.data && !me.data.isGuest) steps.push(["share", t("share.title")]);
 
   return (
     <>
-      {steps.map(([step, label]) => (
-        <button key={step} type="button" className={quietButton} onClick={() => go(step)}>
-          {label}
-        </button>
-      ))}
-      <Confirm
-        trigger={t("list.delete")}
-        question={t("list.deleteQuestion", { name: list.title })}
-        action={t("list.delete")}
-        onConfirm={() => remove.mutate({ method: "DELETE", path: `wishlists/${list.id}` })}
-      />
-      <Failure error={remove.error} />
+      <ActionMenu label={t("list.actions")} actions={actions} />
+      <Sheet open={opened === "texts"} onClosed={closed} title={t("list.texts")}>
+        {(close) => <EditTexts list={list} close={close} />}
+      </Sheet>
+      <Sheet open={opened === "audience"} onClosed={closed} title={t("audience.title")}>
+        {(close) => <EditAudience list={list} close={close} />}
+      </Sheet>
+      <Sheet open={opened === "share"} onClosed={closed} title={t("share.title")}>
+        {() => <ShareList list={list} />}
+      </Sheet>
     </>
   );
 }
@@ -107,6 +88,7 @@ export function EditAudience({ list, close }: { list: OwnWishlist; close: () => 
         initial={list.audience}
         submit={t("list.save")}
         busy={save.isPending}
+        error={save.error}
         onSubmit={(audience) =>
           save.mutate(
             { method: "PATCH", path: `wishlists/${list.id}`, body: { audience } },
@@ -114,7 +96,6 @@ export function EditAudience({ list, close }: { list: OwnWishlist; close: () => 
           )
         }
       />
-      <Failure error={save.error} />
     </>
   );
 }

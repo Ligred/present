@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, someText } from "../auth/field.js";
 import { Currency } from "../ui/currency.js";
+import { useUnsavedFields } from "../ui/use-unsaved.js";
 import { parsePrice, typedPrice } from "../wishlists/money.js";
 import { fullDay, isDay, localDay } from "./day.js";
 
@@ -19,6 +20,7 @@ export function useEventFields(initial?: Pick<EventDetails, "title" | "date" | "
   const [sum, setSum] = useState(typedPrice(initial?.budget ?? null));
   const [currency, setCurrency] = useState(initial?.budget?.currency ?? "UAH");
   const [asked, setAsked] = useState(false);
+  useUnsavedFields([title, date, sum, currency]);
   const budget = parsePrice(sum, currency);
   // a day that was fine when the event was made may stay as it is
   const isLate = isDay(date) && date < localDay() && date !== initial?.date;

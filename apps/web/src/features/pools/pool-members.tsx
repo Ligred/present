@@ -2,11 +2,11 @@ import type { Pool } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
+import type { Action } from "../ui/action-face.js";
+import { ActionMenu } from "../ui/action-menu.js";
 import { Avatar } from "../ui/avatar.js";
-import { row, softButton } from "../ui/buttons.js";
-import { Confirm } from "../ui/confirm.js";
+import { row } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
-import { Sheet } from "../ui/sheet.js";
 import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
 import { usePoolMoney } from "./pool-progress.js";
 
@@ -134,24 +134,21 @@ function Received({ poolId, member }: { poolId: string; member: Member }) {
 function RemoveMember({ poolId, member }: { poolId: string; member: Member }) {
   const { t } = useTranslation();
   const action = useAction();
-  const title = t("group.actions", { name: member.displayName });
+  const name = member.displayName;
   const path = `pools/${poolId}/members/${member.userId}`;
+  const remove: Action = {
+    icon: "close",
+    label: t("pool.remove"),
+    danger: true,
+    question: {
+      title: t("pool.removeQuestion.title", { name }),
+      body: t(member.received ? "pool.removeQuestion.withMoney" : "pool.removeQuestion.body", {
+        name,
+      }),
+      action: t("pool.remove"),
+    },
+    run: () => action.mutateAsync({ method: "DELETE", path }),
+  };
 
-  return (
-    <Sheet trigger="⋯" triggerLabel={title} className={softButton} title={title}>
-      {() => (
-        <>
-          <Confirm
-            trigger={t("pool.remove")}
-            question={t(member.received ? "pool.removeWithMoney" : "pool.removeQuestion", {
-              name: member.displayName,
-            })}
-            action={t("pool.remove")}
-            onConfirm={() => action.mutate({ method: "DELETE", path })}
-          />
-          <Failure error={action.error} />
-        </>
-      )}
-    </Sheet>
-  );
+  return <ActionMenu label={t("group.actions", { name })} actions={[remove]} />;
 }

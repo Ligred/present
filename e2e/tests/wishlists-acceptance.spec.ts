@@ -215,6 +215,7 @@ test.describe("in English", () => {
     await expect(button(page, "Move to the top")).toHaveCount(0);
     await expect(dialog(page)).not.toContainText(cyrillic);
     await button(page, "Close").click();
+    await expect(dialog(page)).toHaveCount(0);
     await button(page, "List actions").click();
     await expect(button(page, "Name and description")).toBeVisible();
     await expect(dialog(page)).not.toContainText(cyrillic);

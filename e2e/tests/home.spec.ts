@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addWish,
   button,
+  closeSheet,
   dialog,
   expectNoViolations,
   heading,
@@ -64,7 +65,7 @@ test("home leads to the nearest birthday, the gifts, the groups and the people",
   await button(first, "Позначити купленим").click();
   await expect(dialog(first).getByText("Куплено. Оля не бачить.")).toBeVisible();
   await expectNoViolations(first);
-  await button(first, "Закрити").click();
+  await closeSheet(first);
   await expect(giving.getByRole("button", { name: "Чашка, Оля, Куплено" })).toBeVisible();
   await picture(first, "home-giving");
 
