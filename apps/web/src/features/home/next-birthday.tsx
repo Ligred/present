@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useList, useListsOf } from "../../api/wishlists.js";
 import { daysLeft, nextBirthday } from "../groups/birthday.js";
+import { useDayWords } from "../groups/person-line.js";
 import { Icon } from "../shell/icons.js";
 import { useToday } from "../shell/use-today.js";
 import { Avatar } from "../ui/avatar.js";
@@ -49,16 +50,6 @@ export function NextBirthday({ person }: { person: Person }) {
       </span>
     </Link>
   );
-}
-
-function useDayWords() {
-  const { i18n } = useTranslation();
-  const format = new Intl.DateTimeFormat(i18n.language, {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
-  return (date: number) => format.format(date);
 }
 
 /** What waits on the list that the link opens. */

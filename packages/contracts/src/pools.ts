@@ -49,10 +49,17 @@ const poolFields = {
   imageUrl: z.url().nullable(),
 };
 
-/** A pool among others, for someone who is in it. */
+/** How many faces a pool is shown with. */
+export const poolFacesShown = 3;
+
+/** A pool among others, for someone who is in it. Nobody else learns whose faces these are (US5.4). */
 export const poolSummarySchema = z.strictObject({
   ...poolFields,
   organizing: z.boolean(),
+  /** Null once they left and nobody could take over (FR-008). */
+  organizer: personCardSchema.nullable(),
+  /** Of those who are in it now, whoever came first. */
+  faces: z.array(personCardSchema).max(poolFacesShown),
   myPledgeMinor: amount.nullable(),
   /** The organizer has the caller's money. */
   received: z.boolean(),

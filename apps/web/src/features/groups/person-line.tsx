@@ -7,17 +7,20 @@ import { daysLeft, nextBirthday } from "./birthday.js";
 
 type Birthday = NonNullable<Person["birthday"]>;
 
-/** The day and month of a birthday, in words. */
-export function BirthdayDate({ birthday }: { birthday: Birthday }) {
+/** Writes the day and month of a date that `nextBirthday` gives. */
+export function useDayWords() {
   const { i18n } = useTranslation();
   const format = new Intl.DateTimeFormat(i18n.language, {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
   });
-
-  return format.format(nextBirthday(birthday, useToday()).date);
+  return (date: number) => format.format(date);
 }
+
+/** The day and month of a birthday, in words. */
+export const BirthdayDate = ({ birthday }: { birthday: Birthday }) =>
+  useDayWords()(nextBirthday(birthday, useToday()).date);
 
 export function BirthdayLine({
   birthday,

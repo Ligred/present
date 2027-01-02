@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   addWish,
+  bothThemes,
   button,
   chip,
   closeSheet,
@@ -52,6 +53,7 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await button(first, "Скинутися разом").click();
   await expect(first.getByLabel("Скільки треба")).toHaveValue("6500");
   await expect(first.getByLabel("Група")).toContainText("Сім’я");
+  await expect(dialog(first)).toContainText("Отримувач: Оля");
   await expect(dialog(first)).toContainText("Оля не побачить цей збір ніде.");
   await expect(button(first, "Почати збір")).toBeDisabled();
   // the recipient is not somebody to invite
@@ -68,13 +70,18 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await expect(heading(first, "Камера")).toBeVisible();
   await expect(first.getByText(/Отримувач: Оля.*ти організатор/)).toBeVisible();
   await expect(meter(first)).toHaveAttribute("aria-valuenow", "0");
+  await expect(first.getByText("Без фото")).toBeVisible();
+  // nobody has pledged, so there is no money to note yet
+  await expect(heading(first, "Чиї гроші отримано", 2)).toHaveCount(0);
   await expectNoViolations(first);
   await picture(first, "pool-new");
 
   // whoever was invited pledges right under the wish
   await openList(second);
+  await bothThemes(second, "pool-tile");
   await button(second, /Разом.*Камера/).click();
   await chip(second, sum("^1 000 ₴")).click();
+  await expect(second.getByLabel("Або інша сума, ₴")).toHaveValue("1000");
   await expectNoViolations(second);
   await picture(second, "pool-pledge");
   await button(second, sum("^Додати 1 000 ₴")).click();
@@ -84,10 +91,10 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await expect(heading(second, "Камера")).toBeVisible();
   await expect(second.getByText("Гроші ще не передано")).toBeVisible();
   await button(second, "Змінити мій внесок").click();
-  await second.getByLabel("Сума, ₴").fill("0");
+  await second.getByLabel("Або інша сума, ₴").fill("0");
   await button(second, "Додати").click();
   await expect(second.getByText("Напиши суму числом, більшу за нуль.")).toBeVisible();
-  await second.getByLabel("Сума, ₴").fill("1500,50");
+  await second.getByLabel("Або інша сума, ₴").fill("1500,50");
   await button(second, sum("^Зберегти 1 500,50 ₴")).click();
   await expectTold(second, "Внесок враховано");
   await expect(dialog(second)).toHaveCount(0);
@@ -96,8 +103,19 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await picture(second, "pool-member");
 
   await first.reload();
-  await first.getByRole("checkbox", { name: "Гроші отримано: Ірина" }).check();
-  await expect(first.getByText("Гроші передано")).toBeVisible();
+  const money = first.getByRole("checkbox", { name: "Гроші отримано: Ірина", exact: true });
+  await expect(first.getByRole("region", { name: "Чиї гроші отримано" })).toContainText(
+    sum("1 500,50 ₴"),
+  );
+  await expect(first.getByRole("region", { name: "Учасники" })).not.toContainText("Ірина");
+  await money.check();
+  // by keyboard too; a press while the last one is still being saved does nothing
+  for (const checked of [false, true]) {
+    await expect(async () => {
+      await money.press("Space");
+      await expect(money).toBeChecked({ checked, timeout: 500 });
+    }).toPass();
+  }
   // whoever gave the money already is not asked for it again
   await openList(second);
   await button(second, /Разом.*Камера/).click();
@@ -113,27 +131,30 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await confirmWith(first, "Скасувати");
   await closeSheet(first);
   await button(first, "Внести свою частку").click();
-  await first.getByLabel("Сума, ₴").fill("4999,50");
+  await first.getByLabel("Або інша сума, ₴").fill("4999,50");
   await button(first, /^Додати 4/).click();
   await expect(first.getByText("Зібрано всю суму.")).toBeVisible();
-  await expectNoViolations(first);
-  await picture(first, "pool-organizer");
+  await expect(money).toBeChecked();
+  await bothThemes(first, "pool-organizer");
   await first.goto("/gifting?tab=together");
   await first.getByRole("link", { name: /Камера.*зібрано/ }).click();
   await button(first, "Позначити купленим").click();
-  await expect(first.getByText("Подарунок куплено.")).toBeVisible();
+  await expect(first.getByText("Куплено. Дякуємо всім.")).toBeVisible();
 
   await second.getByRole("link", { name: "Деталі збору" }).click();
   await expect(heading(second, "Камера")).toBeVisible();
   await second.reload();
-  await expect(second.getByText("Подарунок куплено.")).toBeVisible();
+  await expect(second.getByText("Куплено. Дякуємо всім.")).toBeVisible();
+  await bothThemes(second, "pool-bought");
   await expect(button(second, "Змінити мій внесок")).toHaveCount(0);
   // back to where they came from
   await second.getByRole("link", { name: "Назад" }).click();
   await expect(second).toHaveURL(/\/lists\//);
   // a finished pool is among what is over
   await second.goto("/gifting?tab=past");
-  await expect(second.getByRole("link", { name: /Камера.*Отримувач: Оля.*куплено/ })).toBeVisible();
+  await expect(
+    second.getByRole("link", { name: /Камера.*Отримувач: Оля, організує Андрій.*куплено/ }),
+  ).toBeVisible();
   await expectNoViolations(second);
   await picture(second, "pools-list");
 
@@ -209,6 +230,9 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
 
   // a guest takes part, and leaves
   await third.goto("/gifting");
+  await expect(third.getByRole("link", { name: "До групи" })).toHaveAttribute("href", /\/groups\//);
+  await expectNoViolations(third);
+  await picture(third, "gifts-empty-guest");
   await third.getByRole("link", { name: "1 незавершений спільний збір" }).click();
   await expect(third.getByRole("link", { name: /Камера.*ще без внеску/ })).toBeVisible();
   await third.getByRole("link", { name: /Камера/ }).click();
@@ -327,12 +351,12 @@ test("a pledge under the wish to a pool that has just been bought is refused alo
   await openList(second);
   await button(second, /Камера/).click();
   // all that is missing, when that is less than the usual sum
-  await expect(second.getByLabel("Сума, ₴")).toHaveValue("300");
+  await expect(second.getByLabel("Або інша сума, ₴")).toHaveValue("300");
   await button(first, "Позначити купленим").click();
-  await expect(first.getByText("Подарунок куплено.")).toBeVisible();
+  await expect(first.getByText("Куплено. Дякуємо всім.")).toBeVisible();
   await button(second, sum("^Додати 300 ₴")).click();
   await expect(dialog(second).getByRole("alert")).toHaveText("Збір уже завершено або скасовано.");
-  await expect(dialog(second)).toContainText("Подарунок куплено.");
+  await expect(dialog(second)).toContainText("Куплено. Дякуємо всім.");
 });
 
 test("a pledge by someone who was removed meanwhile says that the pool is closed to them", async ({
@@ -351,12 +375,12 @@ test("a pledge by someone who was removed meanwhile says that the pool is closed
 
   await openList(second);
   await button(second, /Намет/).click();
-  await expect(second.getByLabel("Сума, ₴")).toHaveValue("300");
+  await expect(second.getByLabel("Або інша сума, ₴")).toHaveValue("300");
   await button(first, "Дії: Ірина").click();
   await button(first, "Прибрати зі збору").click();
   await confirmWith(first, "Прибрати зі збору");
   await expect(button(first, "Дії: Ірина")).toHaveCount(0);
   await button(second, sum("^Додати 300 ₴")).click();
   await expect(dialog(second).getByRole("alert")).toHaveText("Цей збір тобі вже недоступний.");
-  await expect(second.getByLabel("Сума, ₴")).toHaveCount(0);
+  await expect(second.getByLabel("Або інша сума, ₴")).toHaveCount(0);
 });

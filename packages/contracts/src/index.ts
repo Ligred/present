@@ -78,6 +78,7 @@ export {
 export {
   createPoolSchema,
   inviteToPoolSchema,
+  poolFacesShown,
   poolInviteeSchema,
   poolSchema,
   poolSummarySchema,

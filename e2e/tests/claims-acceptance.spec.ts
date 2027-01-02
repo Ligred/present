@@ -40,7 +40,7 @@ test("a closed list takes the reserved gift away and leaves the title of the bou
   await take(friend, /Книжка/);
   await friend.goto("/gifting");
   await button(friend, /Плед.*взято/).click();
-  await button(friend, "Позначити купленим").click();
+  await button(friend, "Куплено").click();
   await expect(button(friend, "Скасувати позначку «куплено»")).toBeVisible();
 
   // chosen by the name of their group, the reader keeps both and is told who else reads (US3.3)

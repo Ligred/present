@@ -61,7 +61,10 @@ test("a gift is taken, bought and let go, and the owner sees nothing", async ({
 
   await first.goto("/gifting");
   await button(first, /Плед.*Отримувач: Оля.*взято/).click();
-  await button(first, "Позначити купленим").click();
+  await expect(dialog(first)).toContainText("Отримувач: Оля");
+  await expectNoViolations(first);
+  await picture(first, "gift-reserved");
+  await button(first, "Куплено").click();
   await expect(button(first, "Скасувати позначку «куплено»")).toBeVisible();
   await expect(dialog(first)).toContainText("Позначено купленим");
   await expectNoViolations(first);

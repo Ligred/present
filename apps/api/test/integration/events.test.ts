@@ -150,6 +150,40 @@ describe("creating an event (US6.1)", () => {
     expect(await mine(andrii)).toMatchObject([{ id: event.id, answer: "yes", peopleCount: 2 }]);
   });
 
+  it("shows a pool on a wish of its person to who is in both, and the wish as taken (#23)", async () => {
+    const { mother, olya, taras, andrii, groupId } = await family();
+    const { id } = await started(andrii, {
+      type: "occasion",
+      groupId,
+      honoreeId: olya.id,
+      people: ids(taras, mother),
+    });
+    const values = { title: "Мої", audience: everyone };
+    const list = await api.call("POST", "wishlists", olya, values);
+    const wish = { title: "Камера" };
+    const item = await api.call("POST", `wishlists/${list.body.id}/items`, olya, wish);
+    const pool = await api.call("POST", "pools", andrii, {
+      itemId: item.body.id,
+      target: budget,
+      groupId,
+      eventId: id,
+      people: ids(taras),
+    });
+    expect(pool.status).toBe(201);
+
+    for (const who of [andrii, taras]) {
+      const { pools } = await read(who, id);
+      expect(pools).toMatchObject([{ title: "Камера", organizer: { userId: andrii.id } }]);
+      expect(pools?.[0]?.faces.map((face) => face.userId).toSorted()).toEqual(
+        ids(andrii, taras).toSorted(),
+      );
+    }
+    expect((await read(mother, id)).pools).toEqual([]);
+    expect((await read(olya, id)).pools).toBeNull();
+    const seen = await api.call("GET", `wishlists/${list.body.id}`, mother);
+    expect(seen.body.items[0]).toMatchObject({ left: 0, pool: { mine: null } });
+  });
+
   it("shows the person it is for who comes, but no budget and no word of pools", async () => {
     const { taras, olya, andrii, groupId } = await family();
     const values = { type: "occasion", groupId, honoreeId: olya.id, people: [andrii.id] };

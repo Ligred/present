@@ -32,7 +32,7 @@ export function PoolProgress({
 
   return (
     <div className="mb-4">
-      <p className="mb-2 font-bold">
+      <p className="mb-2 text-small font-bold">
         <strong className="text-title font-extrabold">{money(pledgedMinor)}</strong>{" "}
         {t("pool.of", { target: money(target.minor) })}
       </p>

@@ -69,7 +69,7 @@ export function MyClaim({
   max,
   owner,
   busy,
-  save: send,
+  save,
 }: {
   claim: Claim;
   wanted: number;
@@ -80,13 +80,6 @@ export function MyClaim({
   save: Save;
 }) {
   const { t } = useTranslation();
-  const [quantity, setQuantity] = useState(claim.quantity);
-  const [asked, setAsked] = useState(false);
-  const save: Save = (next) => {
-    setAsked(false);
-    send(next);
-  };
-  const saved = asked && !busy && quantity === claim.quantity;
 
   return (
     <div className="space-y-2.5">
@@ -94,29 +87,7 @@ export function MyClaim({
         {t(`claim.mine.${claim.status}`, { name: owner })}
       </Banner>
       <Overbooked claim={claim} wanted={wanted} owner={owner} />
-      {max > 1 && (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            save({ ...toPut(claim), quantity });
-            setAsked(true);
-          }}
-        >
-          <Stepper
-            label={t("claim.quantity", { count: max })}
-            beside
-            value={quantity}
-            max={max}
-            onChange={setQuantity}
-          />
-          <button type="submit" className={quietButton} disabled={busy}>
-            {t("claim.saveQuantity")}
-          </button>
-          <p role="status" className="text-center text-small text-ok-text">
-            {saved && t("claim.quantitySaved")}
-          </p>
-        </form>
-      )}
+      <Pieces claim={claim} max={max} busy={busy} save={save} />
       <BoughtButton claim={claim} busy={busy} save={save} />
       <Confirm
         className={wideSoftButton}
@@ -132,6 +103,51 @@ export function MyClaim({
         onChange={(showName) => save({ ...toPut(claim), showName })}
       />
     </div>
+  );
+}
+
+/** How many of several the giver takes; nothing where there is no choice. */
+export function Pieces({
+  claim,
+  max,
+  busy,
+  save,
+}: {
+  claim: Claim;
+  max: number;
+  busy: boolean;
+  save: Save;
+}) {
+  const { t } = useTranslation();
+  const [quantity, setQuantity] = useState(claim.quantity);
+  const [asked, setAsked] = useState<PutClaim>();
+  if (max <= 1) return null;
+  const next = { ...toPut(claim), quantity };
+  // until anything else about the gift is changed
+  const saved = !busy && quantity === claim.quantity && isSame(asked, next);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        save(next);
+        setAsked(next);
+      }}
+    >
+      <Stepper
+        label={t("claim.quantity", { count: max })}
+        beside
+        value={quantity}
+        max={max}
+        onChange={setQuantity}
+      />
+      <button type="submit" className={quietButton} disabled={busy}>
+        {t("claim.saveQuantity")}
+      </button>
+      <p role="status" className="text-center text-small text-ok-text">
+        {saved && t("claim.quantitySaved")}
+      </p>
+    </form>
   );
 }
 
@@ -152,7 +168,7 @@ export function Overbooked({
   ) : null;
 }
 
-export function BoughtButton({ claim, busy, save }: { claim: Claim; busy: boolean; save: Save }) {
+function BoughtButton({ claim, busy, save }: { claim: Claim; busy: boolean; save: Save }) {
   const { t } = useTranslation();
   const status = claim.status === "bought" ? "reserved" : "bought";
 
@@ -168,9 +184,16 @@ export function BoughtButton({ claim, busy, save }: { claim: Claim; busy: boolea
   );
 }
 
-const toPut = ({ quantity, showName, status }: Claim): PutClaim => ({ quantity, showName, status });
+const isSame = (asked: PutClaim | undefined, { quantity, showName, status }: PutClaim) =>
+  asked?.quantity === quantity && asked.showName === showName && asked.status === status;
 
-function NameSwitch({
+export const toPut = ({ quantity, showName, status }: Claim): PutClaim => ({
+  quantity,
+  showName,
+  status,
+});
+
+export function NameSwitch({
   owner,
   checked,
   onChange,

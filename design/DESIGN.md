@@ -100,7 +100,7 @@ Hover, only where there is a pointer: rows and pick rows tint `soft`, cards lift
 - Sheets, windows and dialogs take focus when they open, keep Tab inside, close on Esc and give focus back to the button that opened them. On Android the system Back button closes them too.
 - Safe area: the tab bar, sheets and toasts add `env(safe-area-inset-*)`; full height is `100dvh`.
 - Toasts sit under the header on a phone, so Back and the menu stay free.
-- A wish without a photo shows the `soft` placeholder with a gift icon and the name, in the tile, the wish window, list covers and pools.
+- A wish without a photo shows the `soft` placeholder with a gift icon and the name, in the tile, the wish window and list covers; a pool says “Без фото” there, because its name stands right under it.
 - Names of wishes, people and groups are cut after two lines.
 - Text never declines a person's name and never assumes gender: “Список: Оля”, “Отримувач: Андрій”, “Гроші передано”, “Поза збором”.
 - In a confirm dialog the two buttons say different things: “Залишити” beside “Відкликати”, “Скасувати подію” or “Скасувати збір”.

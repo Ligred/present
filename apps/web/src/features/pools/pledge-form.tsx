@@ -4,7 +4,7 @@ import type { usePledge } from "../../api/pools.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { Failure } from "../ui/failure.js";
 import { Segments } from "../ui/segments.js";
-import { parsePrice, typedPrice } from "../wishlists/money.js";
+import { currencySign, parsePrice, typedPrice } from "../wishlists/money.js";
 import { AmountField, useAmount } from "./amount-field.js";
 import { usePoolMoney } from "./pool-progress.js";
 
@@ -33,7 +33,7 @@ export function PledgeForm({
   pledgeMinor: number | null;
   save: ReturnType<typeof usePledge>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const money = usePoolMoney(pool);
   const { currency } = pool.target;
   const quick = quickAmounts(currency);
@@ -56,6 +56,7 @@ export function PledgeForm({
     >
       <Segments
         label={t("pool.quick")}
+        equal
         options={quick.map((value) => ({
           value,
           label: money(parsePrice(value, currency)?.minor ?? 0),
@@ -64,7 +65,10 @@ export function PledgeForm({
         onChange={amount.setText}
       />
       <div className="mb-4">
-        <AmountField amount={amount} />
+        <AmountField
+          amount={amount}
+          label={t("pool.otherAmount", { sign: currencySign(currency, i18n.language) })}
+        />
       </div>
       <button type="submit" className={primaryButton} disabled={save.isPending}>
         {amount.minor ? t(words, { amount: money(amount.minor) }) : t("pool.addAny")}

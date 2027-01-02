@@ -50,12 +50,12 @@ function Tags({ item, own }: { item: Item; own: boolean }) {
   );
 }
 
-/** The short form for someone who has chosen it already: the picture, the price and the shop. */
-export function ItemFacts({ item }: { item: Pick<Item, "imageUrl" | "price" | "url"> }) {
+/** The short form for someone who has chosen it already: the picture and the price. */
+export function ItemFacts({ item }: { item: Pick<Item, "imageUrl" | "price"> }) {
   return (
     <div className="mb-2 space-y-3">
       <Photo url={item.imageUrl} className="h-56 rounded-photo [&>img]:animate-settle" />
-      <PriceLine price={item.price} url={item.url} />
+      <PriceLine price={item.price} url={null} />
     </div>
   );
 }

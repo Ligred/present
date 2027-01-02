@@ -10,6 +10,8 @@ export interface Action {
   icon: IconName;
   label: string;
   hint?: string;
+  /** What is most likely wanted. */
+  main?: boolean;
   /** Destroys something, or takes it away. */
   danger?: boolean;
   /** Asked before it runs. */
@@ -30,10 +32,13 @@ export function ActionFace({ action, error }: { action: Action | Outside; error?
   const { t } = useTranslation();
   const { icon, label, hint } = action;
   const danger = "danger" in action && action.danger;
+  const main = "main" in action && action.main;
 
   return (
     <span className={`flex min-w-0 flex-1 items-center gap-3 ${danger ? "text-hot" : ""}`}>
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-pill bg-soft">
+      <span
+        className={`flex size-11 shrink-0 items-center justify-center rounded-pill ${main ? "bg-ink text-bg" : "bg-soft"}`}
+      >
         <Icon name={icon} />
       </span>
       <span className="min-w-0 flex-1 break-words">

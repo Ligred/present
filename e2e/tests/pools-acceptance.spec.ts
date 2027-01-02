@@ -67,7 +67,7 @@ test("a pledge that fails can be sent again; one to a cancelled pool cannot (US5
   const address = await startPool(first, /Камера/, "Ірина");
   await second.goto(address);
   await button(second, "Внести свою частку").click();
-  await second.getByLabel("Сума, ₴").fill("750");
+  await second.getByLabel("Або інша сума, ₴").fill("750");
 
   const pledges = /\/api\/pools\/[^/]+\/pledge$/;
   await second.route(pledges, (route) =>
@@ -75,7 +75,7 @@ test("a pledge that fails can be sent again; one to a cancelled pool cannot (US5
   );
   await button(second, /^Додати 750/).click();
   await expect(dialog(second).getByRole("alert")).toHaveText("Щось пішло не так. Спробуй ще раз.");
-  await expect(second.getByLabel("Сума, ₴")).toHaveValue("750");
+  await expect(second.getByLabel("Або інша сума, ₴")).toHaveValue("750");
   await second.unroute(pledges);
   await button(second, /^Додати 750/).click();
   await expect(dialog(second)).toHaveCount(0);
@@ -96,7 +96,7 @@ test("a pledge that fails can be sent again; one to a cancelled pool cannot (US5
   await picture(second, "pool-wish-removed");
 
   await button(second, "Змінити мій внесок").click();
-  await second.getByLabel("Сума, ₴").fill("800");
+  await second.getByLabel("Або інша сума, ₴").fill("800");
   await first.reload();
   await button(first, "Дії зі збором").click();
   await button(first, "Скасувати збір").click();
@@ -134,10 +134,10 @@ test("a long name fits a narrow phone, in English too, and passes on when its or
   );
   expect(await fits()).toBe(true);
   await button(second, "Add my share").click();
-  await second.getByLabel("Amount, ₴").fill("0");
+  await second.getByLabel("Or another amount, ₴").fill("0");
   await button(second, "Add").click();
   await expect(second.getByText("Write the amount as a number above zero.")).toBeVisible();
-  await second.getByLabel("Amount, ₴").fill("1250.50");
+  await second.getByLabel("Or another amount, ₴").fill("1250.50");
   await button(second, "Add ₴1,250.50").click();
   await expect(second.getByText("Your pledge is counted.", { exact: false })).toBeVisible();
   await expectNoViolations(second);

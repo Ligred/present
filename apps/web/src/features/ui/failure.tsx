@@ -40,7 +40,7 @@ export function Failure({
   error: Error | null;
   onRetry?: () => void;
   /** Said when what was asked for is not there, or not for them. */
-  gone?: "pool.gone" | undefined;
+  gone?: "pool.gone" | "claim.gone" | undefined;
 }) {
   const { t } = useTranslation();
 

@@ -155,7 +155,7 @@ function useMark() {
   return (item: ReaderItem): TileMark | undefined => {
     if (item.pool) {
       return item.pool.mine
-        ? { tone: "left", label: t("claim.together") }
+        ? { tone: "left", label: t("claim.together"), faces: item.pool.mine.faces }
         : { tone: "taken", label: t("pool.badge") };
     }
     if (item.mine) return { tone: "mine", label: t(`claim.badge.${item.mine.status}`) };
