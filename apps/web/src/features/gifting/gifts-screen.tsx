@@ -76,7 +76,7 @@ function MyGifts() {
               search={{ tab: "together" }}
               className="flex min-h-11 items-center justify-center font-bold underline underline-offset-4"
             >
-              {t("gifting.openPools", { total: open })}
+              {t("gifting.openPools", { count: open })}
             </Link>
           )}
         </EmptyList>
@@ -174,10 +174,10 @@ function GiftWords({ gift }: { gift: Gift }) {
     name !== undefined && t("gifting.for", { name }),
     gift.state === "listed" &&
       (gift.wanted > 1 || gift.claim.quantity > 1) &&
-      t("gifting.pieces", { mine: gift.claim.quantity, wanted: gift.wanted }),
+      t("gifting.pieces", { mine: gift.claim.quantity, count: gift.wanted }),
     gift.state !== "listed" &&
       gift.claim.quantity > 1 &&
-      t("gifting.amount", { mine: gift.claim.quantity }),
+      t("item.pieces", { count: gift.claim.quantity }),
     gift.state !== "listed" && t(`gifting.${gift.state}`),
   ].filter(Boolean);
 

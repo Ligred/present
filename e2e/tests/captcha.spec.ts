@@ -15,7 +15,7 @@ const script = "https://challenges.cloudflare.com/**";
 test("a check that did not load says so, and works without a reload (#29)", async ({ page }) => {
   await page.route(script, (route) => route.abort());
   await page.goto("/welcome");
-  await button(page, "Увійти поштою").click();
+  await button(page, "Увійти з поштою").click();
   await page.getByLabel("Пошта").fill(seeded.email);
   await page.getByLabel("Пароль").fill(seeded.password);
   await expect(page.getByRole("alert")).toContainText("Перевірка не завантажилась.");
@@ -34,7 +34,7 @@ test("a check that did not load says so, and works without a reload (#29)", asyn
 test("a check that did not load is asked for again with the connection (#29)", async ({ page }) => {
   await page.route(script, (route) => route.abort());
   await page.goto("/welcome");
-  await button(page, "Увійти поштою").click();
+  await button(page, "Увійти з поштою").click();
   await expect(page.getByRole("alert")).toBeVisible();
   await page.unroute(script);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));

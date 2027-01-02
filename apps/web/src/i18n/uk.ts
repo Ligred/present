@@ -2,7 +2,7 @@ export const uk = {
   auth: {
     pitch: "Списки бажань, у яких сюрприз лишається сюрпризом.",
     google: "Увійти з Google",
-    withEmail: "Увійти поштою",
+    withEmail: "Увійти з поштою",
     name: "Ім’я",
     email: "Пошта",
     password: "Пароль",
@@ -152,7 +152,7 @@ export const uk = {
     connections: "Усі мої групи",
     link: "Усі, хто має посилання",
     hint: {
-      private: "Ніхто інший не побачить",
+      private: "Ніхто інший не побачить.",
       selected: "Лише ті, кого позначиш",
       connections: "І ті, хто приєднається пізніше",
       link: "Читати можна без входу. Твої групи побачать список, лише коли відкриють посилання.",
@@ -162,7 +162,14 @@ export const uk = {
     releases:
       "Якщо хтось втратить доступ до списку, взяте звільниться. Куплене лишиться за тим, хто купив. Спільні збори продовжаться без тих, хто втратить доступ, або скасуються.",
     group: "група «{{name}}»",
-    more: "ще {{total}}",
+    moreGroups_one: "ще {{count}} група",
+    moreGroups_few: "ще {{count}} групи",
+    moreGroups_many: "ще {{count}} груп",
+    moreGroups_other: "ще {{count}} групи",
+    morePeople_one: "ще {{count}} людина",
+    morePeople_few: "ще {{count}} людини",
+    morePeople_many: "ще {{count}} людей",
+    morePeople_other: "ще {{count}} людини",
     now: {
       private: "Бачу тільки я",
       selected: "Бачать: {{names}}",
@@ -211,7 +218,11 @@ export const uk = {
     priority: "Наскільки хочеться",
     wants: { high: "Дуже", normal: "Хочу", low: "Колись" },
     wanted: { high: "Дуже хочеться", normal: "Хочеться", low: "Колись" },
-    pieces: "Кількість: {{total}}",
+    theyWant: { high: "Дуже хоче", normal: "Хоче", low: "Колись" },
+    pieces_one: "{{count}} штука",
+    pieces_few: "{{count}} штуки",
+    pieces_many: "{{count}} штук",
+    pieces_other: "{{count}} штуки",
     openShop: "Відкрити в магазині: {{shop}}",
     faults: {
       url: "Це не схоже на адресу сторінки.",
@@ -258,7 +269,15 @@ export const uk = {
     forOneHint: "Спрацює один раз.",
     active: "Активні запрошення",
     mine: "Посилання від тебе",
-    until: "Діє до {{date}} · приєдналося: {{uses}}",
+    works_one: "Діє ще {{count}} день",
+    works_few: "Діє ще {{count}} дні",
+    works_many: "Діє ще {{count}} днів",
+    works_other: "Діє ще {{count}} дня",
+    worksToday: "Діє лише сьогодні",
+    joined_one: "{{count}} вхід",
+    joined_few: "{{count}} входи",
+    joined_many: "{{count}} входів",
+    joined_other: "{{count}} входу",
     revoke: "Відкликати",
     revokeQuestion: {
       title: "Відкликати запрошення?",
@@ -286,19 +305,19 @@ export const uk = {
     google: "Додати Google",
     exists: "Такий акаунт уже є.",
     existsHint:
-      "Увійди в нього, і групи, списки й подарунки гостя перейдуть туди. Гість буде видалений.",
+      "Увійди в нього, і групи, списки й подарунки гостя перейдуть туди. Гостя буде видалено.",
     merge: "Увійти й перенести",
     notMoved:
       "Гостьові групи, списки й подарунки ще не перейшли сюди. До того не виходь з акаунта й не закривай цю вкладку.",
     mergeGoogle: "Увійти з Google й перенести",
     delete: "Видалити акаунт",
     deleteWarning:
-      "Списки зникнуть, узяті тобою подарунки звільняться, внески у зборах приберуться, а події, які ти організуєш, скасуються. Групи перейдуть до інших учасників. Якщо в тебе є чужі гроші зі збору, спершу поверни або передай їх. Жеребкування з твоєю участю доведеться провести заново. Це назавжди.",
+      "Списки зникнуть, узяті тобою подарунки звільняться, внески зі зборів зникнуть, а події, які ти організуєш, скасуються. Групи перейдуть до інших учасників. Якщо в тебе є чужі гроші зі збору, спершу поверни або передай їх. Жеребкування з твоєю участю доведеться провести заново. Це назавжди.",
     deleteWord: "видалити",
     deleteConfirm: "Напиши «{{word}}», щоб підтвердити",
     deleteFinal: "Видалити назавжди",
     signOutGuest: {
-      title: "Вийти з гостя?",
+      title: "Вийти з гостьового доступу?",
       body: "Повернутися вже не вийде.",
     },
   },
@@ -315,10 +334,11 @@ export const uk = {
     soon: "Скоро свята",
     hello: "Привіт, {{name}}",
     helloYou: "Привіт",
-    tomorrow: "завтра",
-    inDays: "через {{days}} дн.",
     birthday: "День народження, {{date}}",
-    wishes: "Бажань: {{total}}, вільних: {{free}}",
+    free_one: "{{count}} вільне",
+    free_few: "{{count}} вільні",
+    free_many: "{{count}} вільних",
+    free_other: "{{count}} вільного",
     noLists: "Відкритих списків ще немає",
     giving: "Ти даруєш",
     allGifts: "Усі подарунки",
@@ -335,10 +355,13 @@ export const uk = {
     noGroupHint: "Попроси в рідних нове запрошення, щоб бачити їхні бажання.",
   },
   lists: {
-    title: "Списки",
+    title: "Мої списки",
     empty: "Ще немає списків",
     emptyHint: "Список бажань бачать лише ті, кого ти обереш.",
-    items: "Бажань: {{total}}",
+    items_one: "{{count}} бажання",
+    items_few: "{{count}} бажання",
+    items_many: "{{count}} бажань",
+    items_other: "{{count}} бажання",
   },
   add: {
     title: "Додати",
@@ -375,9 +398,16 @@ export const uk = {
     },
     release: "Звільнити",
     taken: "Вже дарують",
-    takenBy: "Вже дарують: {{names}}",
-    overbooked:
-      "{{name}} тепер хоче {{wanted}} шт., а взято більше. Якщо ще не куплено, можна звільнити своє.",
+    giver: "Дарує {{name}}",
+    givers: "Дарують: {{names}}",
+    overbooked_one:
+      "{{name}} тепер хоче {{count}} штуку, а взято більше. Якщо ще не куплено, можна звільнити своє.",
+    overbooked_few:
+      "{{name}} тепер хоче {{count}} штуки, а взято більше. Якщо ще не куплено, можна звільнити своє.",
+    overbooked_many:
+      "{{name}} тепер хоче {{count}} штук, а взято більше. Якщо ще не куплено, можна звільнити своє.",
+    overbooked_other:
+      "{{name}} тепер хоче {{count}} штуки, а взято більше. Якщо ще не куплено, можна звільнити своє.",
     status: { reserved: "взято", bought: "куплено" },
     badge: { reserved: "Даруєш ти", bought: "Куплено тобою" },
     filter: "Які бажання показати",
@@ -412,6 +442,7 @@ export const uk = {
     pledged: "Зібрано",
     missing: "Лишилося зібрати: {{amount}}",
     complete: "Зібрано всю суму.",
+    collected: "зібрано",
     quick: "Швидкий вибір суми",
     add: "Додати {{amount}}",
     addAny: "Додати",
@@ -495,7 +526,7 @@ export const uk = {
     nonePast: "Минулих подій немає",
     nonePastHint: "Події, які вже відбулися, будуть тут.",
     noneAhead: "Найближчих подій немає.",
-    santaHint: "Кожен таємно дарує одному",
+    santaHint: "Кожен таємно дарує одній людині",
     santaName: "Наприклад, «Новий рік»",
     occasion: "Свято",
     occasionHint: "День народження, ювілей, новосілля",
@@ -512,8 +543,8 @@ export const uk = {
     forMe: "Це моє свято",
     for: "для: {{name}}",
     upTo: "до {{amount}}",
-    people: "людей: {{total}}",
-    honoreeSees: "{{name}} побачить подію і хто прийде. Бюджет і спільні збори лишаться в секреті.",
+    honoreeSees:
+      "{{name}} побачить подію й тих, хто прийде. Бюджет і спільні збори лишаться в секреті.",
     mineSees: "Запрошені зможуть збирати на подарунок разом, але тобі ці збори не покажуть.",
     needThree: "Для жеребкування мають погодитися щонайменше троє.",
     mark: {
@@ -587,8 +618,14 @@ export const uk = {
     drawQuestion: "Провести жеребкування?",
     redrawQuestion: "Перекинути заново?",
     allChange: "Усі пари заміняться, попередні вже не діятимуть.",
-    inDraw: "Беруть участь: {{total}}.",
-    silent: "Ще не відповіли: {{total}}. У жеребкування вони не потраплять.",
+    inDraw_one: "Бере участь {{count}} людина.",
+    inDraw_few: "Беруть участь {{count}} людини.",
+    inDraw_many: "Беруть участь {{count}} людей.",
+    inDraw_other: "Беруть участь {{count}} людини.",
+    silent_one: "Ще не відповіла {{count}} людина. Без відповіді в жеребкування не потрапити.",
+    silent_few: "Ще не відповіли {{count}} людини. Без відповіді в жеребкування не потрапити.",
+    silent_many: "Ще не відповіли {{count}} людей. Без відповіді в жеребкування не потрапити.",
+    silent_other: "Ще не відповіли {{count}} людини. Без відповіді в жеребкування не потрапити.",
     fewChoices:
       "Через винятки в когось лишається зовсім мало вибору, тож дехто зможе здогадатися, хто кому дарує.",
     guessable: "Коли вас лише троє, кожен зможе здогадатися, хто кому дарує.",
@@ -596,7 +633,7 @@ export const uk = {
     done: "Готово. Кожен бачить лише свого отримувача, ти також. Напиши учасникам, щоб глянули: застосунок не надсилає сповіщень.",
     broken: "Після жеребкування змінився склад учасників або винятки. Пари треба скласти заново.",
     exclusions: "Хто кому не дарує",
-    exclusionsHint: "Наприклад, пари, які й так щось дарують одне одному. Бачиш тільки ти.",
+    exclusionsHint: "Наприклад, пари, які й так щось дарують одне одному. Це бачиш тільки ти.",
     pair: "{{one}} і {{other}}",
     removePair: "Прибрати пару: {{one}} і {{other}}",
     removePairQuestion: "Прибрати виняток?",
@@ -618,11 +655,16 @@ export const uk = {
     empty: "Поки нічого не взято",
     emptyHint: "Відкрий чийсь список і познач, що подаруєш.",
     toPeople: "До людей",
-    openPools: "Незавершені спільні збори: {{total}}",
+    openPools_one: "{{count}} незавершений спільний збір",
+    openPools_few: "{{count}} незавершені спільні збори",
+    openPools_many: "{{count}} незавершених спільних зборів",
+    openPools_other: "{{count}} незавершеного спільного збору",
     toList: "Список: {{title}}",
     for: "Отримувач: {{name}}",
-    pieces: "{{mine}} із {{wanted}} шт.",
-    amount: "{{mine}} шт.",
+    pieces_one: "{{mine}} із {{count}} штуки",
+    pieces_few: "{{mine}} із {{count}} штук",
+    pieces_many: "{{mine}} із {{count}} штук",
+    pieces_other: "{{mine}} із {{count}} штуки",
     removed: "більше не в списку",
     removedHint: "Цього бажання більше немає в списку. Тобі вирішувати, чи дарувати.",
     closed: "список для тебе закрито",
@@ -636,12 +678,22 @@ export const uk = {
   },
   people: {
     newGroup: "Нова група",
-    connections: "Люди в твоїх групах",
-    members: "Учасників: {{total}}",
-    today: "сьогодні",
-    daysLeft: "ще {{days}} дн.",
+    connections: "Люди у твоїх групах",
+    total_one: "{{count}} людина",
+    total_few: "{{count}} людини",
+    total_many: "{{count}} людей",
+    total_other: "{{count}} людини",
     title: "Люди",
-    empty: "Тут будуть твої групи та люди в них.",
+    empty: "Ще немає груп",
+    emptyHint: "Група показує, хто чиї бажання бачить.",
+  },
+  days: {
+    today: "сьогодні",
+    tomorrow: "завтра",
+    in_one: "через {{count}} день",
+    in_few: "через {{count}} дні",
+    in_many: "через {{count}} днів",
+    in_other: "через {{count}} дня",
   },
   profile: {
     birthday: "День народження",
@@ -664,7 +716,7 @@ export const uk = {
     themeDark: "Темна",
     language: "Мова",
     install: "Встановити застосунок",
-    installIos: "Щоб встановити, відкрий «Поділитися» і вибери «На початковий екран».",
+    installIos: "Щоб встановити, відкрий «Поділитися» й обери «На початковий екран».",
   },
   offline: {
     title: "Немає зв’язку",
@@ -678,4 +730,12 @@ export const uk = {
   notFound: { title: "Нічого немає", body: "Такої сторінки не існує.", home: "На головну" },
 };
 
+/** The same keys for a language that counts without the forms for a few and for many. */
+type TwoForms<Texts> = {
+  [
+    Key in keyof Texts as Key extends `${string}_${"few" | "many"}` ? never : Key
+  ]: Texts[Key] extends string ? string : TwoForms<Texts[Key]>;
+};
+
 export type Translation = typeof uk;
+export type EnglishTranslation = TwoForms<Translation>;

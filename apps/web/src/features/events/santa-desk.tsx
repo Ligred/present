@@ -61,8 +61,8 @@ function Draw({
   const name = t(drawn ? "santa.redraw" : "santa.draw");
   const details = [
     drawn && t("santa.allChange"),
-    t("santa.inDraw", { total: coming }),
-    silent > 0 && t("santa.silent", { total: silent }),
+    t("santa.inDraw", { count: coming }),
+    silent > 0 && t("santa.silent", { count: silent }),
     hint && t(hint),
   ].filter(Boolean);
 

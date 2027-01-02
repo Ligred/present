@@ -4,7 +4,7 @@ import { homeTitle } from "./home-title.js";
 
 const screens = [
   { path: "/", uk: homeTitle.uk, en: homeTitle.en, tab: "Home" },
-  { path: "/lists", uk: "Списки", en: "Lists", tab: "Lists" },
+  { path: "/lists", uk: "Мої списки", en: "My lists", tab: "Lists" },
   { path: "/new", uk: "Додати", en: "Add", tab: "Add" },
   { path: "/gifting", uk: "Я дарую", en: "I am giving", tab: "Giving" },
   { path: "/people", uk: "Люди", en: "People", tab: "People" },

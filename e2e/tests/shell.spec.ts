@@ -46,7 +46,7 @@ test.describe("shell in Ukrainian", () => {
   }) => {
     const title = page.getByRole("heading", { level: 1 });
     await page.goto("/lists");
-    await expect(page).toHaveTitle("Списки · present");
+    await expect(page).toHaveTitle("Мої списки · present");
     // whoever has just opened the app starts at the top of the page
     await expect(title).not.toBeFocused();
 
@@ -156,7 +156,7 @@ test.describe("installable and offline", () => {
     await expect(heading(page, "Немає зв’язку")).toBeVisible();
 
     await context.setOffline(false);
-    await expect(heading(page, "Списки")).toBeVisible();
+    await expect(heading(page, "Мої списки")).toBeVisible();
   });
 
   test.describe("signed out", () => {
@@ -180,7 +180,7 @@ test.describe("installable and offline", () => {
 
     test("what was typed to sign in waits for the connection (#35)", async ({ page, context }) => {
       await page.goto("/welcome");
-      await page.getByRole("button", { name: "Увійти поштою" }).click();
+      await page.getByRole("button", { name: "Увійти з поштою" }).click();
       await page.getByLabel("Пошта").fill("alice@example.test");
       await context.setOffline(true);
       await expect(heading(page, "Немає зв’язку")).toBeVisible();

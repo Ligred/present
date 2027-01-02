@@ -112,9 +112,9 @@ test("a deleted account takes its lists with it, and does not sign in again (FR-
   await expectNoViolations(page);
   await picture(page, "settings-delete");
   await final.click();
-  await expect(button(page, "Увійти поштою")).toBeVisible();
+  await expect(button(page, "Увійти з поштою")).toBeVisible();
   await page.goto("/lists");
-  await expect(button(page, "Увійти поштою")).toBeVisible();
+  await expect(button(page, "Увійти з поштою")).toBeVisible();
 
   // the group passed on, and the bought gift stays among what is over, with its title only
   await friend.goto("/people");

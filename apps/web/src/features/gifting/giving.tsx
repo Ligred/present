@@ -124,7 +124,7 @@ export function Overbooked({
   const { t } = useTranslation();
   return claim.overbooked ? (
     <p className="mb-3 rounded-button bg-soft p-4">
-      {t("claim.overbooked", { name: owner, wanted })}
+      {t("claim.overbooked", { name: owner, count: wanted })}
     </p>
   ) : null;
 }

@@ -9,6 +9,16 @@ export function usePoolMoney({ target }: Pick<PoolSummary, "target">) {
   return (minor: number) => formatPrice({ minor, currency: target.currency }, i18n.language);
 }
 
+/** How a pool stands, for a row or a card: what is pledged of what is needed, until it is all there. */
+export function usePoolState(pool: PoolSummary) {
+  const { t } = useTranslation();
+  const money = usePoolMoney(pool);
+  const { pledgedMinor, target } = pool;
+  const collected = pledgedMinor >= target.minor;
+  const words = collected ? t("pool.collected") : `${money(pledgedMinor)} / ${money(target.minor)}`;
+  return { collected, words };
+}
+
 /** How much is pledged, of how much, and what is still missing (US5.2). */
 export function PoolProgress({
   pool,

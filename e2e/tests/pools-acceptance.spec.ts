@@ -145,7 +145,7 @@ test("a long name fits a narrow phone, in English too, and passes on when its or
 
   // the owner of the group, whom the present is for, removes the organizer and learns nothing
   await page.goto("/people");
-  await page.getByRole("link", { name: /Сім’я Учасників/ }).click();
+  await page.getByRole("link", { name: /Сім’я \d+ люд/ }).click();
   await button(page, "Дії: Андрій").click();
   await button(page, "Прибрати з групи").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Прибрати з групи" }).click();

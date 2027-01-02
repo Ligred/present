@@ -51,7 +51,7 @@ test.describe("in Ukrainian", () => {
     await button(host, "Нова група").click();
     await host.getByLabel("Назва").fill("Сім’я");
     await host.getByRole("radio", { name: "Дім" }).check();
-    await button(host, "Створити групу").click();
+    await dialog(host).getByRole("button", { name: "Створити групу" }).click();
     await button(host, "Запросити").click();
     await button(host, "Створити посилання").click();
     const guest = await visitor(browser);
@@ -190,11 +190,11 @@ test.describe("in English", () => {
     const title = unique("Home");
     const cyrillic = /[\u0400-\u04FF]/;
     await page.goto("/lists");
-    await expect(heading(page, "Lists")).toBeVisible();
+    await expect(heading(page, "My lists")).toBeVisible();
     await button(page, "New list").click();
     await page.getByLabel("Name").fill(title);
     await button(page, "Next: who sees it").click();
-    await expect(dialog(page)).toContainText("Reading works without signing in");
+    await expect(dialog(page)).toContainText("Anyone can read it without signing in");
     await expect(dialog(page)).not.toContainText(cyrillic);
     await dialog(page).getByRole("radio", { name: "Only me" }).check();
     await button(page, "Create list").click();

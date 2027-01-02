@@ -1,11 +1,11 @@
-import { expect, test, type Page, type Request } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 import { newEmail } from "./account.js";
 import { button, dialog, expectNoViolations, heading, picture, signUp, visitor } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
 /** Presses the button of a form whose name is two spaces: the field refuses, and nothing is sent. */
-async function expectRefused(page: Page, label: string, submit: string) {
+async function expectRefused(page: Page, label: string, submit: Locator) {
   const name = page.getByLabel(label, { exact: true });
   await name.fill("  ");
   let sent = 0;
@@ -13,7 +13,7 @@ async function expectRefused(page: Page, label: string, submit: string) {
     if (request.method() !== "GET" && /\/(api|auth\/v1)\//.test(request.url())) sent += 1;
   };
   page.on("request", count);
-  await button(page, submit).click();
+  await submit.click();
   await expect(name).toBeFocused();
   expect(await name.evaluate((input: HTMLInputElement) => input.validity.patternMismatch)).toBe(
     true,
@@ -24,31 +24,32 @@ async function expectRefused(page: Page, label: string, submit: string) {
 
 test("a name of only spaces does not pass any form (#38)", async ({ page, browser }) => {
   await page.goto("/welcome");
-  await button(page, "Увійти поштою").click();
+  await button(page, "Увійти з поштою").click();
   await button(page, "Створити акаунт").click();
   await page.getByLabel("Пошта").fill(newEmail());
   await page.getByLabel("Пароль").fill("a-password-123");
-  await expectRefused(page, "Ім’я", "Зареєструватися");
+  await expectRefused(page, "Ім’я", button(page, "Зареєструватися"));
 
   await page.goto("/welcome");
   await signUp(page, "Оля");
   await page.goto("/people");
   await button(page, "Нова група").click();
-  await expectRefused(page, "Назва", "Створити групу");
+  const create = dialog(page).getByRole("button", { name: "Створити групу" });
+  await expectRefused(page, "Назва", create);
   await page.getByLabel("Назва").fill("Сім’я");
-  await button(page, "Створити групу").click();
+  await create.click();
   await expect(heading(page, "🏡 Сім’я")).toBeVisible();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   const link = await dialog(page).getByLabel("Посилання").inputValue();
   await page.goto("/profile");
-  await expectRefused(page, "Ім’я", "Зберегти");
+  await expectRefused(page, "Ім’я", button(page, "Зберегти"));
 
   const guest = await visitor(browser);
   await guest.goto(link);
   await button(guest, "Продовжити як гість").click();
   await expect(button(guest, "Приєднатися")).toBeEnabled();
-  await expectRefused(guest, "Ім’я", "Приєднатися");
+  await expectRefused(guest, "Ім’я", button(guest, "Приєднатися"));
 });
 
 test("an account without a name is asked for one on Home (#38)", async ({ page }) => {

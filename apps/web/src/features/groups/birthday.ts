@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+
 const dayMs = 24 * 60 * 60 * 1000;
 
 /** The date a birthday falls on in a year; 29 February is the 28th when there is none. */
@@ -14,3 +16,7 @@ export function nextBirthday(birthday: { month: number; day: number }, now: Date
   const date = thisYear >= today ? thisYear : inYear(now.getFullYear() + 1, birthday);
   return { date, days: (date - today) / dayMs };
 }
+
+/** The same words for the days ahead everywhere: today, tomorrow, in 5 days. */
+export const daysLeft = (t: TFunction, days: number): string =>
+  days < 2 ? t(days ? "days.tomorrow" : "days.today") : t("days.in", { count: days });

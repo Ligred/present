@@ -15,7 +15,7 @@ setup("sign in once for the signed-in tests in English", async ({ browser }) => 
   // the first request makes the profile, in the language of the app
   const page = await (await browser.newContext({ locale: "en-US" })).newPage();
   await page.goto("/");
-  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByRole("button", { name: "Sign in with email" }).click();
   await page.getByLabel("Email").fill(english.email);
   await page.getByLabel("Password").fill(seeded.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

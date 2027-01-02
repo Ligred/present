@@ -186,8 +186,8 @@ describe("the nearest birthday", () => {
       ...lists(olya, wishes),
     });
     expect(words).toContain("Скоро свята");
-    expect(words).toContain("через 12 дн.");
-    expect(words).toContain("Бажань: 3, вільних: 2");
+    expect(words).toContain("через 12 днів");
+    expect(words).toContain("3 бажання, 2 вільні");
     expect(html.split(`/people/${olya.userId}`)).toHaveLength(2);
     expect(part("Близькі")).not.toContain("Оля");
     inOrder(part("Близькі") ?? "", ["Ірина", "Тарас"]);
@@ -197,8 +197,8 @@ describe("the nearest birthday", () => {
     for (const [days, expected] of [
       [0, "сьогодні"],
       [1, "завтра"],
-      [2, "через 2 дн."],
-      [60, "через 60 дн."],
+      [2, "через 2 дні"],
+      [60, "через 60 днів"],
     ] as const) {
       const olya = person("Оля", days);
       expect(home({ people: [olya], ...lists(olya, []) }).words.toLowerCase()).toContain(expected);
@@ -231,7 +231,7 @@ describe("the nearest birthday", () => {
     expect(home({ people: [olya], ...lists(olya, []) }).words).not.toContain("вільних");
     // still on its way, and failed
     for (const more of [{}, lists(olya, undefined)]) {
-      expect(home({ people: [olya], ...more }).words).toContain("через 5 дн.");
+      expect(home({ people: [olya], ...more }).words).toContain("через 5 днів");
     }
   });
 });
@@ -375,7 +375,7 @@ describe("what helps to go on", () => {
       [`wishlist/${empty}`]: { role: "reader", id: empty, items: [] },
       [`wishlist/${full}`]: { role: "reader", id: full, items },
     });
-    expect(words).toContain("Бажань: 1, вільних: 1");
+    expect(words).toContain("1 бажання, 1 вільне");
   });
 
   it("only what is near and not cancelled is coming up", () => {

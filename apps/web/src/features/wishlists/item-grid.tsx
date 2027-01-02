@@ -38,9 +38,20 @@ const photoTone = {
   left: "",
 };
 
-export function Tile({ item, mark }: { item: Item; mark?: TileMark | undefined }) {
+export function Tile({
+  item,
+  mark,
+  own = false,
+}: {
+  item: Item;
+  mark?: TileMark | undefined;
+  own?: boolean;
+}) {
   const { t } = useTranslation();
-  const wanted = wantedAs(item.priority) === "high" ? t("item.wanted.high") : undefined;
+  const wanted =
+    wantedAs(item.priority) === "high"
+      ? t(own ? "item.wanted.high" : "item.theyWant.high")
+      : undefined;
   // whose it is matters more than how much it is wanted
   const badge = mark?.label ?? wanted;
 

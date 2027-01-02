@@ -14,7 +14,7 @@ const heading = (page: Page, name: string | RegExp) =>
 async function signOut(page: Page) {
   await page.goto("/profile");
   await page.getByRole("button", { name: "Вийти" }).click();
-  await expect(page.getByRole("button", { name: "Увійти поштою" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Увійти з поштою" })).toBeVisible();
 }
 
 async function expectOnlyPassword(page: Page, email: string, wrong: string, right: string) {
@@ -65,7 +65,7 @@ test.describe("US1.2: register, confirm by code, sign in, reset", () => {
     await expect(heading(page, homeTitle.uk)).toBeVisible();
     await signOut(page);
 
-    await page.getByRole("button", { name: "Увійти поштою" }).click();
+    await page.getByRole("button", { name: "Увійти з поштою" }).click();
     await page.getByRole("button", { name: "Не пам’ятаю пароль" }).click();
     await page.getByLabel("Пошта").fill(email);
     // the auth server sends at most one email a second to an address
@@ -102,7 +102,7 @@ test.describe("US1.4: back to the opened link after signing in", () => {
     await confirm(page, await emailCode(email));
 
     await expect(page).toHaveURL("/lists#share-token");
-    await expect(heading(page, "Списки")).toBeVisible();
+    await expect(heading(page, "Мої списки")).toBeVisible();
   });
 });
 
