@@ -87,9 +87,9 @@ it.each([
   process.env.TZ = place;
   vi.setSystemTime(new Date(before));
   const { shown, close } = open(birthday);
-  expect(shown[0]).toContain("people.daysLeft 2");
+  expect(shown[0]).toContain("days.in 2");
   vi.advanceTimersByTime(60_000);
   expect(shown).toHaveLength(2);
-  expect(shown[1]).toContain("people.daysLeft 1");
+  expect(shown[1]).toContain("days.tomorrow");
   close();
 });
