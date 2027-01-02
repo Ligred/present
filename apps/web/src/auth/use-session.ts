@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { hasSession, supabase } from "./supabase.js";
+import { hasSession, readSession, supabase } from "./supabase.js";
 
 /** Whether someone is signed in; undefined until that is known. */
 export function useSession(): boolean | undefined {
@@ -12,4 +12,17 @@ export function useSession(): boolean | undefined {
   }, []);
 
   return session;
+}
+
+/** The address of the account that is signed in, once it is known; a guest has none. */
+export function useAccountEmail(): string | undefined {
+  const [email, setEmail] = useState<string>();
+
+  useEffect(() => {
+    void readSession().then((session) => {
+      if (session && session !== "asleep") setEmail(session.user.email);
+    });
+  }, []);
+
+  return email;
 }

@@ -54,9 +54,9 @@ let visitors = 0;
  * Another person in their own browser profile and at their own address, because opening
  * invites is limited per address.
  */
-export async function visitor(browser: Browser) {
+export async function visitor(browser: Browser, locale = "uk-UA") {
   const context = await browser.newContext({
-    locale: "uk-UA",
+    locale,
     storageState: { cookies: [], origins: [] },
   });
   visitors += 1;
@@ -97,7 +97,7 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   await friend.goto(await page.getByLabel("Посилання").inputValue());
-  await button(friend, "Увійти або зареєструватися").click();
+  await button(friend, "Увійти або зареєструватись").click();
   await signUp(friend, name);
   await button(friend, "Приєднатися").click();
   await expect(heading(friend, "🏡 Сім’я")).toBeVisible();
@@ -120,7 +120,7 @@ export async function party(owner: Page, browser: Browser) {
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
   await second.goto(await owner.getByLabel("Посилання").inputValue());
-  await button(second, "Увійти або зареєструватися").click();
+  await button(second, "Увійти або зареєструватись").click();
   await signUp(second, "Ірина");
   await button(second, "Приєднатися").click();
   await expect(heading(second, "🏡 Сім’я")).toBeVisible();

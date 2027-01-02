@@ -1,98 +1,106 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { supabase } from "../../auth/supabase.js";
+import { productName } from "../shell/use-page.js";
 import { Captcha } from "./captcha.js";
-import { primaryButton, quietButton } from "./field.js";
-import { needsCaptcha, showsCodeHint, type FormStep } from "./flow.js";
+import { FormError, FormPage, HeroPage, StepTitle } from "./entry-page.js";
+import { primaryButton, quietButton, secondButton } from "./field.js";
+import { fieldOf, fieldsOf, showsCodeHint, type FormStep } from "./flow.js";
+import { GoogleButton, isGoogleOn } from "./google-button.js";
 import { StepFields } from "./step-fields.js";
 import { useAuthFlow } from "./use-auth-flow.js";
 
-// the product name is the same in every language, so it is not a translation
-const productName = "present";
-
 type Flow = ReturnType<typeof useAuthFlow>;
 
-/** A screen reader and the keyboard start at the top of each new step. */
-function StepHeading({ className, children }: { className: string; children: string }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), [children]);
-
-  return (
-    <h1 ref={heading} tabIndex={-1} className={`outline-none ${className}`}>
-      {children}
-    </h1>
-  );
+/** The page that a visitor signs in from, and comes back to. */
+interface Origin {
+  page: "list" | "invite";
+  leave: () => void;
 }
 
 export function AuthScreen({
   onSignedIn,
-  onBack,
+  from,
 }: {
   onSignedIn: () => void;
-  /** Back to the page the visitor came from; absent where this screen is the first one. */
-  onBack?: () => void;
+  /** Absent where this screen is the first one. */
+  from?: Origin;
 }) {
-  const flow = useAuthFlow(onSignedIn);
+  const flow = useAuthFlow(onSignedIn, from ? "signIn" : "welcome");
+  const { step, before } = flow;
+  if (step === "welcome") return <Welcome flow={flow} />;
 
-  return flow.step === "welcome" ? (
-    <Welcome flow={flow} onBack={onBack} />
-  ) : (
-    <StepForm flow={flow} step={flow.step} />
+  const leave = before === "welcome" ? from?.leave : undefined;
+  return (
+    <FormPage step={step} onBack={leave ?? (() => flow.go(before))}>
+      <StepForm flow={flow} step={step} from={from?.page} />
+    </FormPage>
   );
 }
 
-function Welcome({ flow, onBack }: { flow: Flow; onBack: (() => void) | undefined }) {
+function Welcome({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-end gap-3 p-6">
-      <StepHeading className="text-hero font-extrabold tracking-tight">{productName}</StepHeading>
-      <p className="mb-6 text-muted">{t("auth.pitch")}</p>
-      {import.meta.env.VITE_GOOGLE_SIGN_IN === "true" && <GoogleButton />}
-      <button type="button" className={primaryButton} onClick={() => flow.go("signIn")}>
+    <HeroPage>
+      <p className="text-lead font-extrabold tracking-tight">{productName}</p>
+      <StepTitle title={t("auth.welcome.title")} text={t("auth.welcome.text")} />
+      <GoogleButton className={primaryButton} />
+      <button
+        type="button"
+        className={isGoogleOn() ? secondButton : primaryButton}
+        onClick={() => flow.go("signIn")}
+      >
         {t("auth.withEmail")}
       </button>
-      {onBack && (
-        <button type="button" className={quietButton} onClick={onBack}>
-          {t("auth.back")}
-        </button>
-      )}
-    </main>
+      <button type="button" className={quietButton} onClick={() => flow.go("register")}>
+        {t("auth.createAccount")}
+      </button>
+    </HeroPage>
   );
 }
 
-function GoogleButton() {
+/** What stands under the title of a step. */
+function useStepText(step: FormStep, email: string, from: Origin["page"] | undefined) {
   const { t } = useTranslation();
-
-  return (
-    <button
-      type="button"
-      className={primaryButton}
-      onClick={() =>
-        void supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: { redirectTo: window.location.href },
-        })
-      }
-    >
-      {t("auth.google")}
-    </button>
-  );
+  if (step === "register") return undefined;
+  if (step === "confirm") return t("auth.codeSent", { email });
+  if (step !== "signIn") return t(`auth.${step}.text`);
+  if (from) return t(`auth.signIn.${from}`);
+  return t(isGoogleOn() ? "auth.signIn.text" : "auth.signIn.emailOnly");
 }
 
-function StepForm({ flow, step }: { flow: Flow; step: FormStep }) {
-  const { t } = useTranslation();
+const codeInput = 'input[autocomplete="one-time-code"]';
 
+function StepForm({
+  flow,
+  step,
+  from,
+}: {
+  flow: Flow;
+  step: FormStep;
+  from: Origin["page"] | undefined;
+}) {
+  const { t } = useTranslation();
+  const form = useRef<HTMLFormElement>(null);
+  const focusOn = (field: string) => form.current?.querySelector<HTMLElement>(field)?.focus();
+  const { error, values } = flow;
+  const text = useStepText(step, values.email, from);
+  const fields = fieldsOf(step, flow.askPassword);
+  const refused = fields.find((name) => name === fieldOf(error));
+
+  useEffect(() => {
+    if (refused) focusOn('[aria-invalid="true"]');
+  }, [refused]);
+
+  const sendNewCode = async () => {
+    if (await flow.sendNewCode()) focusOn(codeInput);
+  };
   return (
-    <main key={step} className="mx-auto max-w-sm animate-across p-6">
-      <StepHeading className="mb-4 text-heading font-extrabold tracking-tight">
-        {t(`auth.${step}.title`)}
-      </StepHeading>
-      {showsCodeHint(step) && (
-        <p className="mb-4 text-muted">{t("auth.codeSent", { email: flow.values.email })}</p>
-      )}
+    <>
+      <StepTitle title={t(`auth.${step}.title`)} text={text} />
       <form
-        className="space-y-4"
+        ref={form}
+        className="mt-5 mb-3 space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           void flow.submit();
@@ -100,71 +108,58 @@ function StepForm({ flow, step }: { flow: Flow; step: FormStep }) {
       >
         <StepFields
           step={step}
-          values={flow.values}
+          fields={fields}
+          values={values}
           onChange={flow.change}
-          askPassword={flow.askPassword}
+          error={refused && error}
         />
-        {(needsCaptcha(step) || step === "confirm") && (
-          <Captcha key={`${step}-${flow.attempt}`} onToken={flow.onCaptcha} />
-        )}
-        <FormError error={flow.error} />
-        <button type="submit" className={primaryButton} disabled={!flow.canSubmit}>
-          {t(`auth.${step}.submit`)}
-        </button>
-      </form>
-      {step === "confirm" && <Resend flow={flow} />}
-      <Links flow={flow} step={step} />
-    </main>
-  );
-}
-
-function Resend({ flow }: { flow: Flow }) {
-  const { t } = useTranslation();
-
-  return (
-    <button
-      type="button"
-      className={`${quietButton} mt-3`}
-      disabled={!flow.canResend}
-      onClick={() => void flow.sendNewCode()}
-    >
-      {t("auth.resend")}
-    </button>
-  );
-}
-
-function FormError({ error }: { error: Flow["error"] }) {
-  const { t } = useTranslation();
-
-  return error ? (
-    <p role="alert" className="font-bold text-hot">
-      {t(error)}
-    </p>
-  ) : null;
-}
-
-function Links({ flow, step }: { flow: Flow; step: FormStep }) {
-  const { t } = useTranslation();
-
-  return (
-    <div className="mt-3">
-      {step === "signIn" && (
-        <>
-          <button type="button" className={quietButton} onClick={() => flow.go("register")}>
-            {t("auth.createAccount")}
-          </button>
-          <button type="button" className={quietButton} onClick={() => flow.go("forgot")}>
+        {step === "signIn" && (
+          <button
+            type="button"
+            className="-mt-2 ml-auto block min-h-11 px-1.5 text-small font-extrabold underline underline-offset-3"
+            onClick={() => flow.go("forgot")}
+          >
             {t("auth.forgotPassword")}
           </button>
-        </>
+        )}
+        <Captcha key={flow.attempt} onToken={flow.onCaptcha} />
+        {error && !refused && <FormError>{t(error)}</FormError>}
+        {refused !== "code" && (
+          <button type="submit" className={primaryButton} disabled={!flow.canSubmit}>
+            {t(`auth.${step}.submit`)}
+          </button>
+        )}
+      </form>
+      {showsCodeHint(step) ? (
+        <button
+          type="button"
+          // the code that was typed is over, so this is what is left to do
+          className={refused === "code" ? primaryButton : quietButton}
+          disabled={!flow.canResend}
+          onClick={() => void sendNewCode()}
+        >
+          {t(refused === "code" ? "auth.resend" : "auth.sendAgain")}
+        </button>
+      ) : (
+        <OtherWays flow={flow} step={step} />
       )}
-      <button
-        type="button"
-        className={quietButton}
-        onClick={() => flow.go(step === "signIn" ? "welcome" : "signIn")}
-      >
-        {t("auth.back")}
-      </button>
+    </>
+  );
+}
+
+/** What can be done in place of a form without a code. */
+function OtherWays({ flow, step }: { flow: Flow; step: FormStep }) {
+  const { t } = useTranslation();
+  if (step === "forgot") return null;
+
+  return (
+    <div className="space-y-3">
+      <GoogleButton className={secondButton} />
+      {step === "signIn" && (
+        <button type="button" className={quietButton} onClick={() => flow.go("register")}>
+          {t("auth.createAccount")}
+        </button>
+      )}
     </div>
   );
 }

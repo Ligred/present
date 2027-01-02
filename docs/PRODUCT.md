@@ -23,7 +23,7 @@ The brief: the owner's brief: a wishlist app like Giftster but more advanced and
 
 As a visitor I sign in with Google or with email and password, or enter an invite as a guest, and can install the app on my phone.
 
-1. **Given** a visitor, **when** they sign in with Google, **then** a profile is created from their name and photo and they land on Home.
+1. **Given** a visitor, **when** they sign in with Google, **then** a profile is created from their name and photo and they land on Home. Until Google is switched on, the app shows no button and no word about it.
 2. **Given** a visitor, **when** they register with name, email and password, **then** they confirm the email with a 6-digit code and can then sign in. A forgotten password is reset with a code sent by email.
 3. **Given** a signed-in user on a phone, **when** they choose "Install" (or follow the iOS "Add to Home Screen" hint), **then** the app opens standalone with its own icon.
 4. **Given** a signed-out visitor who opens an invite or share link, **when** they sign in, **then** they return to that link (only same-origin return paths are accepted).
@@ -160,7 +160,7 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 - **SC-002** An automated test calls every route (enumerated from the router) as list owner and as pool recipient, reads and writes, before and after claims and pledges, and finds identical status, headers (except date and request id) and bodies.
 - **SC-003** An access matrix test covers every visibility against owner, listed person, group member, former member, connection outside the audience, guest of the group, guest of another group, stranger, link holder and signed-out visitor, and the same for pools and events.
 - **SC-004** 50 parallel claims on a quantity-1 item produce exactly 1 success.
-- **SC-005** Lighthouse mobile on Home: performance and accessibility at least 90.
+- **SC-005** Lighthouse mobile on the welcome screen and on Home: performance and accessibility at least 90.
 - **SC-006** Running cost 0 USD per month at family scale (under 100 users).
 
 ## Edge cases
@@ -177,6 +177,7 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 
 - **Events and draws:** a draw that would tell the organizer a pair for certain is refused; a change of who takes part or of exclusions asks for a redraw and never tells whether the pairs respect it (US6).
 - **Home** uses only reads that other screens have, so it can tell nobody more than they do.
+- **Entry:** what was refused is said under its field, which gets the keyboard; a refused code is followed by a new one. Back from a code leads to signing in, because the form before it would send another letter at once.
 - **Link preview:** a paste fills the form at once and never changes what was typed; an unclear price (`1,299`) is left empty.
 - **Errors:** a refusal (4xx) is not asked again by itself.
 - **Offline:** the tab bar stays live; leaving a page gives up what was typed in it, as it does online.

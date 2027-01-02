@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
 import { useSession } from "../../auth/use-session.js";
 import { Captcha } from "../auth/captcha.js";
+import { FormError } from "../auth/entry-page.js";
 import { Field, primaryButton, someText } from "../auth/field.js";
 import { errorKey } from "../auth/flow.js";
+import { Icon } from "../shell/icons.js";
 import { Failure } from "../ui/failure.js";
 import { useJoin } from "./use-join.js";
 
@@ -50,7 +52,7 @@ export function GuestEntry({ token }: { token: string }) {
 
   return (
     <form
-      className="space-y-4"
+      className="mt-5 space-y-4"
       onSubmit={async (event) => {
         event.preventDefault();
         if (await guest.ensure(name.trim())) join(name);
@@ -64,12 +66,12 @@ export function GuestEntry({ token }: { token: string }) {
         value={name}
         onChange={(event) => setName(event.target.value)}
       />
+      <p className="flex items-center gap-2.5 rounded-button bg-soft px-3.5 py-2.5 text-caption font-bold">
+        <Icon name="lock" />
+        {t("join.guestNotice")}
+      </p>
       {guest.widget}
-      {guest.error && (
-        <p role="alert" className="font-bold text-hot">
-          {t(guest.error)}
-        </p>
-      )}
+      {guest.error && <FormError>{t(guest.error)}</FormError>}
       <Failure error={error} />
       <button type="submit" className={primaryButton} disabled={busy || !guest.ready}>
         {t("join.join")}

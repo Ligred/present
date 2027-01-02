@@ -45,6 +45,7 @@ const kinds: Record<string, (def: Def) => unknown[]> = {
   array: ({ element }) => [answers(element)],
   union: ({ options }) => options.flatMap(answers),
   nullable: ({ innerType }) => [...answers(innerType), null],
+  optional: ({ innerType }) => [...answers(innerType), undefined],
   enum: ({ entries }) => Object.values(entries),
   literal: ({ values }) => values,
   boolean: () => [true],

@@ -4,27 +4,31 @@ import { supabase } from "../../auth/supabase.js";
 import { say } from "../../toast.js";
 import {
   errorKey,
+  fieldOf,
   isTaken,
   isWholeCode,
   loadPending,
   needsCaptcha,
   savePending,
   showsCodeHint,
+  type ErrorKey,
   type FormStep,
   type Step,
   type Values,
 } from "./flow.js";
 
-export function useAuthFlow(onSignedIn: () => void) {
+/** `first` is where it begins, unless a code is still waited for. */
+export function useAuthFlow(onSignedIn: () => void, first: Step = "welcome") {
   const [pending] = useState(loadPending);
-  const [step, setStep] = useState<Step>(pending.step);
+  const [step, setStep] = useState<Step>(pending.step === "welcome" ? first : pending.step);
+  const [cameFrom, setCameFrom] = useState<Step>("welcome");
   const [values, setValues] = useState<Values>({
     name: "",
     email: pending.email,
     password: "",
     code: "",
   });
-  const [error, setError] = useState<ReturnType<typeof errorKey> | "auth.errors.taken">();
+  const [error, setError] = useState<ErrorKey>();
   const [busy, setBusy] = useState(false);
   const [captcha, setCaptcha] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -38,11 +42,19 @@ export function useAuthFlow(onSignedIn: () => void) {
   const go = (next: Step) => {
     savePending(next, values.email);
     setError(undefined);
+    setValues((current) => ({ ...current, code: "" }));
+    verified.current = false;
     if (next === "confirm") setAskPassword(false);
+    setCameFrom(step);
     setStep(next);
   };
-  const change = (name: keyof Values, value: string) =>
+  /** Where the arrow leads. Not to a form that would send another letter at once. */
+  const before = step === "signIn" ? "welcome" : step === "register" ? cameFrom : "signIn";
+  const change = (name: keyof Values, value: string) => {
     setValues((current) => ({ ...current, [name]: value }));
+    // it was about what stood there
+    if (fieldOf(error)) setError(undefined);
+  };
 
   const finish = () => {
     savePending("welcome", "");
@@ -130,19 +142,22 @@ export function useAuthFlow(onSignedIn: () => void) {
   async function resend(token: string, quiet: string[] = []): Promise<boolean> {
     setBusy(true);
     setError(undefined);
-    const { error: failed } = await supabase.auth.resend({
-      type: "signup",
-      email: values.email,
-      options: { captchaToken: token },
-    });
+    const { email } = values;
+    const { error: failed } = await (step === "reset"
+      ? supabase.auth.resetPasswordForEmail(email, { captchaToken: token })
+      : supabase.auth.resend({ type: "signup", email, options: { captchaToken: token } }));
     if (failed && !quiet.includes(failed.code ?? "")) setError(errorKey(failed));
     newCaptcha();
     setBusy(false);
     return !failed;
   }
 
-  async function sendNewCode() {
-    if (!busy && (await resend(captcha))) say("resent");
+  async function sendNewCode(): Promise<boolean> {
+    if (busy || !(await resend(captcha))) return false;
+    // the one that was typed is over
+    change("code", "");
+    say("resent");
+    return true;
   }
 
   const onCaptcha = (token: string) => {
@@ -173,6 +188,7 @@ export function useAuthFlow(onSignedIn: () => void) {
     values,
     change,
     go,
+    before,
     submit,
     error,
     canSubmit,

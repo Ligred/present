@@ -244,7 +244,7 @@ test("a guest sees the group and its people, and no administration", async ({ pa
   const invite = await newInvite(request, owner, id);
 
   await page.goto(`/invite#${invite.token}`);
-  await button(page, "Продовжити як гість").click();
+  await button(page, "Зайти як гість").click();
   await page.getByLabel("Ім’я").fill("Гість Петро");
   await button(page, "Приєднатися").click();
 

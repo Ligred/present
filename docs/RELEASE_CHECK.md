@@ -4,7 +4,7 @@ Issue [#58](https://github.com/Ligred/present/issues/58): what is checked before
 
 ## By machine
 
-`node scripts/lighthouse.mjs`, on an empty local database (`supabase start`, `vp run api#db:migrate`), fills it with the demo data and signs in. It fails if Lighthouse gives Home on a phone less than 90 for performance or accessibility (SC-005; the middle of three first visits), if axe finds a fault on any screen in the light or dark theme, on a phone or at 1280 px, or if the Content-Security-Policy of `vercel.json` stops anything on the way. In CI it is the job **Speed and accessibility**, and the figures are in the run's annotations.
+`node scripts/lighthouse.mjs`, on an empty local database (`supabase start`, `vp run api#db:migrate`), fills it with the demo data and signs in. It fails if Lighthouse gives the welcome screen or Home on a phone less than 90 for performance or accessibility (SC-005; the middle of three first visits), if axe finds a fault on any screen in the light or dark theme, on a phone or at 1280 px, or if the Content-Security-Policy of `vercel.json` stops anything on the way. In CI it is the job **Speed and accessibility**, and the figures are in the run's annotations.
 
 On 2026-12-26 on a GitHub runner: performance 96, accessibility 100, best practices 100; first paint after 0.9 s, the largest after 2.7 s, 78 ms blocked, nothing moves. axe: no faults on 16 screens in both themes.
 

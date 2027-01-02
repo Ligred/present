@@ -34,7 +34,7 @@ describe("a name of only spaces (#38)", () => {
         step: "register",
         values,
         onChange: nothing,
-        askPassword: false,
+        fields: ["name"],
       }),
     ],
     ["joining as a guest", createElement(GuestEntry, { token: "t" })],

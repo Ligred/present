@@ -487,8 +487,8 @@ describe("a guest token", () => {
     );
   });
 
-  it("is asked for no session only where a share link is opened (US3, FR-004)", async () => {
-    expect(optional.map(label)).toEqual(["POST /api/shared"]);
+  it("is asked for no session only where a link is opened (US2.2, US3, FR-004)", async () => {
+    expect(optional.map(label)).toEqual(["POST /api/invites/preview", "POST /api/shared"]);
     const expired = await sign(claims({ exp: now() - 60 }));
 
     expect((await call("POST", "/api/shared")).status).toBe(400);

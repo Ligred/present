@@ -29,7 +29,7 @@ export function SharedScreen() {
   // the code makes a session before the new password is saved, so a session is not the end of it
   if (signingIn) {
     const leave = () => setSigningIn(false);
-    return <AuthScreen onSignedIn={leave} onBack={leave} />;
+    return <AuthScreen onSignedIn={leave} from={{ page: "list", leave }} />;
   }
   const error = shared.error ?? shared.failureReason;
   const dead = error instanceof ApiError && error.status === 404;

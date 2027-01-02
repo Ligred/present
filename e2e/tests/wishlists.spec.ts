@@ -230,7 +230,7 @@ test("a password that was not saved on the way to a shared list says so (#36)", 
   );
   await confirm(reader, await emailCode(email));
   await expect(reader.getByRole("alert")).toHaveText("Щось пішло не так. Спробуй ще раз.");
-  await expect(heading(reader, "Код із листа")).toBeVisible();
+  await expect(heading(reader, "Перевір пошту")).toBeVisible();
 
   await reader.unroute(saving);
   await button(reader, "Підтвердити").click();

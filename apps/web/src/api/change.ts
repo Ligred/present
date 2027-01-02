@@ -14,7 +14,7 @@ export function useChange<Input, Output>(
   return useMutation({
     mutationFn: change,
     onSuccess: (output, input) => leave?.(input, output),
-    // the invite preview shows nothing a change touches, and its calls are rate limited
+    // joining leads away from the invitation, and the calls for it are rate limited
     onSettled: () =>
       client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "invite" }),
   });

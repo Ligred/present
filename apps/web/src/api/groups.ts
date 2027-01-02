@@ -57,12 +57,13 @@ export const useInvites = (groupId: string) =>
       readAnswer(inviteSchema.array(), await api("GET", `groups/${groupId}/invites`)),
   });
 
-export const useInvitePreview = (token: string) =>
+/** What an invite link leads to. It is read again for who signs in: they may be in the group. */
+export const useInvitePreview = (token: string, session: boolean | undefined, enabled: boolean) =>
   useQuery({
-    queryKey: ["invite", token],
+    queryKey: ["invite", token, session],
     queryFn: async () =>
       readAnswer(invitePreviewSchema, await api("POST", "invites/preview", { token })),
-    enabled: token !== "",
+    enabled: enabled && token !== "" && session !== undefined,
     ...untilAwake,
     // the server limits these calls per address, so one visit asks once
     staleTime: Infinity,

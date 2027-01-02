@@ -14,6 +14,17 @@ export const codeLength = 6;
 /** Whether nothing of the emailed code is missing. */
 export const isWholeCode = (code: string) => code.trim().length === codeLength;
 
+const fields: Record<FormStep, (keyof Values)[]> = {
+  signIn: ["email", "password"],
+  register: ["name", "email", "password"],
+  confirm: ["code"],
+  forgot: ["email"],
+  reset: ["code", "password"],
+};
+/** What a step asks for. */
+export const fieldsOf = (step: FormStep, askPassword: boolean): (keyof Values)[] =>
+  step === "confirm" && askPassword ? [...fields.confirm, "password"] : fields[step];
+
 export const needsCaptcha = (step: Step) => ["signIn", "register", "forgot"].includes(step);
 export const showsCodeHint = (step: Step) => ["confirm", "reset"].includes(step);
 
@@ -34,6 +45,17 @@ const isAsleep = (error: AuthError) =>
 export function errorKey(error: AuthError) {
   if (isAsleep(error)) return "auth.errors.asleep" as const;
   return errorKeys[error.code as keyof typeof errorKeys] ?? "auth.errors.generic";
+}
+
+export type ErrorKey = ReturnType<typeof errorKey> | "auth.errors.taken";
+
+/** The field an error is about; most are about none. */
+export function fieldOf(error: ErrorKey | undefined): keyof Values | undefined {
+  if (error === "auth.errors.code") return "code";
+  if (error === "auth.errors.credentials" || error === "auth.errors.weakPassword") {
+    return "password";
+  }
+  return undefined;
 }
 
 /**

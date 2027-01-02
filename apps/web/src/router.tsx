@@ -35,10 +35,7 @@ import { SharedScreen } from "./features/wishlists/shared-screen.js";
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: () => <NotFound /> });
 
 /** Names the tab for a page outside the shell, which has a heading of its own. */
-const named = (
-  title: "auth.signIn.title" | "join.title" | "shared.title",
-  Page: () => React.ReactNode,
-) =>
+const named = (title: "auth.title" | "join.title" | "shared.title", Page: () => React.ReactNode) =>
   function Named() {
     usePage(useTranslation().t(title));
     return <Page />;
@@ -58,7 +55,7 @@ const welcomeRoute = createRoute({
   beforeLoad: async ({ search }) => {
     if (await hasSession()) throw redirect({ href: returnPath(search.return) });
   },
-  component: named("auth.signIn.title", Welcome),
+  component: named("auth.title", Welcome),
 });
 
 function Welcome() {

@@ -44,7 +44,7 @@ async function invitation(browser: Browser) {
 
 async function joinAsGuest(page: Page, link: string) {
   await page.goto(link);
-  await button(page, "Продовжити як гість").click();
+  await button(page, "Зайти як гість").click();
   await page.getByLabel("Ім’я").fill("Гість Петро");
   await button(page, "Приєднатися").click();
   await expect(heading(page, "🏡 Сім’я")).toBeVisible();

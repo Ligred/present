@@ -149,7 +149,7 @@ async function santaOfFour(page: Page, browser: Browser) {
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   await third.goto(await page.getByLabel("Посилання").inputValue());
-  await button(third, "Продовжити як гість").click();
+  await button(third, "Зайти як гість").click();
   await third.getByLabel("Ім’я").fill("Дід");
   await button(third, "Приєднатися").click();
   await expect(heading(third, "🏡 Сім’я")).toBeVisible();

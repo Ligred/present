@@ -252,7 +252,7 @@ test.describe("installable and offline", () => {
       }
       await picture(page, "invite-offline");
       await context.setOffline(false);
-      await expect(page.getByText("Запрошення не діє")).toBeVisible();
+      await expect(page.getByText("Запрошення вже не діє")).toBeVisible();
     });
 
     test("what was typed to sign in waits for the connection (#35)", async ({ page, context }) => {

@@ -58,7 +58,7 @@ test("a guest is told that links are read only with an account, and saves by han
   await button(page, "Створити посилання").click();
   const guest = await visitor(browser);
   await guest.goto(await page.getByLabel("Посилання").inputValue());
-  await button(guest, "Продовжити як гість").click();
+  await button(guest, "Зайти як гість").click();
   await guest.getByLabel("Ім’я").fill("Дід Василь");
   await button(guest, "Приєднатися").click();
   await expect(heading(guest, "🏡 Сім’я")).toBeVisible();

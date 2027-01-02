@@ -28,7 +28,7 @@ test("a name of only spaces does not pass any form (#38)", async ({ page, browse
   await button(page, "Створити акаунт").click();
   await page.getByLabel("Пошта").fill(newEmail());
   await page.getByLabel("Пароль").fill("a-password-123");
-  await expectRefused(page, "Ім’я", button(page, "Зареєструватися"));
+  await expectRefused(page, "Як тебе звати", button(page, "Отримати код"));
 
   await page.goto("/welcome");
   await signUp(page, "Оля");
@@ -47,7 +47,7 @@ test("a name of only spaces does not pass any form (#38)", async ({ page, browse
 
   const guest = await visitor(browser);
   await guest.goto(link);
-  await button(guest, "Продовжити як гість").click();
+  await button(guest, "Зайти як гість").click();
   await expect(button(guest, "Приєднатися")).toBeEnabled();
   await expectRefused(guest, "Ім’я", button(guest, "Приєднатися"));
 });

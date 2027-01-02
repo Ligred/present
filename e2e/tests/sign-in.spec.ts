@@ -1,6 +1,17 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { codeField, confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
+import {
+  codeField,
+  confirm,
+  emailCode,
+  expectRefusedField,
+  newEmail,
+  register,
+  seeded,
+  signIn,
+  wrongCode,
+  wrongPassword,
+} from "./account.js";
 import { homeTitle } from "./home-title.js";
 import { expectTold, picture } from "./people.js";
 
@@ -37,7 +48,7 @@ test("a wrong password says so", async ({ page }) => {
   await page.goto("/");
   await signIn(page, seeded.email, "not-the-password");
 
-  await expect(page.getByRole("alert")).toHaveText("Пошта або пароль не підходять.");
+  await expectRefusedField(page.getByLabel("Пароль"), wrongPassword);
 });
 
 test("registration asks for the emailed code and creates a profile", async ({ page }) => {
@@ -46,7 +57,7 @@ test("registration asks for the emailed code and creates a profile", async ({ pa
   await register(page, email, "first-password-1", "Оля");
 
   await confirm(page, "000000");
-  await expect(page.getByRole("alert")).toHaveText("Код не підійшов або застарів.");
+  await expectRefusedField(codeField(page), wrongCode);
   await confirm(page, await emailCode(email));
 
   await expect(heading(page, homeTitle.uk)).toBeVisible();
@@ -64,7 +75,7 @@ test("an unconfirmed email cannot sign in", async ({ page }) => {
   await page.reload();
   await signIn(page, email, "first-password-1");
 
-  await expect(heading(page, "Код із листа")).toBeVisible();
+  await expect(heading(page, "Перевір пошту")).toBeVisible();
 });
 
 test("after registering twice only the second password works", async ({ page }) => {
@@ -82,7 +93,7 @@ test("after registering twice only the second password works", async ({ page }) 
 
   await signOut(page);
   await signIn(page, email, "first-password-1");
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expectRefusedField(page.getByLabel("Пароль"), wrongPassword);
   await page.getByLabel("Пароль").fill("second-password-2");
   await page.getByRole("button", { name: "Увійти", exact: true }).click();
   await expect(page).not.toHaveURL(/welcome/);
@@ -106,7 +117,7 @@ test("a password reset sets a new password and ends other sessions", async ({ pa
   await second.getByRole("button", { name: "Надіслати код" }).click();
   await codeField(second).fill(await emailCode(email, sentBefore));
   await second.getByLabel("Новий пароль").fill("third-password-3");
-  await second.getByRole("button", { name: "Зберегти пароль" }).click();
+  await second.getByRole("button", { name: "Зберегти й увійти" }).click();
   await expect(heading(second, homeTitle.uk)).toBeVisible();
 
   // the first browser still holds an access token, but its session is gone
@@ -176,12 +187,12 @@ test("an unconfirmed email gets a code on sign-in and can ask for another", asyn
 
   const atSignIn = Date.now();
   await signIn(page, email, "first-password-1");
-  await expect(heading(page, "Код із листа")).toBeFocused();
+  await expect(heading(page, "Перевір пошту")).toBeFocused();
   await emailCode(email, atSignIn);
 
   await page.waitForTimeout(1100);
   const atResend = Date.now();
-  await page.getByRole("button", { name: "Надіслати новий код" }).click();
+  await page.getByRole("button", { name: "Надіслати ще раз" }).click();
   await expectTold(page, "Новий код надіслано");
   await confirm(page, await emailCode(email, atResend));
 
@@ -206,7 +217,7 @@ test("a code step resumed after a reload asks for the password again", async ({ 
   await signOut(page);
   await expect(page).toHaveURL("/welcome");
   await signIn(page, email, "first-password-1");
-  await expect(page.getByRole("alert")).toHaveText("Пошта або пароль не підходять.");
+  await expectRefusedField(page.getByLabel("Пароль"), wrongPassword);
   await page.getByLabel("Пароль").fill("second-password-2");
   await page.getByRole("button", { name: "Увійти", exact: true }).click();
   await expect(heading(page, homeTitle.uk)).toBeVisible();
@@ -216,12 +227,12 @@ test("registering with a taken address leads to signing in", async ({ page }) =>
   await page.goto("/");
   await page.getByRole("button", { name: "Увійти з поштою" }).click();
   await page.getByRole("button", { name: "Створити акаунт" }).click();
-  await page.getByLabel("Ім’я").fill("Аліса");
+  await page.getByLabel("Як тебе звати").fill("Аліса");
   await page.getByLabel("Пошта").fill(seeded.email);
   await page.getByLabel("Пароль").fill("another-password-1");
-  await page.getByRole("button", { name: "Зареєструватися" }).click();
+  await page.getByRole("button", { name: "Отримати код" }).click();
 
-  await expect(heading(page, "Вхід")).toBeVisible();
+  await expect(heading(page, "З поверненням")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveText(
     "Можливо, акаунт уже є. Увійди або віднови пароль.",
   );

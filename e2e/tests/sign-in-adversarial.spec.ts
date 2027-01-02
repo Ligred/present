@@ -1,12 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
-import { confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
+import {
+  codeField,
+  confirm,
+  emailCode,
+  expectRefusedField,
+  newEmail,
+  register,
+  seeded,
+  signIn,
+  wrongCode,
+} from "./account.js";
 import { homeTitle } from "./home-title.js";
 
 test.use({ locale: "uk-UA" });
 
 const heading = (page: Page, name: string | RegExp) =>
   page.getByRole("heading", { level: 1, name });
-const wrongCode = "Код не підійшов або застарів.";
 
 const hostileReturns = [
   "//evil.example",
@@ -73,8 +82,8 @@ test.describe("signed out", () => {
 
     await confirm(page, firstCode);
 
-    await expect(page.getByRole("alert")).toHaveText(wrongCode);
-    await expect(heading(page, "Код із листа")).toBeVisible();
+    await expectRefusedField(codeField(page), wrongCode);
+    await expect(heading(page, "Перевір пошту")).toBeVisible();
     await confirm(page, await emailCode(second));
     await expect(heading(page, homeTitle.uk)).toBeVisible();
   });
@@ -95,7 +104,7 @@ test.describe("signed out", () => {
 
     await confirm(page, oldCode);
 
-    await expect(page.getByRole("alert")).toHaveText(wrongCode);
+    await expectRefusedField(codeField(page), wrongCode);
     await confirm(page, newCode);
     await expect(heading(page, homeTitle.uk)).toBeVisible();
   });
@@ -108,8 +117,8 @@ test.describe("signed out", () => {
 
     for (const guess of ["000000", "999999", "123456"].filter((value) => value !== code)) {
       await confirm(page, guess);
-      await expect(page.getByRole("alert")).toHaveText(wrongCode);
-      await expect(heading(page, "Код із листа")).toBeVisible();
+      await expectRefusedField(codeField(page), wrongCode);
+      await expect(heading(page, "Перевір пошту")).toBeVisible();
     }
     await confirm(page, code);
     await expect(heading(page, homeTitle.uk)).toBeVisible();

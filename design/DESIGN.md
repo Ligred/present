@@ -17,6 +17,8 @@ The gifts are the interface. Screens are white (or near-black), buttons are ink,
 
 Badges and controls laid over a photo stay white with dark text in both themes. Each person's avatar has its own colour; it never spreads to the rest of the screen. Secret Santa is the one screen with a full colour ground (`#7a1f2b`).
 
+The nine gifts of the entry screens ([apps/web/public/gifts](../apps/web/public/gifts)) are this project's own drawings; nothing in them comes from elsewhere.
+
 ## Type
 
 Manrope, self-hosted so the installed app works offline. Weights 500 to 800. Screen titles are 2rem, 800, tight tracking. Prices are 800.

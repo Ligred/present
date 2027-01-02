@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { localSupabase } from "./local-supabase.js";
 
@@ -37,22 +37,35 @@ export const keepAccountLanguage = (page: Page) =>
     route.request().method() === "PATCH" ? route.abort() : route.continue(),
   );
 
+/** Signs in from the welcome screen, or from the form that a list or an invitation opens. */
 export async function signIn(page: Page, email: string, password: string) {
-  await page.getByRole("button", { name: "Увійти з поштою" }).click();
-  await page.getByLabel("Пошта").fill(email);
+  const first = page.getByRole("button", { name: "Увійти з поштою" });
+  const field = page.getByLabel("Пошта");
+  await expect(first.or(field)).toBeVisible();
+  if (await first.isVisible()) await first.click();
+  await field.fill(email);
   await page.getByLabel("Пароль").fill(password);
   await page.getByRole("button", { name: "Увійти", exact: true }).click();
 }
 
+/** The same button is on the welcome screen and in the form for signing in. */
 export async function register(page: Page, email: string, password: string, name = "Оля") {
-  await page.getByRole("button", { name: "Увійти з поштою" }).click();
   await page.getByRole("button", { name: "Створити акаунт" }).click();
-  await page.getByLabel("Ім’я").fill(name);
+  await page.getByLabel("Як тебе звати").fill(name);
   await page.getByLabel("Пошта").fill(email);
   await page.getByLabel("Пароль").fill(password);
-  await page.getByRole("button", { name: "Зареєструватися" }).click();
-  await expect(page.getByRole("heading", { name: "Код із листа" })).toBeVisible();
+  await page.getByRole("button", { name: "Отримати код" }).click();
+  await expect(page.getByRole("heading", { name: "Перевір пошту" })).toBeVisible();
 }
+
+/** A field that was refused says why, to the ear too, and has the keyboard. */
+export async function expectRefusedField(field: Locator, why: string) {
+  await expect(field).toHaveAccessibleDescription(why);
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toBeFocused();
+}
+export const wrongPassword = "Пошта або пароль не підходять";
+export const wrongCode = "Код не підійшов або застарів. Надішли новий.";
 
 /** The boxes of the emailed code are one field. */
 export const codeField = (page: Page) => page.getByLabel("Код", { exact: true });

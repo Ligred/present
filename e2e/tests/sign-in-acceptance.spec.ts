@@ -1,5 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
-import { codeField, confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
+import {
+  codeField,
+  confirm,
+  emailCode,
+  expectRefusedField,
+  newEmail,
+  register,
+  seeded,
+  signIn,
+  wrongPassword,
+} from "./account.js";
 import { localSupabase } from "./local-supabase.js";
 import { homeTitle } from "./home-title.js";
 
@@ -19,7 +29,7 @@ async function signOut(page: Page) {
 
 async function expectOnlyPassword(page: Page, email: string, wrong: string, right: string) {
   await signIn(page, email, wrong);
-  await expect(page.getByRole("alert")).toHaveText("Пошта або пароль не підходять.");
+  await expectRefusedField(page.getByLabel("Пароль"), wrongPassword);
   await page.getByLabel("Пароль").fill(right);
   await page.getByRole("button", { name: "Увійти", exact: true }).click();
   await expect(heading(page, homeTitle.uk)).toBeVisible();
@@ -74,7 +84,7 @@ test.describe("US1.2: register, confirm by code, sign in, reset", () => {
     await page.getByRole("button", { name: "Надіслати код" }).click();
     await codeField(page).fill(await emailCode(email, sentBefore));
     await page.getByLabel("Новий пароль").fill("third-password-3");
-    await page.getByRole("button", { name: "Зберегти пароль" }).click();
+    await page.getByRole("button", { name: "Зберегти й увійти" }).click();
     await expect(heading(page, homeTitle.uk)).toBeVisible();
 
     await signOut(page);
@@ -120,7 +130,7 @@ test("registering twice and confirming after a reload leaves only the second pas
 
   // the person reads their mail in another app and the page reloads meanwhile
   await page.reload();
-  await expect(heading(page, "Код із листа")).toBeVisible();
+  await expect(heading(page, "Перевір пошту")).toBeVisible();
   // the password is not kept across a reload, so the code step asks for it again
   await page.getByLabel("Пароль").fill("second-password-2");
   await confirm(page, await emailCode(email, sentBefore));
