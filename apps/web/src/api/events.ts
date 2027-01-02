@@ -2,6 +2,7 @@ import {
   eventSchema,
   eventSummarySchema,
   gifteeSchema,
+  readAnswer,
   type CreateEvent,
 } from "@present/contracts";
 import { useQuery } from "@tanstack/react-query";
@@ -12,13 +13,13 @@ import { api } from "./client.js";
 export const useEvents = () =>
   useQuery({
     queryKey: ["events"],
-    queryFn: async () => eventSummarySchema.array().parse(await api("GET", "events")),
+    queryFn: async () => readAnswer(eventSummarySchema.array(), await api("GET", "events")),
   });
 
 export const useEvent = (id: string) =>
   useQuery({
     queryKey: ["event", id],
-    queryFn: async () => eventSchema.parse(await api("GET", `events/${id}`)),
+    queryFn: async () => readAnswer(eventSchema, await api("GET", `events/${id}`)),
     retry: false,
   });
 
@@ -26,7 +27,7 @@ export const useEvent = (id: string) =>
 export const useGiftee = (eventId: string) =>
   useQuery({
     queryKey: ["giftee", eventId],
-    queryFn: async () => gifteeSchema.parse(await api("GET", `events/${eventId}/my-giftee`)),
+    queryFn: async () => readAnswer(gifteeSchema, await api("GET", `events/${eventId}/my-giftee`)),
     gcTime: 0,
   });
 
@@ -34,7 +35,7 @@ export const useGiftee = (eventId: string) =>
 export function useCreateEvent() {
   const router = useRouter();
   return useChange(
-    async (values: CreateEvent) => eventSchema.parse(await api("POST", "events", values)),
+    async (values: CreateEvent) => readAnswer(eventSchema, await api("POST", "events", values)),
     (_, { id }) =>
       void router.navigate({ to: "/events/$eventId", params: { eventId: id }, replace: true }),
   );

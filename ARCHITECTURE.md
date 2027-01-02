@@ -39,7 +39,8 @@ Start here instead of searching the repository.
 | `apps/api/src/modules/events` | events and Secret Santa: `events.service` (every change, in the turn of `gifting`), `event-states` (every read; pairs are never read here), `event-endings`, `santa-draw` (pure). Only `GET /events/:id/my-giftee` reads a pair, the caller's own |
 | `apps/api/src/modules/link-preview` | reads a shop's page for a wish: `public-address` (which addresses are outside, and the only way out), `page-reader` (redirects, time, size), `product-facts` (pure: title, photo, price). Nothing else in the API may fetch an address that a person gave |
 | `apps/api/src/no-store.ts`, `database/unreachable.ts` | headers of every answer; a database that does not answer is `503 DATABASE_UNAVAILABLE` |
-| `apps/web/src/api` | queries and changes; `change` re-reads every screen after a change; `query-client` notices a sleeping database and asks until it wakes |
+| `apps/web/src/api` | queries and changes; `change` re-reads every screen after a change; `query-client` notices a sleeping database and asks until it wakes; answers are read with `readAnswer`, which drops fields that an installed, older app does not know |
+| `apps/web/src/update.ts` | when a new version takes over an app that is open: never over a form, a sheet or a change being sent |
 | `apps/web/src/features/<feature>` | screens; `home` only puts together what the other screens read; `ui` holds shared parts, `shell` the frame, tab bar, offline and "waking up" |
 | `scripts` | `.env` and demo data for the local stack (README); encrypted backup, restore and the drill that proves it ([docs/BACKUP.md](docs/BACKUP.md)); `lighthouse`: speed of Home and axe on every screen ([docs/RELEASE_CHECK.md](docs/RELEASE_CHECK.md)) |
 | `apps/*/test`, `apps/api/test/integration` | unit tests; tests on Postgres through `startApi` |

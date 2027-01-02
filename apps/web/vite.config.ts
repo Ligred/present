@@ -8,7 +8,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: "autoUpdate",
+      // src/update.ts registers it, and a new version waits until nothing is lost by it
+      registerType: "prompt",
+      injectRegister: false,
       manifest: {
         name: "present",
         short_name: "present",
@@ -25,6 +27,7 @@ export default defineConfig({
       },
       // the app shell only: there is no runtime caching, so API responses are never stored (FR-042)
       workbox: {
+        clientsClaim: true,
         globPatterns: ["**/*.{js,css,html,png,woff2}"],
         navigateFallbackDenylist: [/^\/api(\/|$)/],
       },

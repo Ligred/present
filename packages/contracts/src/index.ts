@@ -14,6 +14,7 @@ export {
   type UpdateMe,
   mergeGuestSchema,
 } from "./me.js";
+export { readAnswer } from "./read-answer.js";
 export { isVisible, stripFormat } from "./text.js";
 export {
   createGroupSchema,
