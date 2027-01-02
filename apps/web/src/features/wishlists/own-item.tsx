@@ -6,12 +6,13 @@ import { useAction, useChange } from "../../api/change.js";
 import { api } from "../../api/client.js";
 import { useMyLists } from "../../api/wishlists.js";
 import { say } from "../../toast.js";
-import type { Action } from "../ui/action-face.js";
+import type { Action, Outside } from "../ui/action-face.js";
 import { ActionRows } from "../ui/action-rows.js";
 import { Sheet } from "../ui/sheet.js";
 import { ItemForm } from "./item-form.js";
 import { WishSheet } from "./item-grid.js";
-import { toForm } from "./item-values.js";
+import { shopName, toForm } from "./item-values.js";
+import { useDraft } from "./use-draft.js";
 
 /** The owner's own wish: its details and what can be done with it. */
 export function OwnItem({ list, item }: { list: OwnWishlist; item: Item }) {
@@ -24,14 +25,19 @@ export function OwnItem({ list, item }: { list: OwnWishlist; item: Item }) {
       <WishSheet item={item} own>
         {(close) => <ActionRows actions={actions} done={close} />}
       </WishSheet>
-      <Sheet open={editing} onClosed={() => setEditing(false)} title={t("item.edit")}>
+      <Sheet
+        open={editing}
+        onClosed={() => setEditing(false)}
+        title={t("item.edit")}
+        size="photoForm"
+      >
         {(close) => <EditItem list={list} item={item} close={close} />}
       </Sheet>
     </>
   );
 }
 
-function useItemActions(list: OwnWishlist, item: Item, edit: () => void): Action[] {
+function useItemActions(list: OwnWishlist, item: Item, edit: () => void): (Action | Outside)[] {
   const { t } = useTranslation();
   const { mutateAsync } = useAction();
   const ids = list.items.map((each) => each.id);
@@ -48,6 +54,16 @@ function useItemActions(list: OwnWishlist, item: Item, edit: () => void): Action
   };
   return [
     { icon: "edit", label: t("item.edit"), run: edit },
+    ...(item.url
+      ? [
+          {
+            icon: "external" as const,
+            label: t("item.inShop"),
+            hint: shopName(item.url),
+            href: item.url,
+          },
+        ]
+      : []),
     ...(ids[0] === item.id ? [] : [toTop]),
     {
       icon: "trash",
@@ -69,6 +85,7 @@ function EditItem({ list, item, close }: { list: OwnWishlist; item: Item; close:
   const { t } = useTranslation();
   const router = useRouter();
   const lists = useMyLists();
+  const draft = useDraft(toForm(item));
   const save = useChange(
     async ({ values, target }: { values: CreateItem; target: string }) => {
       const body = { ...values, ...(target !== list.id && { wishlistId: target }) };
@@ -86,7 +103,7 @@ function EditItem({ list, item, close }: { list: OwnWishlist; item: Item; close:
 
   return (
     <ItemForm
-      initial={toForm(item)}
+      draft={draft}
       lists={lists.data ?? []}
       listId={list.id}
       submit={t("item.save")}

@@ -98,7 +98,9 @@ export function WishSheet({
   item,
   children,
   ...whose
-}: { item: Item; children: (close: () => void) => ReactNode } & Whose) {
+}: { item: Item; children: (close: () => void) => ReactNode } & Whose &
+  // a wish of nobody would be told as one's own
+  ({ own: true } | { owner: Face })) {
   const { owner, mark } = whose;
 
   return (

@@ -1,5 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { button, dialog, heading, newList, signUp, visitor } from "./people.js";
+import {
+  button,
+  dialog,
+  expectNoViolations,
+  heading,
+  newList,
+  picture,
+  signUp,
+  visitor,
+} from "./people.js";
 
 // US7.2 and US8.4 where link-preview.spec does not look: a shop that is slow, a link that is
 // changed meanwhile, and a guest. The API is stood in for, so nothing leaves this machine.
@@ -23,8 +32,15 @@ test("a slow shop keeps nobody from saving, and its late answer changes nothing"
   });
 
   await button(page, "Додати бажання").click();
-  await link(page).fill("https://shop.example.test/cup");
+  await page.getByLabel("Посилання з магазину").fill("https://shop.example.test/cup");
   await button(page, "Заповнити з посилання").click();
+  await expect(page.getByText("Читаємо сторінку магазину…")).toBeVisible();
+  await expectNoViolations(page);
+  await picture(page, "item-link-reading");
+  // by hand is one press away, and the name takes the keyboard
+  await button(page, "Додати вручну").click();
+  await expect(page.getByLabel("Назва")).toBeFocused();
+  await expect(link(page)).toHaveValue("https://shop.example.test/cup");
   await expect(page.getByText("Читаємо сторінку магазину…")).toBeVisible();
   // another link was typed while the first one was read
   await link(page).fill("https://shop.example.test/book");
@@ -69,6 +85,12 @@ test("a guest is told that links are read only with an account, and saves by han
   await expect(guest.getByText("Заповнення з посилання є тільки з акаунтом.")).toBeVisible();
   await expect(button(guest, "Заповнити з посилання")).toHaveCount(0);
   await guest.getByLabel("Назва").fill("Чашка");
+  await expectNoViolations(guest);
+  await picture(guest, "new-wish-guest");
+  // the way to an account asks before it loses what was typed
+  await guest.getByRole("link", { name: "Створити", exact: true }).click();
+  await guest.getByRole("alertdialog").getByRole("button", { name: "Залишити" }).click();
+  await expect(guest.getByLabel("Назва")).toHaveValue("Чашка");
   await button(guest, "Додати в список").click();
   await expect(dialog(guest)).toHaveCount(0);
   await expect(button(guest, /^Чашка/)).toBeVisible();

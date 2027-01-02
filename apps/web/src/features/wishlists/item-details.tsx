@@ -19,7 +19,8 @@ export function ItemDetails({ item, owner }: { item: Item; owner?: Face }) {
   return (
     <div className="mb-4 space-y-3">
       <Tags item={item} own={!owner} />
-      <PriceLine item={item} />
+      {/* for one's own there is a row that leads to the shop */}
+      <PriceLine price={item.price} url={owner ? item.url : null} />
       {item.note && (
         <div className="flex gap-2.5 text-small font-semibold text-muted">
           {owner && <Avatar person={owner} className="size-7 text-label" />}
@@ -54,15 +55,14 @@ export function ItemFacts({ item }: { item: Pick<Item, "imageUrl" | "price" | "u
   return (
     <div className="mb-2 space-y-3">
       <Photo url={item.imageUrl} className="h-56 rounded-photo [&>img]:animate-settle" />
-      <PriceLine item={item} />
+      <PriceLine price={item.price} url={item.url} />
     </div>
   );
 }
 
 /** What it costs, and the shop on the other side. */
-function PriceLine({ item }: { item: Pick<Item, "price" | "url"> }) {
+function PriceLine({ price, url }: Pick<Item, "price" | "url">) {
   const { t } = useTranslation();
-  const { price, url } = item;
   if (!price && !url) return null;
   const shop = url && shopName(url);
 
@@ -70,7 +70,7 @@ function PriceLine({ item }: { item: Pick<Item, "price" | "url"> }) {
     <div className="flex items-center justify-between gap-4">
       {price && (
         <strong className="shrink-0 text-sheet font-extrabold">
-          <PriceText item={item} />
+          <PriceText item={{ price }} />
         </strong>
       )}
       {url && (

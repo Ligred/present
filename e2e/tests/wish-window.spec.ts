@@ -6,6 +6,7 @@ import {
   call,
   closeSheet,
   dialog,
+  expectNoSidewaysScroll,
   heading,
   newList,
   pullDown,
@@ -20,6 +21,7 @@ test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 test.describe.configure({ timeout: 240_000 });
 
 const photo = "https://photo.example.test/wish.png";
+const picture = "apps/web/public/icons/icon-512.png";
 const long = "Бездротові навушники Sony WH-1000XM4 з кейсом";
 
 interface Wish {
@@ -90,7 +92,6 @@ async function furnish(owner: Page, browser: Browser) {
     people: [thirdId],
   });
 
-  const picture = "apps/web/public/icons/icon-512.png";
   await viewer.context().route(photo, (route) => route.fulfill({ path: picture }));
   await viewer.goto(`/lists/${list.id}`);
   await expect(heading(viewer, "Список: Оля")).toBeVisible();
@@ -213,6 +214,49 @@ test("a wish of someone else in every state, on a phone and in a window (#19)", 
     await expect(dialog(viewer)).toHaveCount(0);
     await expect(button(viewer, /Вже дарують.*Гра/)).toBeFocused();
   });
+});
+
+test("one's own wish leads to the shop once, from a row, at every width (#19, #20)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await signUp(page, "Оля");
+  const audience = { visibility: "connections" };
+  const list = await call(page, "POST", "wishlists", { title: "Мої бажання", audience });
+  await call(page, "POST", `wishlists/${list.id}/items`, { title: "Плед" });
+  await call(page, "POST", `wishlists/${list.id}/items`, {
+    title: long,
+    url: "https://shop.example.test/thing",
+    price: { minor: 1_299_900, currency: "UAH" },
+    ...wishes[long],
+  });
+  await page.context().route(photo, (route) => route.fulfill({ path: picture }));
+  await page.goto(`/lists/${list.id}`);
+
+  for (const [width, height] of [
+    [360, 640],
+    [834, 1112],
+    [1280, 800],
+    [1600, 900],
+  ] as const) {
+    await test.step(String(width), async () => {
+      await page.setViewportSize({ width, height });
+      await button(page, new RegExp(long)).click();
+      const shop = dialog(page).getByRole("link");
+      await expect(shop).toHaveCount(1);
+      await expect(shop).toHaveAccessibleName(/^Відкрити в магазині\s*shop\.example\.test$/);
+      await button(page, "Закрити").focus();
+      const rows = ["Редагувати", "Перенести вгору", "Видалити"].map((name) => button(page, name));
+      for (const next of rows.toSpliced(1, 0, shop)) {
+        await page.keyboard.press("Tab");
+        await expect(next).toBeFocused();
+        await expect(next).toBeInViewport({ ratio: 0.9 });
+      }
+      await expectNoSidewaysScroll(page);
+      await bothThemes(page, `own-wish-${width}`);
+      await closeSheet(page);
+    });
+  }
 });
 
 test.describe("with the motion of a sheet", () => {

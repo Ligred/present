@@ -46,6 +46,13 @@ const shapes = {
       <span className={`${block} h-12 rounded-button`} />
     </>
   ),
+  wish: (
+    <>
+      <span className={`${block} mb-4 h-42.5 rounded-photo`} />
+      <span className={`${block} mb-4 h-13.5 rounded-field`} />
+      <span className={`${block} mb-4 h-13.5 w-3/5 rounded-field`} />
+    </>
+  ),
   home: (
     <>
       {title}
@@ -63,15 +70,20 @@ const shapes = {
 export function Loading({
   shape,
   titled = false,
+  label,
 }: {
   shape: keyof typeof shapes;
   titled?: boolean;
+  /** What is being read, where it takes long enough to say so. */
+  label?: string;
 }) {
   const { t } = useTranslation();
 
   return (
     <div role="status">
-      <span className="sr-only">{t("common.loading")}</span>
+      <p className={label ? "mb-4 font-semibold text-muted" : "sr-only"}>
+        {label ?? t("common.loading")}
+      </p>
       <div aria-hidden="true">
         {titled && title}
         {shapes[shape]}

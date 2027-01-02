@@ -89,7 +89,7 @@ test.describe("with data of its own", () => {
 
     await create(page).click();
     await menu.getByRole("menuitem", { name: /^Бажання/ }).click();
-    await expect(page.getByLabel("Назва")).toBeVisible();
+    await expect(page.getByLabel("Посилання з магазину")).toBeVisible();
     await closeSheet(page);
     await expect(create(page)).toBeFocused();
 
@@ -98,7 +98,7 @@ test.describe("with data of its own", () => {
     await menu.getByRole("menuitem", { name: /^Список/ }).click();
     await page.getByLabel("Назва").fill("Для дому");
     await button(page, "Далі: хто бачить").click();
-    await button(page, "Створити список").click();
+    await dialog(page).getByRole("button", { name: "Створити список" }).click();
     await expect(heading(page, "Для дому")).toBeFocused();
     await expect(dialog(page)).toHaveCount(0);
     await create(page).click();

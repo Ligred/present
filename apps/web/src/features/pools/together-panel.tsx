@@ -2,8 +2,8 @@ import type { PoolSummary, ReaderItem } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { usePledge } from "../../api/pools.js";
+import { Banner } from "../ui/banner.js";
 import { linkButton } from "../ui/buttons.js";
-import { StatusLine } from "../ui/status-line.js";
 import { PledgeForm } from "./pledge-form.js";
 import { PoolProgress } from "./pool-progress.js";
 
@@ -22,7 +22,11 @@ export function TogetherPanel({
   const { t } = useTranslation();
   const { mine } = pool;
   if (!mine) {
-    return <StatusLine tone="warning">{t("pool.others")}</StatusLine>;
+    return (
+      <Banner tone="stop" icon="warning">
+        {t("pool.others")}
+      </Banner>
+    );
   }
 
   return (

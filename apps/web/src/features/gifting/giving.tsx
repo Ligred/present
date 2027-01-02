@@ -2,9 +2,9 @@ import type { Claim, PutClaim } from "@present/contracts";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { primaryButton, quietButton } from "../auth/field.js";
+import { Banner } from "../ui/banner.js";
 import { wideSoftButton } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
-import { StatusLine } from "../ui/status-line.js";
 import { Stepper } from "../ui/stepper.js";
 import { SwitchRow } from "../ui/switch-row.js";
 
@@ -90,7 +90,9 @@ export function MyClaim({
 
   return (
     <div className="space-y-2.5">
-      <StatusLine tone="ok">{t(`claim.mine.${claim.status}`, { name: owner })}</StatusLine>
+      <Banner tone="ok" icon="check">
+        {t(`claim.mine.${claim.status}`, { name: owner })}
+      </Banner>
       <Overbooked claim={claim} wanted={wanted} owner={owner} />
       {max > 1 && (
         <form

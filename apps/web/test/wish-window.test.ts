@@ -13,6 +13,7 @@ import { initReactI18next } from "react-i18next";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ApiError } from "../src/api/client.js";
 import { ClaimPanel } from "../src/features/gifting/claim-panel.js";
+import { ItemDetails } from "../src/features/wishlists/item-details.js";
 import { ItemGrid, Tile } from "../src/features/wishlists/item-grid.js";
 import { readersIn } from "../src/features/wishlists/reader-list.js";
 import { en } from "../src/i18n/en.js";
@@ -167,6 +168,16 @@ describe("a tile (#19)", () => {
     // @ts-expect-error the surprise: an owner's tile takes the wish alone
     createElement(Tile, { item, own: true, mark });
   });
+});
+
+it("the facts of a wish lead a reader to the shop; its owner has a row for that (#20)", () => {
+  const item: Item = {
+    ...wish,
+    url: "https://www.shop.example.test/cup",
+    price: { minor: 65_000, currency: "UAH" },
+  };
+  expect(words(createElement(ItemDetails, { item, owner }))).toContain("shop.example.test");
+  expect(words(createElement(ItemDetails, { item }))).toEqual(["Дуже хочеться", "650\u00A0₴"]);
 });
 
 it("wishes stand in the page in the order of the list (#19)", () => {

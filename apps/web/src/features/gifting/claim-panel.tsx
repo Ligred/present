@@ -8,9 +8,9 @@ import { usePledge, useStartPool } from "../../api/pools.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { StartPoolForm, usePoolRecipient } from "../pools/start-pool.js";
 import { canPledge, TogetherPanel } from "../pools/together-panel.js";
+import { Banner } from "../ui/banner.js";
 import { wideSoftButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
-import { StatusLine } from "../ui/status-line.js";
 import { Step } from "../wishlists/step.js";
 import { ClaimDone, sayReleased } from "./claim-done.js";
 import { MyClaim, TakeForm } from "./giving.js";
@@ -123,9 +123,9 @@ function Late({ together, back }: { together: boolean; back: () => void }) {
 
   return (
     <div className="space-y-2.5">
-      <StatusLine tone="warning" role="alert">
+      <Banner tone="stop" icon="warning" role="alert">
         {t(together ? "errors.itemInPool" : "claim.late")}
-      </StatusLine>
+      </Banner>
       <button type="button" className={primaryButton} onClick={back}>
         {t("claim.toList")}
       </button>
