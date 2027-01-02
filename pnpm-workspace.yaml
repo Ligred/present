@@ -7,7 +7,7 @@ catalogMode: prefer
 
 catalog:
   "@axe-core/playwright": 4.14.1
-  "@fontsource-variable/manrope": 5.3.2
+  "@fontsource-variable/manrope": 6.0.0
   "@marsidev/react-turnstile": 1.8.0
   "@nestjs/common": 12.8.0
   "@nestjs/core": 12.8.0
