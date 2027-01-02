@@ -15,11 +15,13 @@ const now = vi.hoisted(() => ({
   preview: {} as object,
   me: undefined as unknown,
   pending: "",
+  googleFault: undefined as string | undefined,
 }));
 
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<object>()),
-  useLocation: () => "token",
+  useLocation: ({ select }: { select: (from: object) => unknown }) =>
+    select({ hash: "token", state: { googleFault: now.googleFault } }),
   Link: ({ to, params, children }: { to: string; params?: object; children: string }) =>
     createElement("a", { href: to + JSON.stringify(params ?? "") }, children),
 }));
@@ -43,7 +45,7 @@ beforeAll(async () => {
   });
 });
 beforeEach(() => {
-  Object.assign(now, { session: false, me: undefined, pending: "" });
+  Object.assign(now, { session: false, me: undefined, pending: "", googleFault: undefined });
   vi.stubGlobal("sessionStorage", { getItem: () => now.pending, removeItem: () => undefined });
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -68,6 +70,20 @@ describe("the way in (#21)", () => {
     vi.stubEnv("VITE_GOOGLE_SIGN_IN", "true");
     for (const page of pages()) expect(page).toContain("Google");
     await i18next.changeLanguage("uk");
+  });
+
+  it("says what went wrong at Google where the person comes back to (#51)", () => {
+    vi.stubEnv("VITE_GOOGLE_SIGN_IN", "true");
+    now.preview = { groupName: "Сім’я", inviter: null };
+    for (const fault of ["cancelled", "failed"] as const) {
+      now.googleFault = fault;
+      for (const page of [welcome(), signIn(), html(InviteScreen, {})]) {
+        expect(words(page)).toContain(uk.auth.googleFault[fault]);
+      }
+      // it was not about this form
+      const other = html(AuthScreen, { onSignedIn: nothing, from: fromInvite });
+      expect(words(other)).not.toContain(uk.auth.googleFault[fault]);
+    }
   });
 
   it("says where signing in leads back to", () => {

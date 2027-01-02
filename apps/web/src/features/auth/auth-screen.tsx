@@ -6,7 +6,8 @@ import { FormError, FormPage, HeroPage, StepTitle } from "./entry-page.js";
 import { wideSoftButton } from "../ui/buttons.js";
 import { primaryButton, quietButton } from "./field.js";
 import { fieldOf, fieldsOf, showsCodeHint, type FormStep } from "./flow.js";
-import { GoogleButton, isGoogleOn } from "./google-button.js";
+import { GoogleButton, GoogleFault } from "./google-button.js";
+import { isGoogleOn } from "./google.js";
 import { StepFields } from "./step-fields.js";
 import { useAuthFlow } from "./use-auth-flow.js";
 
@@ -45,6 +46,7 @@ function Welcome({ flow }: { flow: Flow }) {
     <HeroPage>
       <p className="text-lead font-extrabold tracking-tight">{productName}</p>
       <StepTitle title={t("auth.welcome.title")} text={t("auth.welcome.text")} />
+      <GoogleFault />
       <GoogleButton className={primaryButton} />
       <button
         type="button"
@@ -142,19 +144,29 @@ function StepForm({
           {t(refused === "code" ? "auth.resend" : "auth.sendAgain")}
         </button>
       ) : (
-        <OtherWays flow={flow} step={step} />
+        <OtherWays flow={flow} step={step} isFromList={from === "list"} />
       )}
     </>
   );
 }
 
 /** What can be done in place of a form without a code. */
-function OtherWays({ flow, step }: { flow: Flow; step: FormStep }) {
+function OtherWays({
+  flow,
+  step,
+  isFromList,
+}: {
+  flow: Flow;
+  step: FormStep;
+  /** Whoever began on a list comes back from Google to this form, and not to a button there. */
+  isFromList: boolean;
+}) {
   const { t } = useTranslation();
   if (step === "forgot") return null;
 
   return (
     <div className="space-y-3">
+      {isFromList && <GoogleFault />}
       <GoogleButton className={wideSoftButton} />
       {step === "signIn" && (
         <button type="button" className={quietButton} onClick={() => flow.go("register")}>

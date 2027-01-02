@@ -12,7 +12,11 @@ const patientFetch: typeof fetch = async (input, init) => {
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-  { auth: { flowType: "pkce" }, global: { fetch: patientFetch } },
+  {
+    // an address signs nobody in by itself; the answer of Google is read by features/auth/google.ts
+    auth: { flowType: "pkce", detectSessionInUrl: false },
+    global: { fetch: patientFetch },
+  },
 );
 
 const patience = 4000;

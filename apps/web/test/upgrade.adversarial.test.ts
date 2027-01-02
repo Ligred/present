@@ -21,7 +21,7 @@ const auth = vi.hoisted(() => ({
   refreshSession: vi.fn(),
 }));
 const client = vi.hoisted(() => ({ invalidateQueries: vi.fn(), resetQueries: vi.fn() }));
-const account = vi.hoisted(() => ({ me: undefined as unknown }));
+const account = vi.hoisted(() => ({ me: undefined as unknown, googleFault: "" }));
 
 vi.mock("react", async (original) => ({
   ...(await original<object>()),
@@ -45,6 +45,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<object>()),
   useRouter: () => ({}),
   useCanGoBack: () => false,
+  useLocation: () => account.googleFault,
   Link: () => null,
 }));
 const toast = vi.hoisted(() => ({ say: vi.fn() }));
@@ -288,7 +289,7 @@ describe("the sheet after a reload (#25)", () => {
     const ways = opens("ways");
     expect(ways).toContain(uk.account.keepHint);
     expect(ways).toContain(uk.account.byEmail);
-    // not built yet, so not offered (#51)
+    // not switched on, so not offered (#51)
     expect(ways).not.toContain("Google");
 
     const byEmail = opens("email");
@@ -299,6 +300,25 @@ describe("the sheet after a reload (#25)", () => {
     expect(exists).toContain(uk.account.exists);
     expect(exists).toContain(uk.account.merge);
     expect(upgrade()).toMatchObject({ step: "exists", values: { email, password: "" } });
+  });
+
+  it("explains that the account of Google is there already, and moves into it (US8.6)", () => {
+    vi.stubEnv("VITE_GOOGLE_SIGN_IN", "true");
+    account.googleFault = "taken";
+    const taken = opens("ways");
+    for (const text of [uk.account.exists, uk.account.existsHint, uk.account.mergeGoogle])
+      expect(taken).toContain(text);
+    // another one can still be added
+    expect(taken).toContain(uk.account.google);
+
+    account.googleFault = "cancelled";
+    for (const step of ["ways", "exists"] as const) {
+      const html = opens(step);
+      expect(html).toContain(uk.auth.googleFault.cancelled);
+      expect(html.includes(uk.account.exists)).toBe(step === "exists");
+    }
+    account.googleFault = "";
+    vi.unstubAllEnvs();
   });
 
   it("tells the next person nothing", () => {

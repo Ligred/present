@@ -162,14 +162,17 @@ export async function party(owner: Page, browser: Browser) {
   return { first, second };
 }
 
-/** A call to the API as whoever is signed in on the page. */
-export async function call(page: Page, method: string, path: string, data?: object) {
-  const token = await page.evaluate(() => {
+/** What proves who is signed in on the page. */
+export const accessToken = (page: Page) =>
+  page.evaluate(() => {
     const key = Object.keys(localStorage).find((name) => name.endsWith("-auth-token")) ?? "";
     return (JSON.parse(localStorage.getItem(key) ?? "{}") as { access_token?: string })
       .access_token;
   });
-  const headers = { authorization: `Bearer ${token}` };
+
+/** A call to the API as whoever is signed in on the page. */
+export async function call(page: Page, method: string, path: string, data?: object) {
+  const headers = { authorization: `Bearer ${await accessToken(page)}` };
   const answer = await page.request.fetch(`/api/${path}`, { method, headers, data });
   expect(answer.ok(), `${method} ${path}: ${await answer.text()}`).toBe(true);
   return JSON.parse((await answer.text()) || "{}") as { id: string; token: string };

@@ -12,6 +12,7 @@ import { returnPath } from "./auth/return-path.js";
 import { hasSession, readSession } from "./auth/supabase.js";
 import { AuthScreen } from "./features/auth/auth-screen.js";
 import { loadPending, savePending } from "./features/auth/flow.js";
+import { comeBack, isFromGoogle } from "./features/auth/google.js";
 import { EventScreen } from "./features/events/event-screen.js";
 import { EventsScreen } from "./features/events/events-screen.js";
 import { NewEvent } from "./features/events/new-event.js";
@@ -27,6 +28,7 @@ import { NotFound } from "./features/shell/not-found.js";
 import { OpenPage } from "./features/shell/offline.js";
 import { Shell } from "./features/shell/shell.js";
 import { usePage } from "./features/shell/use-page.js";
+import { Loading } from "./features/ui/loading.js";
 import { CreateScreen } from "./features/create/create-screen.js";
 import { ListScreen } from "./features/wishlists/list-screen.js";
 import { ListsScreen } from "./features/wishlists/lists-screen.js";
@@ -34,13 +36,20 @@ import { PersonLists } from "./features/wishlists/person-lists.js";
 import { SharedScreen } from "./features/wishlists/shared-screen.js";
 
 const rootRoute = createRootRoute({
-  // the code of a sign-in that was finished elsewhere, as in another tab, is not asked for any
-  // more; a guest may still be waiting for one
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
+    if (isFromGoogle(location)) throw redirect({ ...(await comeBack(location)), replace: true });
+    // the code of a sign-in that was finished elsewhere, as in another tab, is not asked for any
+    // more; a guest may still be waiting for one
     if (loadPending().step === "welcome") return;
     const session = await readSession();
     if (session && session !== "asleep" && !session.user.is_anonymous) savePending("welcome", "");
   },
+  // for what keeps every screen waiting, such as the answer of Google
+  pendingComponent: () => (
+    <main className="mx-auto max-w-sm p-6">
+      <Loading shape="form" titled />
+    </main>
+  ),
   component: Outlet,
   notFoundComponent: () => <NotFound />,
 });

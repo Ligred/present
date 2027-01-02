@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { supabase } from "../../auth/supabase.js";
 import { Captcha } from "../auth/captcha.js";
 import { Field, primaryButton, quietButton } from "../auth/field.js";
+import { GoogleButton, GoogleFault } from "../auth/google-button.js";
+import { isGoogleOn, useGoogleFault } from "../auth/google.js";
 import { Banner } from "../ui/banner.js";
 import { wideSoftButton } from "../ui/buttons.js";
 import { CodeField } from "../ui/code-field.js";
 import { Sheet } from "../ui/sheet.js";
-import { forgetShown, googleReturn, keepShown, lastShown, useUpgrade } from "./use-upgrade.js";
+import { forgetShown, keepShown, lastShown, useUpgrade } from "./use-upgrade.js";
 
 type Upgrade = ReturnType<typeof useUpgrade>;
 
@@ -16,8 +17,6 @@ const submitLabels = {
   code: "auth.confirm.submit",
   exists: "account.merge",
 } as const;
-
-const hasGoogle = import.meta.env.VITE_GOOGLE_SIGN_IN === "true";
 
 /** Where the access of a guest lives, and the sheet in which they make an account of it (US8.7). */
 export function KeepAccess() {
@@ -87,30 +86,26 @@ export function KeepAccess() {
   );
 }
 
-/** What stays, and how to keep it. An account of Google has no steps of its own here. */
+/** What stays, and how to keep it. Google has no steps of its own here: it leads back to this one. */
 function Ways({ onEmail }: { onEmail: () => void }) {
   const { t } = useTranslation();
+  const isTaken = useGoogleFault() === "taken";
 
   return (
     <div className="space-y-3">
-      <p className="text-small font-semibold text-muted">{t("account.keepHint")}</p>
-      {hasGoogle && (
-        <button
-          type="button"
-          className={primaryButton}
-          onClick={() =>
-            void supabase.auth.linkIdentity({
-              provider: "google",
-              options: { redirectTo: googleReturn() },
-            })
-          }
-        >
-          {t("account.google")}
-        </button>
+      {isTaken ? (
+        <>
+          <ItExists />
+          <GoogleButton errand="move" className={primaryButton} />
+        </>
+      ) : (
+        <p className="text-small font-semibold text-muted">{t("account.keepHint")}</p>
       )}
+      <GoogleFault />
+      <GoogleButton errand="link" className={isTaken ? wideSoftButton : primaryButton} />
       <button
         type="button"
-        className={hasGoogle ? wideSoftButton : primaryButton}
+        className={isGoogleOn() ? wideSoftButton : primaryButton}
         onClick={onEmail}
       >
         {t("account.byEmail")}
@@ -142,15 +137,11 @@ function Steps({ upgrade, onOtherEmail }: { upgrade: Upgrade; onOtherEmail: () =
         </button>
       </form>
       <OtherWays upgrade={upgrade} onOtherEmail={onOtherEmail} />
-      {upgrade.step === "exists" && hasGoogle && (
-        <button
-          type="button"
-          className={quietButton}
-          disabled={upgrade.busy}
-          onClick={() => void upgrade.signInWithGoogle()}
-        >
-          {t("account.mergeGoogle")}
-        </button>
+      {upgrade.step === "exists" && (
+        <div className="mt-3 space-y-3">
+          <GoogleFault />
+          <GoogleButton errand="move" className={quietButton} disabled={upgrade.busy} />
+        </div>
       )}
     </>
   );
@@ -234,13 +225,23 @@ function OtherWays({ upgrade, onOtherEmail }: { upgrade: Upgrade; onOtherEmail: 
   );
 }
 
-function Exists({ upgrade }: { upgrade: Upgrade }) {
+function ItExists() {
   const { t } = useTranslation();
 
   return (
     <>
       <p className="font-bold">{t("account.exists")}</p>
       <p className="text-muted">{t("account.existsHint")}</p>
+    </>
+  );
+}
+
+function Exists({ upgrade }: { upgrade: Upgrade }) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <ItExists />
       <Field
         label={t("auth.password")}
         type="password"

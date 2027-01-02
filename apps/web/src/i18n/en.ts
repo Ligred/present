@@ -8,6 +8,10 @@ export const en: EnglishTranslation = {
       text: "Wishes, group gifts and Secret Santa for your people.",
     },
     google: "Continue with Google",
+    googleFault: {
+      cancelled: "Google sign-in was cancelled. Nothing has changed.",
+      failed: "Google sign-in did not work. Try again or choose another way.",
+    },
     withEmail: "Sign in with email",
     name: "Name",
     yourName: "Your name",
@@ -314,6 +318,7 @@ export const en: EnglishTranslation = {
     open: "Invite",
     title: "Invite: “{{group}}”",
     how: "People can join with Google, by email or as a guest. It works for 7 days.",
+    howByEmail: "People can join by email or as a guest. It works for 7 days.",
     create: "Create link",
     forOne: "For one person only",
     forOneHint: "It works once.",

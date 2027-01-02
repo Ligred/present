@@ -54,11 +54,12 @@ In **each** Supabase project, under **Authentication**:
 
 ## 6. Google sign-in
 
-It can wait: with `VITE_GOOGLE_SIGN_IN` empty the app shows no Google button. Do not set it to `true` before [#51](https://github.com/Ligred/present/issues/51) is done, because the token of an invite must first stay out of the address that Google and Supabase see.
+It can wait: with `VITE_GOOGLE_SIGN_IN` empty the app shows no Google button. The app is ready for it, so these steps switch it on:
 
 1. In Google Cloud, make a project, its consent screen (external, only the basic scopes: address, name, photo) and **publish** it. While it is in testing, only listed people can sign in.
 2. Make an OAuth client of the type web application. The JavaScript origins are the two addresses of step 1. The redirect URIs are `https://<project ref>.supabase.co/auth/v1/callback`, one for each Supabase project.
-3. Put the client's id and secret into the **Google** provider of both Supabase projects.
+3. Put the client's id and secret into the **Google** provider of both Supabase projects. Manual linking and the redirect URLs of step 4 are needed for it too: Google leads back to `/google` of the app.
+4. Set `VITE_GOOGLE_SIGN_IN` to `true` in Vercel (step 8) and deploy again, because the value is built into the page. Try it on the preview first: [RELEASE_CHECK.md](RELEASE_CHECK.md).
 
 ## 7. Two keys of our own
 

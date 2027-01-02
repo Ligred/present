@@ -7,9 +7,6 @@ import { say } from "../../toast.js";
 import { errorKey, isWholeCode } from "../auth/flow.js";
 import { forgetGuest, rememberGuest } from "./merge.js";
 
-/** Where Google leads back to; the merge goes on from there. */
-export const googleReturn = () => `${window.location.origin}/profile`;
-
 type Step = "email" | "code" | "exists";
 
 // the code step must survive a reload while the person reads their mail; the password is not kept
@@ -99,6 +96,8 @@ export function useUpgrade() {
     // another password can be tried; the same one was saved, and only the answer was lost
     if (saved.error && saved.error.code !== "same_password") return saved.error;
     forgetUpgrade();
+    // from a trip to Google that had no return
+    forgetGuest();
     setDone(true);
     say("upgraded");
     // the new token no longer says "guest"
@@ -125,15 +124,6 @@ export function useUpgrade() {
     }
     return failed;
   }
-
-  const googleAndMove = async (): Promise<AuthError | null> =>
-    (await rememberGuest()) ??
-    (
-      await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: googleReturn() },
-      })
-    ).error;
 
   const actions = { email: sendCode, code: verify, exists: signInAndMove };
 
@@ -171,7 +161,6 @@ export function useUpgrade() {
       // the address may have got an account meanwhile, and then no code was sent
       if ((await run(sendCode)) && isUpgrading()) setResent(true);
     },
-    signInWithGoogle: () => run(googleAndMove),
     resent,
     changeEmail,
     askPassword: askPassword || verified,

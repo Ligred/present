@@ -9,7 +9,8 @@ import { AuthScreen } from "../auth/auth-screen.js";
 import { FormPage, HeroPage, StepTitle } from "../auth/entry-page.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { loadPending } from "../auth/flow.js";
-import { GoogleButton, isGoogleOn } from "../auth/google-button.js";
+import { GoogleButton, GoogleFault } from "../auth/google-button.js";
+import { isGoogleOn } from "../auth/google.js";
 import { StatusScreen } from "../shell/status-screen.js";
 import { Avatar } from "../ui/avatar.js";
 import { linkButton, wideSoftButton } from "../ui/buttons.js";
@@ -98,6 +99,7 @@ function Visitor({
   return (
     <>
       <StepTitle title={title} text={t("join.why")} />
+      <GoogleFault />
       <GoogleButton className={primaryButton} />
       <button
         type="button"
@@ -115,25 +117,38 @@ function Visitor({
 
 /** Someone with a session; a guest who never finished joining is a visitor still. */
 function SignedIn({ token, title, visitor }: { token: string; title: string; visitor: ReactNode }) {
-  const { t } = useTranslation();
   const me = useMe();
-  const email = useAccountEmail();
-  const { join, busy, error } = useJoin(token);
-  if (!me.data && !me.error) return <Loading shape="form" titled />;
-  if (me.data?.isGuest && !me.data.displayName) return visitor;
-
-  const account = email ? t("join.account", { email }) : undefined;
+  if (me.data) {
+    const { isGuest, displayName } = me.data;
+    return isGuest && !displayName ? (
+      visitor
+    ) : (
+      <Join token={token} title={title} isGuest={isGuest} />
+    );
+  }
+  if (!me.error) return <Loading shape="form" titled />;
   return (
     <>
-      <StepTitle title={title} text={me.data?.isGuest ? t("join.why") : account} />
+      <StepTitle title={title} />
+      <Failure error={me.error} onRetry={() => void me.refetch()} />
+      <ToHome />
+    </>
+  );
+}
+
+function Join({ token, title, isGuest }: { token: string; title: string; isGuest: boolean }) {
+  const { t } = useTranslation();
+  const email = useAccountEmail();
+  const { join, busy, error } = useJoin(token);
+  const account = email ? t("join.account", { email }) : undefined;
+
+  return (
+    <>
+      <StepTitle title={title} text={isGuest ? t("join.why") : account} />
       <Failure error={error} />
-      {me.data ? (
-        <button type="button" className={primaryButton} disabled={busy} onClick={() => join()}>
-          {t("join.join")}
-        </button>
-      ) : (
-        <Failure error={me.error} onRetry={() => void me.refetch()} />
-      )}
+      <button type="button" className={primaryButton} disabled={busy} onClick={() => join()}>
+        {t("join.join")}
+      </button>
       <ToHome />
     </>
   );

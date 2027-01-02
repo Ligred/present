@@ -8,7 +8,8 @@ import { useSession } from "../../auth/use-session.js";
 import { AuthScreen } from "../auth/auth-screen.js";
 import { primaryButton } from "../auth/field.js";
 import { loadPending } from "../auth/flow.js";
-import { GoogleButton, isGoogleOn } from "../auth/google-button.js";
+import { GoogleButton } from "../auth/google-button.js";
+import { isGoogleOn, useGoogleFault } from "../auth/google.js";
 import { StatusScreen } from "../shell/status-screen.js";
 import { Avatar } from "../ui/avatar.js";
 import { linkButton, wideSoftButton } from "../ui/buttons.js";
@@ -25,8 +26,12 @@ export function SharedScreen() {
   const token = useLocation({ select: (location) => location.hash });
   const session = useSession();
   const shared = useShared(token, session);
-  // a code step survives a reload, so the sign-in it belongs to is shown again
-  const [signingIn, setSigningIn] = useState(() => loadPending().step !== "welcome");
+  const googleFault = useGoogleFault();
+  // a code step survives a reload, so the sign-in it belongs to is shown again; the form also says
+  // what went wrong at Google
+  const [signingIn, setSigningIn] = useState(
+    () => loadPending().step !== "welcome" || googleFault !== undefined,
+  );
 
   // the code makes a session before the new password is saved, so a session is not the end of it
   if (signingIn) {

@@ -82,3 +82,46 @@ export async function confirm(page: Page, code: string) {
   await codeField(page).fill(code);
   await page.getByRole("button", { name: "Підтвердити" }).click();
 }
+
+/** Of whoever is made without a screen. */
+export const password = "a-password-123";
+// the token Cloudflare's always-pass test keys produce and accept
+const captchaToken = `${"X".repeat(4)}.DUMMY.TOKEN.${"X".repeat(4)}`;
+
+export interface Session {
+  access_token: string;
+  refresh_token: string;
+  user: { id: string };
+}
+
+/** A call to the local auth server, made the way the browser's client makes it. */
+export function authServer(method: string, path: string, body: object, token?: string) {
+  const { url, publishableKey } = localSupabase();
+  return fetch(`${url}/auth/v1/${path}`, {
+    method,
+    headers: {
+      apikey: publishableKey,
+      "content-type": "application/json",
+      ...(token && { authorization: `Bearer ${token}` }),
+    },
+    // the client sends the CAPTCHA token with every POST; the server checks it where it applies
+    body: JSON.stringify(
+      method === "POST" ? { ...body, gotrue_meta_security: { captcha_token: captchaToken } } : body,
+    ),
+  });
+}
+
+export async function session(response: Response): Promise<Session> {
+  expect(response.status).toBe(200);
+  return (await response.json()) as Session;
+}
+
+/** A confirmed account, signed in by email. */
+export async function accountSession(name: string) {
+  const email = newEmail();
+  const signedUp = await authServer("POST", "signup", { email, password, data: { name } });
+  expect(signedUp.status).toBe(200);
+  const token = await emailCode(email);
+  const verified = await authServer("POST", "verify", { type: "email", email, token });
+  return { email, session: await session(verified) };
+}
