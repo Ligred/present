@@ -72,7 +72,7 @@ const show = <Props extends object>(what: FunctionComponent<Props>, props: Props
   renderToStaticMarkup(createElement(what, props));
 const buttons = (html: string) =>
   [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map(([, inside = ""]) =>
-    inside.replace(/<[^>]*>/g, ""),
+    Array.from(`>${inside}`.matchAll(/>([^<]*)/g), ([, words]) => words).join(""),
   );
 
 beforeAll(async () => {
