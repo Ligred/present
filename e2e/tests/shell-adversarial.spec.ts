@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { english, keepAccountLanguage } from "./account.js";
+import { english, keepAccountLanguage, seeded } from "./account.js";
 import { homeTitle } from "./home-title.js";
 
 const tabs = [
   { link: "Головна", path: "/", title: homeTitle.uk },
   { link: "Списки", path: "/lists", title: "Мої списки" },
-  { link: "Додати", path: "/new", title: "Додати" },
   { link: "Дарую", path: "/gifting", title: "Я дарую" },
   { link: "Люди", path: "/people", title: "Люди" },
 ];
@@ -297,6 +296,12 @@ test.describe("deep links", () => {
     });
   }
 
+  test("/new opens directly with a query and a fragment", async ({ page }) => {
+    await page.goto("/new?q=%F0%9F%8E%81#top");
+    await expect(heading(page, "Створити")).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button", { name: /^Бажання/ })).toBeVisible();
+  });
+
   const unknown = [
     "/подарунки",
     "/%F0%9F%8E%81",
@@ -355,11 +360,18 @@ test.describe("keyboard only", () => {
       await page.keyboard.press("Tab");
     }
 
-    for (const [index, tab] of tabs.entries()) {
+    const link = (name: string) => nav(page).getByRole("link", { name });
+    const stops = [
+      link("Головна"),
+      link("Списки"),
+      nav(page).getByRole("button", { name: "Створити" }),
+      link("Дарую"),
+      link("Люди"),
+    ];
+    for (const [index, stop] of stops.entries()) {
       if (index > 0) await page.keyboard.press("Tab");
-      const link = nav(page).getByRole("link", { name: tab.link });
-      await expect(link).toBeFocused();
-      expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+      await expect(stop).toBeFocused();
+      expect(await stop.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
     }
 
     await page.keyboard.press("Shift+Tab");
@@ -402,11 +414,13 @@ test.describe("every visible string is translated", () => {
       for (const path of screens) {
         await page.goto(path);
         // the language picker names English in English; Home greets the person by their own name
-        // and shows its first letter
+        // and shows its first letter, and so does the profile, with the address; Secret Santa is called so in both languages
         const text = (await screenText(page))
           .replace("English", "")
+          .replace("Secret Santa", "")
           .replace("Alice Test", "")
-          .replace(/^A$/m, "");
+          .replace(seeded.email, "")
+          .replace(/^A$/gm, "");
         expect(text, path).not.toMatch(/[A-Za-z]/);
       }
 

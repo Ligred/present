@@ -25,7 +25,7 @@ import { NotFound } from "./features/shell/not-found.js";
 import { OpenPage } from "./features/shell/offline.js";
 import { Shell } from "./features/shell/shell.js";
 import { usePage } from "./features/shell/use-page.js";
-import { CreateScreen } from "./features/wishlists/create-screen.js";
+import { CreateScreen } from "./features/create/create-screen.js";
 import { ListScreen } from "./features/wishlists/list-screen.js";
 import { ListsScreen } from "./features/wishlists/lists-screen.js";
 import { PersonLists } from "./features/wishlists/person-lists.js";

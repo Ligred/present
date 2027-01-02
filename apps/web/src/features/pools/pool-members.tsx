@@ -28,7 +28,7 @@ export function PoolMembers({
   );
 
   return (
-    <section aria-labelledby="pool-members" className="mt-6 lg:mt-0">
+    <section aria-labelledby="pool-members">
       <h2 id="pool-members" className="mb-2 text-title font-extrabold">
         {t("pool.members")}
       </h2>

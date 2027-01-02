@@ -32,7 +32,7 @@ export function GiftsScreen() {
   }));
 
   return (
-    <Screen title={t("gifting.title")}>
+    <Screen title={t("gifting.title")} width="page">
       {/* in the address, so coming back from a pool leads to the pools */}
       <Segments
         label={t("gifting.title")}
@@ -82,7 +82,7 @@ function MyGifts() {
         </EmptyList>
       )}
       <WishGone shown={gone} />
-      <ul ref={list} tabIndex={-1} className="outline-none">
+      <ul ref={list} tabIndex={-1} className="row-cards outline-none">
         {mine?.map((gift) => (
           <li key={gift.itemId}>
             <GiftRow gift={gift} onGone={setGone} />
@@ -111,7 +111,7 @@ function PastGifts() {
       {(gifts.isPending || pools.isPending) && <Loading />}
       {isEmpty && <EmptyList title={t("gifting.nonePast")} body={t("gifting.nonePastHint")} />}
       <WishGone shown={gone} />
-      <ul ref={list} tabIndex={-1} className="outline-none">
+      <ul ref={list} tabIndex={-1} className="row-cards outline-none">
         {given.map((gift) => (
           <li key={gift.itemId}>
             <GiftRow gift={gift} onGone={setGone} />

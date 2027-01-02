@@ -16,7 +16,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
 }));
 vi.mock("../src/auth/supabase.js", () => ({ supabase: { auth: { signOut: page.signOut } } }));
 vi.mock("../src/api/me.js", () => ({
-  useMe: () => ({ data: { isGuest: false } as Me }),
+  useMe: () => ({ data: { id: "", displayName: "", isGuest: false } as Me }),
   useUpdateMe: () => ({}),
 }));
 vi.mock("../src/api/groups.js", () => ({ useIsGroupless: () => false }));

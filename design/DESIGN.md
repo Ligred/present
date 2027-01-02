@@ -23,7 +23,7 @@ Manrope, self-hosted so the installed app works offline. Weights 500 to 800. Scr
 
 ## Layout
 
-One column, 16 to 20px gutter, two-column masonry for wishes. Details and choices open in bottom sheets. The bar is frosted: Головна, Списки, add, Дарую, Люди. Touch targets are at least 44px.
+One column, 16 to 20px gutter, two-column masonry for wishes. Details and choices open in bottom sheets. The bar is frosted: Головна, Списки, a round button that opens “Створити”, Дарую, Люди. Touch targets are at least 44px.
 
 ## States on a wish
 
@@ -91,7 +91,7 @@ From 1024px the same screens are laid out for a wide window. Every screen, sheet
 | Entry screens | Photo mosaic on the left, form on the right |
 | Group, pool, event, profile | Two columns |
 
-Hover: rows and pick rows tint `soft`, cards lift 4px, buttons brighten.
+Hover, only where there is a pointer: rows and pick rows tint `soft`, cards lift 4px, a tile’s photo grows to 105%, buttons brighten.
 
 ## Behaviour
 
@@ -145,8 +145,8 @@ Hover: rows and pick rows tint `soft`, cards lift 4px, buttons brighten.
 | --- | --- |
 | up to 767 | Phone, tab bar |
 | 768 to 1023 | 80px icon rail, one column, three-column wish grid |
-| 1024 to 1439 | 232px rail, two columns, four-column grid |
-| 1440 and wider | Content up to 1320px, six-column grid |
+| 1024 to 1439 | 232px rail, content up to 1000px (720px for one column), two columns, four-column grid |
+| 1440 and wider | Grids of wishes up to 1320px, six columns; the rest as before |
 
 In two columns the object, its status and the main action go left (sticky), people go right.
 

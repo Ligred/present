@@ -52,13 +52,9 @@ export function useEventFields(initial?: Pick<EventDetails, "title" | "date" | "
   };
 }
 
-export function EventFields({
-  fields,
-  titleHint,
-}: {
-  fields: ReturnType<typeof useEventFields>;
-  titleHint: string;
-}) {
+type Fields = ReturnType<typeof useEventFields>;
+
+export function EventFields({ fields, titleHint }: { fields: Fields; titleHint: string }) {
   const { t } = useTranslation();
   const { faults } = fields;
 
@@ -80,16 +76,25 @@ export function EventFields({
         buttonRef={fields.dayButton}
         onChange={fields.setDate}
       />
+    </>
+  );
+}
+
+export function BudgetField({ fields }: { fields: Fields }) {
+  const { t } = useTranslation();
+
+  return (
+    <div>
       <Field
         label={t("event.budget")}
         inputMode="decimal"
         placeholder={t("common.optional")}
         required={false}
         value={fields.sum}
-        error={faults.budget ? t("item.faults.price") : undefined}
+        error={fields.faults.budget ? t("item.faults.price") : undefined}
         onChange={(event) => fields.setSum(event.target.value)}
       />
       <Currency value={fields.currency} onChange={fields.setCurrency} />
-    </>
+    </div>
   );
 }

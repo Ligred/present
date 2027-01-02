@@ -23,6 +23,7 @@ export function PeopleScreen() {
       action={
         mayCreate ? <NewGroup trigger={t("people.newGroup")} className={softButton} /> : undefined
       }
+      beside={<Connections />}
     >
       <Failure error={groups.error} onRetry={() => void groups.refetch()} />
       {groups.data?.length === 0 && (
@@ -31,7 +32,6 @@ export function PeopleScreen() {
         </EmptyList>
       )}
       <Groups groups={groups.data ?? []} />
-      <Connections />
     </Screen>
   );
 }
@@ -40,7 +40,7 @@ function Groups({ groups }: { groups: GroupSummary[] }) {
   const { t } = useTranslation();
 
   return (
-    <ul className="mb-6">
+    <ul>
       {groups.map((group) => (
         <li key={group.id}>
           <Link to="/groups/$groupId" params={{ groupId: group.id }} className={row}>

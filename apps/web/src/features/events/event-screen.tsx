@@ -35,7 +35,7 @@ export function EventScreen() {
   return event.data && me.data ? <OneEvent event={event.data} myId={me.data.id} /> : <Loading />;
 }
 
-/** What it is and what to do about it on one side, who comes on the other. */
+/** What it is and what to do about it on one side, the gifts and who comes on the other. */
 function OneEvent({ event, myId }: { event: EventDetails; myId: string }) {
   const open = event.state === "open";
   const today = useToday();
@@ -45,17 +45,17 @@ function OneEvent({ event, myId }: { event: EventDetails; myId: string }) {
       title={event.title}
       back={{ to: "/events", search: isBehind(event, today) ? { tab: "past" } : {} }}
       action={event.organizing && open ? <EventMenu event={event} /> : undefined}
-    >
-      <div className="lg:grid lg:grid-cols-2 lg:gap-10">
-        <div>
-          <EventFacts event={event} />
-          <EventNotes event={event} myId={myId} />
-          {event.santa && <SantaCard event={event} santa={event.santa} />}
-          {open && <ToDo event={event} />}
+      beside={
+        <div className="space-y-6">
           {event.honoree && event.pools && <EventPools event={event} honoree={event.honoree} />}
+          <Participants event={event} myId={myId} />
         </div>
-        <Participants event={event} myId={myId} />
-      </div>
+      }
+    >
+      <EventFacts event={event} />
+      <EventNotes event={event} myId={myId} />
+      {event.santa && <SantaCard event={event} santa={event.santa} />}
+      {open && <ToDo event={event} />}
     </Screen>
   );
 }
@@ -124,7 +124,7 @@ function EventPools({
   if (!mayStart && pools.length === 0) return null;
 
   return (
-    <section aria-labelledby="event-pools" className="mt-6">
+    <section aria-labelledby="event-pools">
       <h2 id="event-pools" className="mb-2 text-title font-extrabold">
         {t("event.pools")}
       </h2>

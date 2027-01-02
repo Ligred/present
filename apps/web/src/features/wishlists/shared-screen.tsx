@@ -117,5 +117,7 @@ function DeadLink() {
 }
 
 const Page = ({ children }: { children: ReactNode }) => (
-  <main className="mx-auto max-w-[1320px] px-4 py-6">{children}</main>
+  <main className="mx-auto max-w-[1000px] px-4 py-6 md:px-6 min-[90rem]:max-w-[1320px]">
+    {children}
+  </main>
 );

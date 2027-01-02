@@ -34,7 +34,7 @@ export function Segments<Value extends string>({
           <SegmentedControlItem
             key={option.value}
             value={option.value}
-            className="min-h-11 rounded-pill bg-soft px-4 text-small font-bold data-checked:bg-ink data-checked:text-bg"
+            className="min-h-11 rounded-pill bg-soft px-4 text-small font-bold hover:brightness-95 data-checked:bg-ink data-checked:text-bg"
           >
             {option.label}
           </SegmentedControlItem>

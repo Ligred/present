@@ -16,6 +16,7 @@ import { InviteSheet } from "../groups/invite-sheet.js";
 import { NewGroup } from "../groups/new-group.js";
 import { mayRevoke } from "../groups/permissions.js";
 import { PersonLine } from "../groups/person-line.js";
+import { Columns } from "../shell/columns.js";
 import { Screen } from "../shell/screen.js";
 import { useToday } from "../shell/use-today.js";
 import { Avatar } from "../ui/avatar.js";
@@ -98,26 +99,33 @@ function Home({
 }) {
   const { t } = useTranslation();
   const { next, others } = closest(people ?? [], today);
-  const isAlone = groups?.length === 0;
+  const rest = (
+    <>
+      <Start me={me} groups={groups} people={people} />
+      {giving}
+      <Ahead events={ahead} isAlone={groups?.length === 0} />
+      <Groups groups={groups ?? []} />
+      <Closest people={others} />
+    </>
+  );
 
   return (
     <Screen
       title={titleFor(t, !!next || ahead.some((event) => isSoon(event, today)), me)}
       action={me && <ProfileLink me={me} />}
+      width={next ? "columns" : "column"}
     >
       <GuestNotice />
       <NameNotice />
       {failure}
-      {next && <NextBirthday person={next} />}
-      <Start me={me} groups={groups} people={people} />
-      {giving}
-      {/* nobody to plan anything with, so there is no need to say that nothing is planned */}
-      {(!isAlone || ahead.length > 0) && <NextEvents events={ahead} />}
-      <Groups groups={groups ?? []} />
-      <Closest people={others} />
+      {next ? <Columns left={<NextBirthday person={next} />}>{rest}</Columns> : rest}
     </Screen>
   );
 }
+
+/** With nobody to plan anything with there is no need to say that nothing is planned. */
+const Ahead = ({ events, isAlone }: { events: EventSummary[]; isAlone: boolean }) =>
+  isAlone && events.length === 0 ? null : <NextEvents events={events} />;
 
 const isSoon = ({ state, date }: EventSummary, today: Date) =>
   state !== "cancelled" && daysUntil(date, today) <= soonDays;

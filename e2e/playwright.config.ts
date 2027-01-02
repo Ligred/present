@@ -4,6 +4,8 @@ import { localSupabase } from "./tests/local-supabase.js";
 const baseURL = "http://localhost:4173";
 const apiPort = "3199";
 const supabase = localSupabase();
+const wide = /\.desktop\.spec\.ts$/;
+const storageState = "e2e/test-results/signed-in.json";
 
 export default defineConfig({
   testDir: "./tests",
@@ -14,11 +16,22 @@ export default defineConfig({
     { name: "setup", testMatch: /\.setup\.ts$/ },
     {
       name: "mobile",
+      testIgnore: wide,
       dependencies: ["setup"],
       use: {
         ...devices["Pixel 7"],
         viewport: { width: 390, height: 844 },
-        storageState: "e2e/test-results/signed-in.json",
+        storageState,
+      },
+    },
+    {
+      name: "desktop",
+      testMatch: wide,
+      dependencies: ["setup"],
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
+        storageState,
       },
     },
   ],

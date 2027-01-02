@@ -1,9 +1,10 @@
+import type { Me } from "@present/contracts";
 import { useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsGroupless } from "../../api/groups.js";
 import { useMe, useUpdateMe } from "../../api/me.js";
-import { supabase } from "../../auth/supabase.js";
+import { readSession, supabase } from "../../auth/supabase.js";
 import { setLocale } from "../../i18n/index.js";
 import { localeNames, resolveLocale } from "../../i18n/locale.js";
 import { setTheme, storedTheme, themes } from "../../theme.js";
@@ -36,32 +37,56 @@ export function ProfileScreen() {
   const update = useUpdateMe();
 
   return (
-    <Screen title={t("profile.title")} back={{ to: "/" }}>
-      <div className="max-w-md">
-        {me && (me.isGuest || isUpgrading()) && <KeepAccess />}
-        {/* nothing of it can be saved without a group (FR-013) */}
-        {me && !isGroupless && <Account key={me.id} me={me} />}
-        <Choice
-          legend={t("profile.theme")}
-          value={theme}
-          options={themes.map((value) => ({ value, label: t(themeLabels[value]) }))}
-          onChange={(value) => {
-            setTheme(value);
-            setChosenTheme(value);
-          }}
-        />
-        <Choice
-          legend={t("profile.language")}
-          value={resolveLocale(i18n.language, navigator.language)}
-          options={(["uk", "en"] as const).map((value) => ({ value, label: localeNames[value] }))}
-          onChange={(value) => {
-            void setLocale(value);
-            update.mutate({ locale: value });
-          }}
-        />
-        <Install />
-        {me && <Leaving guest={me.isGuest} onSignOut={() => void signOut()} />}
-      </div>
+    <Screen
+      title={t("profile.title")}
+      face={me && { ...me, userId: me.id }}
+      back={{ to: "/" }}
+      beside={
+        <>
+          {me && (me.isGuest || isUpgrading()) && <KeepAccess />}
+          {/* nothing of it can be saved without a group (FR-013) */}
+          {me && !isGroupless && <Account key={me.id} me={me} />}
+          <Choice
+            legend={t("profile.theme")}
+            value={theme}
+            options={themes.map((value) => ({ value, label: t(themeLabels[value]) }))}
+            onChange={(value) => {
+              setTheme(value);
+              setChosenTheme(value);
+            }}
+          />
+          <Choice
+            legend={t("profile.language")}
+            value={resolveLocale(i18n.language, navigator.language)}
+            options={(["uk", "en"] as const).map((value) => ({ value, label: localeNames[value] }))}
+            onChange={(value) => {
+              void setLocale(value);
+              update.mutate({ locale: value });
+            }}
+          />
+          <Install />
+          {me && <Leaving guest={me.isGuest} onSignOut={() => void signOut()} />}
+        </>
+      }
+    >
+      {me && <WhoAmI me={me} />}
     </Screen>
+  );
+}
+
+function WhoAmI({ me: { displayName, isGuest } }: { me: Me }) {
+  const { t } = useTranslation();
+  const [email, setEmail] = useState<string>();
+  useEffect(() => {
+    void readSession().then((session) =>
+      setEmail(session && session !== "asleep" ? session.user.email : undefined),
+    );
+  }, [isGuest]);
+
+  return (
+    <>
+      <p className="text-lead font-extrabold break-words">{displayName}</p>
+      <p className="min-h-6 break-words text-muted">{isGuest ? t("group.guest") : email}</p>
+    </>
   );
 }

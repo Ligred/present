@@ -8,7 +8,7 @@ import { ActionMenu } from "../ui/action-menu.js";
 import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
 import { SheetFooter } from "../ui/sheet-footer.js";
 import { Sheet } from "../ui/sheet.js";
-import { EventFields, useEventFields } from "./event-fields.js";
+import { BudgetField, EventFields, useEventFields } from "./event-fields.js";
 
 /** What the organizer can change while the event is ahead. */
 export function EventMenu({ event }: { event: EventDetails }) {
@@ -72,6 +72,7 @@ function EditEvent({ event, close }: { event: EventDetails; close: () => void })
         fields={fields}
         titleHint={t(event.santa ? "event.santaName" : "event.occasionName")}
       />
+      <BudgetField fields={fields} />
       <p className="text-small text-muted">{t("event.fixed")}</p>
       <SheetFooter
         form={formId}

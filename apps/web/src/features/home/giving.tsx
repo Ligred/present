@@ -37,7 +37,7 @@ export function Giving({ gifts, pools }: { gifts: Gift[]; pools: PoolSummary[] }
       all={{ to: "/gifting", label: t("home.allGifts") }}
     >
       <WishGone shown={gone} />
-      <ul className="grid grid-cols-3 gap-2.5 md:grid-cols-6">
+      <ul className="grid grid-cols-3 gap-2.5">
         {cards.map((each) => (
           <li key={"itemId" in each ? each.itemId : each.id} className="min-w-0">
             {"itemId" in each ? (

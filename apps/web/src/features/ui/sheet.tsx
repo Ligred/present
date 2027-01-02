@@ -73,7 +73,7 @@ const sizes = {
 
 const panel = "raised flex flex-col outline-none [--sheet-end:calc(var(--gutter)_+_var(--safe))]";
 // what is under its edge shows when it is pulled up too far
-const bottomPanel = `${panel} relative max-h-[92%] w-full rounded-t-sheet [--gutter:1.25rem] [--safe:env(safe-area-inset-bottom,0px)] after:absolute after:inset-x-0 after:top-full after:h-30 after:bg-bg`;
+const bottomPanel = `${panel} relative max-h-[92%] w-full rounded-t-sheet [--gutter:max(1.25rem,env(safe-area-inset-left),env(safe-area-inset-right))] [--safe:env(safe-area-inset-bottom,0px)] after:absolute after:inset-x-0 after:top-full after:h-30 after:bg-bg`;
 const windowPanel = `${panel} fixed inset-0 m-auto max-h-[min(46rem,calc(100dvh-3rem))] w-[calc(100%-3rem)] rounded-card shadow-window [--gutter:1.75rem] [--safe:0px]`;
 
 /**
@@ -81,6 +81,11 @@ const windowPanel = `${panel} fixed inset-0 m-auto max-h-[min(46rem,calc(100dvh-
  * other does not send the form and a pull on the other is not taken for a swipe in the form.
  */
 export const Above = createContext<HTMLElement | null>(null);
+/** How a form in a sheet is opened: by its own button, or from somewhere else. */
+export type Opener = Pick<
+  ComponentProps<typeof Sheet>,
+  "trigger" | "className" | "open" | "onClosed"
+>;
 
 /** A sheet at the bottom of a phone, a window in the middle of a wide screen. */
 export function Sheet({

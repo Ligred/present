@@ -1,5 +1,5 @@
 // The release check of SC-005 on the local stack: Lighthouse on Home, signed in, on a phone, and
-// axe on every screen in both themes. The web app is served the way Vercel serves it: compressed, on
+// axe on every screen in both themes, there and in a window. The web app is served the way Vercel serves it: compressed, on
 // one origin with the API, with the headers of vercel.json, whose policy may stop nothing. Needs
 // `supabase start` and `vp run api#db:migrate`, best on an empty database: it fills it with the
 // demo data.
@@ -179,23 +179,30 @@ async function settled(page, path) {
   if (path === "/") await page.getByRole("region", { name: "Ти даруєш" }).waitFor();
 }
 
+const phone = { width: 390, height: 844 };
+const sizes = [phone, { width: 1280, height: 800 }];
+
 /** The faults axe finds on one screen, in words. */
-async function faultsOf(page, path, theme) {
+async function faultsOf(page, path, theme, width) {
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
   await page.goto(`${site}${path}`);
   await settled(page, path);
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations.map(
-    ({ id, nodes }) => `${path} (${theme}): ${id} on ${String(nodes[0].target)}`,
+    ({ id, nodes }) => `${path} (${theme}, ${width} px): ${id} on ${String(nodes[0].target)}`,
   );
 }
 
 async function checkScreens(page) {
   const screens = await everyScreen(page);
   const faults = [];
-  for (const theme of ["light", "dark"]) {
-    for (const path of screens) faults.push(...(await faultsOf(page, path, theme)));
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    for (const theme of ["light", "dark"]) {
+      for (const path of screens) faults.push(...(await faultsOf(page, path, theme, size.width)));
+    }
   }
+  await page.setViewportSize(phone);
   return { screens: screens.length, faults };
 }
 
@@ -257,7 +264,7 @@ try {
   await new Promise((resolve) => web.listen(webPort, resolve));
   browser = await chromium.launchPersistentContext(profile, {
     ...devices["Pixel 7"],
-    viewport: { width: 390, height: 844 },
+    viewport: phone,
     locale: "uk-UA",
     args: [`--remote-debugging-port=${debugPort}`],
   });
@@ -278,7 +285,10 @@ try {
       `${home.firstPaint} s, largest ${home.largestPaint} s, blocked ${home.blocked} ms, ` +
       `layout shift ${home.shift}`,
   );
-  say(`axe: ${screens} screens in the light and dark theme, ${faults.length} faults`);
+  say(
+    `axe: ${screens} screens at ${sizes.map(({ width }) => width).join(" and ")} px in the light ` +
+      `and dark theme, ${faults.length} faults`,
+  );
   for (const fault of faults) say(fault);
   const slow = Object.entries(least).filter(([name, value]) => home[name] < value);
   for (const [name, value] of slow) say(`${name} is under ${value}`);
