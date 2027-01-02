@@ -156,6 +156,8 @@ test("a list that was just made says what to do next, once (#20)", async ({ page
   await button(page, /^Бажання/).click();
   await button(page, "Додати вручну").click();
   await expect(picker(page, "Список")).toContainText("Для дому");
+  // the sheet that led here has gone
+  await expect(dialog(page)).toHaveCount(1);
   await expect(dialog(page)).toContainText("Останній, куди додавали");
   await pickList(page, "Для кухні");
   await expect(dialog(page)).not.toContainText("Останній, куди додавали");
