@@ -25,7 +25,8 @@ export function SharedScreen() {
   // a code step survives a reload, so the sign-in it belongs to is shown again
   const [signingIn, setSigningIn] = useState(() => loadPending().step !== "welcome");
 
-  if (signingIn && session === false) {
+  // the code makes a session before the new password is saved, so a session is not the end of it
+  if (signingIn) {
     const leave = () => setSigningIn(false);
     return <AuthScreen onSignedIn={leave} onBack={leave} />;
   }
