@@ -2,7 +2,7 @@ import type { EventSummary } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { row } from "../ui/buttons.js";
-import { dayNumber, shortMonth } from "./day.js";
+import { dayNumber, otherYear, shortMonth } from "./day.js";
 import { useEventWords } from "./event-words.js";
 
 /** Said to everyone in a draw, because nothing else tells them that there are pairs, or new ones. */
@@ -31,6 +31,7 @@ export function EventRow({ event }: { event: EventSummary }) {
   const facts = [
     // first, because a narrow phone cuts the end off
     draw && t(`event.drawn.${draw}`),
+    otherYear(event.date),
     ...words(event),
     t("event.people", { total: event.peopleCount }),
   ].filter(Boolean);

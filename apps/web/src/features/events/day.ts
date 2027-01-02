@@ -15,12 +15,18 @@ export const daysUntil = (day: string): number =>
 const format = (options: Intl.DateTimeFormatOptions) => (day: string, language: string) =>
   new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" }).format(asDate(day));
 
+/** The year of a day, when it is not this one. */
+export const otherYear = (day: string): string | undefined => {
+  const year = day.slice(0, 4);
+  return year === localDay().slice(0, 4) ? undefined : year;
+};
+
 /** With the year only when it is not this one. */
 export const dayInWords = (day: string, language: string): string =>
   format({
     day: "numeric",
     month: "long",
-    ...(day.slice(0, 4) !== localDay().slice(0, 4) && { year: "numeric" }),
+    ...(otherYear(day) && { year: "numeric" }),
   })(day, language);
 
 export const fullDay = format({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
