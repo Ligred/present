@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { tilePhoto, tiles } from "./tiles.js";
 
 const block = "block shimmer";
 
@@ -8,7 +9,7 @@ const some = (count: number, each: ReactNode) =>
 
 const tile = (
   <>
-    <span className={`${block} aspect-square rounded-photo`} />
+    <span className={`${block} ${tilePhoto}`} />
     <span className={`${block} mt-2 h-4 w-4/5 rounded-pill`} />
     <span className={`${block} mt-1.5 h-4 w-2/5 rounded-pill`} />
   </>
@@ -31,11 +32,7 @@ const title = (
 
 /** What is about to come, without anything in it. */
 const shapes = {
-  tiles: (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 min-[1440px]:grid-cols-6">
-      {some(4, tile)}
-    </ul>
-  ),
+  tiles: <ul className={tiles}>{some(4, tile)}</ul>,
   cards: (
     <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       {some(3, <span className={`${block} h-48 rounded-card`} />)}

@@ -23,11 +23,11 @@ Manrope, self-hosted so the installed app works offline. Weights 500 to 800. Scr
 
 ## Layout
 
-One column, 16 to 20px gutter, two-column masonry for wishes. Details and choices open in bottom sheets. The bar is frosted: Головна, Списки, a round button that opens “Створити”, Дарую, Люди. Touch targets are at least 44px.
+One column, 16 to 20px gutter, two-column masonry for wishes, tall and short photos by turns, read left to right. Details and choices open in bottom sheets. The bar is frosted: Головна, Списки, a round button that opens “Створити”, Дарую, Люди. Touch targets are at least 44px.
 
 ## States on a wish
 
-Free: plain tile. Yours: green ring and «Даруєш ти». Taken by someone else: grey photo and «Вже дарують». Group gift: member faces and «Разом».
+Free: plain tile. Yours: green ring and «Даруєш ти». Taken by someone else: grey photo and «Вже дарують». How a wish stands is at the top left of its photo, «Дуже хоче» at the bottom left. Group gift: member faces and «Разом».
 
 ## Voice
 

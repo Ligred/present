@@ -224,8 +224,8 @@ export const uk = {
     noteHint: "Колір, розмір",
     priority: "Наскільки хочеться",
     wants: { high: "Дуже", normal: "Хочу", low: "Колись" },
-    wanted: { high: "Дуже хочеться", normal: "Хочеться", low: "Колись" },
-    theyWant: { high: "Дуже хоче", normal: "Хоче", low: "Колись" },
+    wanted: { high: "Дуже хочеться", low: "Колись" },
+    theyWant: { high: "Дуже хоче", low: "Колись" },
     pieces_one: "{{count}} штука",
     pieces_few: "{{count}} штуки",
     pieces_many: "{{count}} штук",
@@ -262,8 +262,10 @@ export const uk = {
   shared: {
     title: "Список за посиланням",
     byLink: "Відкрито за посиланням.",
+    byLinkSignIn: "Відкрито за посиланням. Увійди, щоб узяти подарунок.",
     signIn: "Увійти",
-    signInHint: "Увійди, щоб узяти подарунок. Ми повернемо тебе до цього списку.",
+    toTake: "Щоб узяти подарунок",
+    comeBack: "Увійди, і ми повернемо тебе до цього списку.",
     invalid: "Посилання не діє",
     needAccount: "Щоб узяти подарунок, потрібен акаунт.",
     askAgain: "Попроси нове посилання в того, хто веде список.",
@@ -386,7 +388,10 @@ export const uk = {
   },
   claim: {
     take: "Подарую це",
-    quantity: "Скільки візьму",
+    quantity_one: "Візьму з {{count}} штуки",
+    quantity_few: "Візьму з {{count}} штук",
+    quantity_many: "Візьму з {{count}} штук",
+    quantity_other: "Візьму з {{count}} штуки",
     left: "Лишилося: {{left}} з {{wanted}}",
     saveQuantity: "Зберегти кількість",
     showName: "Показати моє ім’я",
@@ -410,6 +415,13 @@ export const uk = {
     taken: "Вже дарують",
     giver: "Дарує {{name}}",
     givers: "Дарують: {{names}}",
+    already: {
+      taken: "Вже хтось дарує",
+      giver: "Вже дарує {{name}}",
+      givers: "Вже дарують: {{names}}",
+    },
+    late: "Щойно це взяв хтось інший. Обери інший подарунок.",
+    toList: "Повернутись до списку",
     overbooked_one:
       "{{name}} тепер хоче {{count}} штуку, а взято більше. Якщо ще не куплено, можна звільнити своє.",
     overbooked_few:

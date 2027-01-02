@@ -3,6 +3,7 @@ import { confirm, emailCode, newEmail, register } from "./account.js";
 import {
   addWish,
   befriend,
+  bothThemes,
   button,
   dialog,
   expectNoViolations,
@@ -184,6 +185,15 @@ test("a share link is read signed out, survives sign-in and dies on reset", asyn
   await expect(button(reader, /Плед/)).toBeVisible();
   await expectNoViolations(reader);
   await picture(reader, "shared-signed-out");
+  // from a wish there is one step less to the form
+  await button(reader, /Плед/).click();
+  await expect(heading(reader, "Щоб узяти подарунок", 3)).toBeVisible();
+  await bothThemes(reader, "shared-wish");
+  await button(reader, "Увійти з поштою").click();
+  await expect(heading(reader, "Вхід")).toBeVisible();
+  await button(reader, "Назад").click();
+  await button(reader, "Назад").click();
+  await expect(heading(reader, "Список: Оля")).toBeVisible();
   await button(reader, "Увійти").click();
   await button(reader, "Назад").click();
   await expect(heading(reader, "Список: Оля")).toBeVisible();

@@ -9,9 +9,8 @@ import { say } from "../../toast.js";
 import type { Action } from "../ui/action-face.js";
 import { ActionRows } from "../ui/action-rows.js";
 import { Sheet } from "../ui/sheet.js";
-import { ItemDetails } from "./item-details.js";
 import { ItemForm } from "./item-form.js";
-import { Tile, tileClass } from "./item-grid.js";
+import { WishSheet } from "./item-grid.js";
 import { toForm } from "./item-values.js";
 
 /** The owner's own wish: its details and what can be done with it. */
@@ -22,14 +21,9 @@ export function OwnItem({ list, item }: { list: OwnWishlist; item: Item }) {
 
   return (
     <>
-      <Sheet trigger={<Tile item={item} own />} className={tileClass} title={item.title}>
-        {(close) => (
-          <>
-            <ItemDetails item={item} own />
-            <ActionRows actions={actions} done={close} />
-          </>
-        )}
-      </Sheet>
+      <WishSheet item={item} own>
+        {(close) => <ActionRows actions={actions} done={close} />}
+      </WishSheet>
       <Sheet open={editing} onClosed={() => setEditing(false)} title={t("item.edit")}>
         {(close) => <EditItem list={list} item={item} close={close} />}
       </Sheet>

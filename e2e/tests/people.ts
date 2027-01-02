@@ -128,6 +128,19 @@ export async function party(owner: Page, browser: Browser) {
   return { first, second };
 }
 
+/** A call to the API as whoever is signed in on the page. */
+export async function call(page: Page, method: string, path: string, data?: object) {
+  const token = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((name) => name.endsWith("-auth-token")) ?? "";
+    return (JSON.parse(localStorage.getItem(key) ?? "{}") as { access_token?: string })
+      .access_token;
+  });
+  const headers = { authorization: `Bearer ${token}` };
+  const answer = await page.request.fetch(`/api/${path}`, { method, headers, data });
+  expect(answer.ok(), `${method} ${path}: ${await answer.text()}`).toBe(true);
+  return JSON.parse((await answer.text()) || "{}") as { id: string; token: string };
+}
+
 /** Closes a sheet by its cross, and waits until it has slid away. */
 export async function closeSheet(page: Page, name = "Закрити") {
   await button(page, name).click();
@@ -173,6 +186,15 @@ const stillness = (page: Page) =>
 export async function expectNoViolations(page: Page) {
   await stillness(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+}
+
+/** A state that was designed for both themes: looked at and kept in each. */
+export async function bothThemes(page: Page, name: string) {
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expectNoViolations(page);
+    await picture(page, `${name}-${colorScheme}`);
+  }
 }
 
 /** Where the app says what was done. */

@@ -222,8 +222,8 @@ export const en: EnglishTranslation = {
     noteHint: "Color, size",
     priority: "How much you want it",
     wants: { high: "A lot", normal: "Want it", low: "Someday" },
-    wanted: { high: "Wanted a lot", normal: "Wanted", low: "Someday" },
-    theyWant: { high: "Really wants", normal: "Wants", low: "Someday" },
+    wanted: { high: "Wanted a lot", low: "Someday" },
+    theyWant: { high: "Really wants", low: "Someday" },
     pieces_one: "{{count}} piece",
     pieces_other: "{{count}} pieces",
     openShop: "Open in the shop: {{shop}}",
@@ -258,8 +258,10 @@ export const en: EnglishTranslation = {
   shared: {
     title: "List by link",
     byLink: "Opened by a link.",
+    byLinkSignIn: "Opened by a link. Sign in to take a gift.",
     signIn: "Sign in",
-    signInHint: "Sign in to take a gift. We will bring you back to this list.",
+    toTake: "To take a gift",
+    comeBack: "Sign in, and we will bring you back to this list.",
     invalid: "This link does not work",
     needAccount: "To take a gift, you need an account.",
     askAgain: "Ask the list’s owner for a new link.",
@@ -375,7 +377,8 @@ export const en: EnglishTranslation = {
   },
   claim: {
     take: "I will give this",
-    quantity: "How many I take",
+    quantity_one: "I take, of {{count}}",
+    quantity_other: "I take, of {{count}}",
     left: "Left: {{left}} of {{wanted}}",
     saveQuantity: "Save the quantity",
     showName: "Show my name",
@@ -399,6 +402,13 @@ export const en: EnglishTranslation = {
     taken: "Already taken",
     giver: "{{name}} is giving",
     givers: "Given by {{names}}",
+    already: {
+      taken: "Someone is already giving this",
+      giver: "{{name}} is already giving this",
+      givers: "{{names}} are already giving this",
+    },
+    late: "Someone has just taken this. Choose another gift.",
+    toList: "Back to the list",
     overbooked_one:
       "{{name}} now wants {{count}}, and more are taken. If you have not bought yours yet, you can release it.",
     overbooked_other:

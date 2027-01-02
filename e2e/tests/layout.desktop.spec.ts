@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   button,
+  call,
   closeSheet,
   dialog,
   expectNoSidewaysScroll,
@@ -199,19 +200,6 @@ const columnsOf = (page: Page) =>
       .map((each) => (each.getBoundingClientRect().left < left + width / 2 ? "L" : "R"))
       .join("");
   });
-
-/** A call to the API as whoever is signed in on the page. */
-async function call(page: Page, method: string, path: string, data?: object) {
-  const token = await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((name) => name.endsWith("-auth-token")) ?? "";
-    return (JSON.parse(localStorage.getItem(key) ?? "{}") as { access_token?: string })
-      .access_token;
-  });
-  const headers = { authorization: `Bearer ${token}` };
-  const answer = await page.request.fetch(`/api/${path}`, { method, headers, data });
-  expect(answer.ok(), `${method} ${path}: ${await answer.text()}`).toBe(true);
-  return JSON.parse((await answer.text()) || "{}") as { id: string; token: string };
-}
 
 /** Something on every screen: a friend with a birthday soon, lists, a gift, a pool, two events. */
 async function furnish(owner: Page, browser: Parameters<typeof visitor>[0]) {

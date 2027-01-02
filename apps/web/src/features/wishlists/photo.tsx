@@ -9,42 +9,47 @@ export function Photo({
   url,
   className,
   name,
+  big = false,
 }: {
   url: string | null;
   className: string;
   name?: string | undefined;
+  /** With room for both the placeholder and the name. */
+  big?: boolean;
 }) {
   const [broken, setBroken] = useState<string>();
 
   return (
     <span
-      className={`flex items-center justify-center overflow-hidden bg-soft text-muted ${className}`}
+      className={`flex flex-col items-center gap-2 justify-center overflow-hidden bg-soft text-muted ${className}`}
     >
       {url && url !== broken ? (
         <img
           src={url}
           alt=""
           loading="lazy"
+          // a pull at it moves the sheet, not the picture
+          draggable={false}
           referrerPolicy="no-referrer"
           className="size-full object-cover"
           onError={() => setBroken(url)}
         />
       ) : (
-        <NoPhoto name={name} />
+        <>
+          {(big || !name) && <Icon name="gifting" />}
+          {name && <NoPhoto name={name} />}
+        </>
       )}
     </span>
   );
 }
 
 /** Who cannot see gets the name from the text around it. */
-const NoPhoto = ({ name }: { name: string | undefined }) =>
-  name ? (
-    <span
-      aria-hidden="true"
-      className="line-clamp-4 px-2 text-center text-caption font-bold break-words text-ink"
-    >
-      {name}
-    </span>
-  ) : (
-    <Icon name="gifting" />
-  );
+const NoPhoto = ({ name }: { name: string }) => (
+  <span
+    aria-hidden="true"
+    className="line-clamp-4 px-2 text-center text-caption font-bold break-words text-ink"
+  >
+    {name}
+  </span>
+);

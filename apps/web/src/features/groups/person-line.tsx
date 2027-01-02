@@ -4,7 +4,14 @@ import { useTranslation } from "react-i18next";
 import { useToday } from "../shell/use-today.js";
 import { daysLeft, nextBirthday } from "./birthday.js";
 
-export function BirthdayLine({ birthday }: { birthday: NonNullable<Person["birthday"]> }) {
+export function BirthdayLine({
+  birthday,
+  between = " · ",
+}: {
+  birthday: NonNullable<Person["birthday"]>;
+  /** The date and the days left. */
+  between?: string;
+}) {
   const { t, i18n } = useTranslation();
   const { date, days } = nextBirthday(birthday, useToday());
   const format = new Intl.DateTimeFormat(i18n.language, {
@@ -15,7 +22,9 @@ export function BirthdayLine({ birthday }: { birthday: NonNullable<Person["birth
 
   return (
     <span className="block text-small text-muted">
-      {format.format(date)} · <span className="text-hot">{daysLeft(t, days)}</span>
+      {format.format(date)}
+      {between}
+      <span className="text-hot">{daysLeft(t, days)}</span>
     </span>
   );
 }
