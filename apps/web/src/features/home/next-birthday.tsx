@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useList, useListsOf } from "../../api/wishlists.js";
 import { nextBirthday } from "../groups/birthday.js";
+import { useToday } from "../shell/use-today.js";
 import { Avatar } from "../ui/avatar.js";
 import { firstToOpen } from "../wishlists/first-list.js";
 import { Photo } from "../wishlists/photo.js";
@@ -14,7 +15,7 @@ const picturesShown = 3;
 export function NextBirthday({ person }: { person: Person }) {
   const { t } = useTranslation();
   const { covers, words } = useWishes(person);
-  const { date, days } = nextBirthday(person.birthday ?? { day: 1, month: 1 });
+  const { date, days } = nextBirthday(person.birthday ?? { day: 1, month: 1 }, useToday());
 
   return (
     <Link
