@@ -15,7 +15,7 @@ The gifts are the interface. Screens are white (or near-black), buttons are ink,
 | `ok`, `ok-text` | «Даруєш ти», bought, pool progress |
 | `hot` | days left, destructive actions |
 
-Badges and controls laid over a photo stay white with dark text in both themes. Each person's avatar has its own colour; it never spreads to the rest of the screen. Secret Santa is the one screen with a full colour ground (`#7a1f2b`).
+Badges and controls laid over a photo stay white with dark text in both themes. Each person's avatar has its own colour; it never spreads to the rest of the screen. Secret Santa is the one screen with a full colour ground (`#7a1f2b`, the same in both themes, while the bar and whatever opens over it keep the theme): it is the screen of whoever takes part in a drawn event. Its organizer draws on a white one and goes from there to their own card.
 
 ## Type
 
@@ -74,7 +74,7 @@ Motion answers an action and shows what changed. Curves: `ease` cubic-bezier(.2,
 
 With reduced motion, everything appears in place with no animation.
 
-The animations are tokens in [tokens.css](tokens.css). Rows rise when they are first shown, never after they are read again. Of the closed Secret Santa card only the words breathe, so that its button stands still.
+The animations are tokens in [tokens.css](tokens.css). Rows rise when they are first shown, never after they are read again. The closed Secret Santa card is one button and breathes as a whole.
 
 ## Desktop
 

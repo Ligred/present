@@ -186,7 +186,7 @@ test("nothing lies under the notch of a phone held sideways (#47)", async ({ pag
   }
 });
 
-const twoColumns = ["home", "group", "pool", "event", "event-new", "people"];
+const twoColumns = ["home", "group", "pool", "event", "santa", "event-new", "people"];
 
 /** Which column each thing that takes the keyboard is in, in its order, under the header. */
 const columnsOf = (page: Page) =>
@@ -261,7 +261,16 @@ async function furnish(owner: Page, browser: Parameters<typeof visitor>[0]) {
     title: "День народження",
     honoreeId: friendId,
   });
-  await call(owner, "POST", "events", { ...event, type: "secret_santa", title: "Новий рік" });
+  const santa = await call(owner, "POST", "events", {
+    ...event,
+    people: [friendId, otherId],
+    type: "secret_santa",
+    title: "Новий рік",
+  });
+  for (const person of [friend, other]) {
+    await call(person, "PUT", `events/${santa.id}/rsvp`, { answer: "yes" });
+  }
+  await call(owner, "POST", `events/${santa.id}/draw`, { again: false });
 
   return {
     home: "/",
@@ -275,6 +284,8 @@ async function furnish(owner: Page, browser: Parameters<typeof visitor>[0]) {
     events: "/events",
     "event-new": "/events/new",
     event: `/events/${party.id}`,
+    santa: `/events/${santa.id}`,
+    "santa-card": `/events/${santa.id}?view=card`,
     people: "/people",
     group: `/groups/${groupId}`,
     profile: "/profile",

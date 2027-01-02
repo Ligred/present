@@ -33,6 +33,8 @@ export function EventsScreen() {
   const today = useToday();
   const shown = events.data && inView(events.data, past, today);
   const mayCreate = me.data?.isGuest === false;
+  // with nothing ahead the way to a new one stands under the word on that
+  const startsHere = mayCreate && !past && shown?.length === 0;
 
   return (
     <Screen
@@ -40,7 +42,7 @@ export function EventsScreen() {
       width="page"
       back={{ to: "/" }}
       action={
-        mayCreate ? (
+        mayCreate && !startsHere ? (
           <Link to="/events/new" className={linkButton}>
             {t("event.new")}
           </Link>
@@ -62,7 +64,13 @@ export function EventsScreen() {
         <EmptyList
           title={t(past ? "event.nonePast" : "event.none")}
           body={t(past ? "event.nonePastHint" : mayCreate ? "event.noneHint" : "event.noneGuest")}
-        />
+        >
+          {startsHere && (
+            <Link to="/events/new" className={linkButton}>
+              {t("event.create")}
+            </Link>
+          )}
+        </EmptyList>
       )}
       <EventRows events={shown ?? []} className="row-cards" />
     </Screen>

@@ -128,6 +128,9 @@ export async function party(owner: Page, browser: Browser) {
   return { first, second };
 }
 
+/** The closed card of a drawn Secret Santa. */
+export const santaCard = (page: Page) => button(page, /^Кому ти даруєш\?/);
+
 /** Closes a sheet by its cross, and waits until it has slid away. */
 export async function closeSheet(page: Page, name = "Закрити") {
   await button(page, name).click();

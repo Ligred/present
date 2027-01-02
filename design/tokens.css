@@ -20,7 +20,7 @@
   --color-hot: var(--hot);
   --color-badge: #ffffff;
   --color-on-badge: #0f0f10;
-  --color-santa: #7a1f2b;
+  --color-santa: var(--santa);
   --color-focus: var(--focus);
   --color-scrim: var(--scrim);
 
@@ -50,6 +50,7 @@
   --shadow-fab: 0 8px 20px rgb(15 15 16 / 0.3);
   --shadow-window: 0 40px 80px -30px rgb(0 0 0 / 0.45);
   --shadow-toast: 0 14px 30px -10px rgb(0 0 0 / 0.4);
+  --shadow-santa: 0 30px 60px -24px rgb(0 0 0 / 0.6);
 
   /* movement, and confirmations */
   --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -162,7 +163,9 @@
   }
 }
 
-:root {
+/* `paper`: a white card that stays white in the dark theme too */
+:root,
+.paper {
   color-scheme: light;
   --bg: #ffffff;
   --raised: #ffffff;
@@ -210,4 +213,33 @@
   --hot: #ff7a70;
   --focus: #6ea8ff;
   --scrim: rgb(10 10 12 / 0.6);
+}
+
+:root {
+  --santa: #7a1f2b;
+  /* the colors of the theme, for what opens over the screen below */
+  --own-line: var(--line);
+  --own-ink: var(--ink);
+  --own-muted: var(--muted);
+  --own-ok-text: var(--ok-text);
+  --own-hot: var(--hot);
+  --own-focus: var(--focus);
+}
+
+/* Secret Santa: the one screen with a full color, the same in both themes. The bar stays as it is. */
+:root[data-ground='santa'] {
+  body {
+    background-color: var(--santa);
+  }
+  main {
+    --bg: var(--santa);
+    --soft: rgb(255 255 255 / 0.14);
+    --line: rgb(255 255 255 / 0.2);
+    --ink: #ffffff;
+    --muted: #f1d3d6;
+    --ok-text: #ffffff;
+    --hot: #ffd9a0;
+    --focus: #ffffff;
+    color: var(--ink);
+  }
 }

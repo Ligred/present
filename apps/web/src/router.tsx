@@ -106,6 +106,15 @@ const eventsRoute = createRoute({
   component: moving(EventsScreen),
 });
 
+/** `card`: the organizer's own giftee, a step of its own beside the screen where they draw. */
+const eventRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/events/$eventId",
+  validateSearch: ({ view }: Record<string, unknown>): { view?: "card" } =>
+    view === "card" ? { view } : {},
+  component: moving(EventScreen),
+});
+
 const appRoutes = appRoute.addChildren([
   page("/", HomeScreen),
   page("/lists", ListsScreen),
@@ -115,7 +124,7 @@ const appRoutes = appRoute.addChildren([
   page("/pools/$poolId", PoolScreen),
   eventsRoute,
   page("/events/new", NewEvent),
-  page("/events/$eventId", EventScreen),
+  eventRoute,
   page("/people", PeopleScreen),
   page("/people/$userId", PersonLists),
   page("/groups/$groupId", GroupScreen),

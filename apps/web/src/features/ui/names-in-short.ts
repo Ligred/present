@@ -1,9 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-const shown = 3;
-
 /** A few names as they are; of many the first ones, and how many more there are. */
-export function useNamesInShort() {
+export function useNamesInShort(shown = 3) {
   const { t } = useTranslation();
 
   return (names: string[]): string => {
