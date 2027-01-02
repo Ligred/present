@@ -45,6 +45,26 @@ export const pickNames = (page: Page, field: "Кого кличемо" | "Хто
 export const pickList = (page: Page, title: string) =>
   pick(page, "Список", (sheet) => sheet.getByRole("radio", { name: title }).check());
 
+/** Opens what a row of the profile changes. */
+export const openSetting = (page: Page, row: string) => button(page, new RegExp(`^${row}`)).click();
+
+export async function editProfile(page: Page) {
+  await page.goto("/profile");
+  await openSetting(page, "Ім’я та фото");
+}
+
+/** One half of a birthday, in the profile. */
+export const birthday = (page: Page, part: "День" | "Місяць") =>
+  page.getByRole("combobox", { name: part, exact: true });
+
+/** Chooses a theme or a language on the profile, which applies at once. */
+export async function setPreference(page: Page, row: string, value: string) {
+  await openSetting(page, row);
+  await chip(page, value).check();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+}
+
 export async function signUp(page: Page, name: string) {
   const email = newEmail();
   await register(page, email, "a-password-123", name);

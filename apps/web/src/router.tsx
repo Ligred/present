@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { returnPath } from "./auth/return-path.js";
-import { hasSession } from "./auth/supabase.js";
+import { hasSession, readSession } from "./auth/supabase.js";
 import { AuthScreen } from "./features/auth/auth-screen.js";
 import { EventScreen } from "./features/events/event-screen.js";
 import { EventsScreen } from "./features/events/events-screen.js";
@@ -69,7 +69,10 @@ const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
   beforeLoad: async ({ location }) => {
-    if (await hasSession()) return;
+    const session = await readSession();
+    if (session) {
+      return { isAnonymous: session !== "asleep" && session.user.is_anonymous === true };
+    }
     const back = returnPath(location.href);
     throw redirect({ to: "/welcome", search: back === "/" ? {} : { return: back } });
   },
@@ -81,7 +84,8 @@ const openWithoutGroup = ["/", "/profile"];
 
 function App() {
   const path = useMatches({ select: (matches) => matches.at(-1)?.fullPath ?? "/" });
-  return <Shell needsGroup={!openWithoutGroup.includes(path)} />;
+  const { isAnonymous } = appRoute.useRouteContext();
+  return <Shell needsGroup={!openWithoutGroup.includes(path)} isAnonymous={isAnonymous} />;
 }
 
 const page = <Path extends string>(path: Path, component: () => React.ReactNode) =>

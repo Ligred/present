@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { hasSession, readSession, supabase } from "./supabase.js";
+import { hasSession, supabase } from "./supabase.js";
 
 /** Whether someone is signed in; undefined until that is known. */
 export function useSession(): boolean | undefined {
@@ -19,9 +19,11 @@ export function useAccountEmail(): string | undefined {
   const [email, setEmail] = useState<string>();
 
   useEffect(() => {
-    void readSession().then((session) => {
-      if (session && session !== "asleep") setEmail(session.user.email);
-    });
+    // it says the session it has at once
+    const { data } = supabase.auth.onAuthStateChange((_event, session) =>
+      setEmail(session?.user.email),
+    );
+    return () => data.subscription.unsubscribe();
   }, []);
 
   return email;

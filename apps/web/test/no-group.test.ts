@@ -1,13 +1,15 @@
 import type { Me } from "@present/contracts";
 import i18next from "i18next";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { initReactI18next } from "react-i18next";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useAcceptInvite, useGroups } from "../src/api/groups.js";
 import { createQueryClient } from "../src/api/query-client.js";
+import { Language } from "../src/features/profile/preferences.js";
 import { ProfileScreen } from "../src/features/profile/profile-screen.js";
 import { Shell } from "../src/features/shell/shell.js";
+import type { Sheet } from "../src/features/ui/sheet.js";
 import { uk } from "../src/i18n/uk.js";
 
 // FR-013, #39: the API refuses everything to a guest whose group is gone.
@@ -17,6 +19,8 @@ const page = vi.hoisted(() => ({
   read: undefined as unknown,
   change: undefined as unknown,
   client: { removeQueries: vi.fn(), invalidateQueries: vi.fn() },
+  mutate: vi.fn(),
+  choose: undefined as ((value: string) => void) | undefined,
 }));
 
 vi.mock("@tanstack/react-query", async (original) => ({
@@ -29,7 +33,7 @@ vi.mock("@tanstack/react-query", async (original) => ({
   },
   useMutation: (options: unknown) => {
     page.change = options;
-    return {};
+    return { mutate: page.mutate };
   },
 }));
 vi.mock("@tanstack/react-router", async (original) => ({
@@ -41,6 +45,18 @@ vi.mock("@tanstack/react-router", async (original) => ({
 }));
 vi.mock("../src/auth/supabase.js", () => ({ supabase: {}, readSession: async () => null }));
 vi.mock("../src/features/profile/install.js", () => ({ Install: () => null }));
+vi.mock("../src/features/ui/choice.js", () => ({
+  Choice: ({ onChange }: { onChange: (value: string) => void }) => {
+    page.choose = onChange;
+    return null;
+  },
+}));
+// what is in a sheet without opening it
+vi.mock("../src/features/ui/sheet.js", async (original) => ({
+  ...(await original<object>()),
+  Sheet: ({ trigger, title, children }: ComponentProps<typeof Sheet>) =>
+    title === uk.profile.language ? children(() => undefined) : trigger,
+}));
 
 const me: Me = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -57,7 +73,7 @@ beforeAll(async () => {
 beforeEach(() => {
   page.reads = { me, groups: [] };
   vi.stubGlobal("navigator", { language: "uk", onLine: true, userAgent: "" });
-  vi.stubGlobal("localStorage", { getItem: () => null });
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => undefined });
   vi.stubGlobal("sessionStorage", { getItem: () => null });
 });
 
@@ -117,10 +133,22 @@ describe("a guest in no group", () => {
 
   it("has no form in the profile that could not be saved", () => {
     const profile = () => renderToStaticMarkup(createElement(ProfileScreen));
-    expect(profile()).not.toContain(uk.profile.birthday);
-    expect(profile()).toContain(uk.account.keep);
+    expect(profile()).not.toContain(uk.profile.nameAndPhoto);
+    expect(profile()).toContain(uk.account.createOne);
     expect(profile()).toContain(uk.account.delete);
     page.reads.groups = [{}];
-    expect(profile()).toContain(uk.profile.birthday);
+    expect(profile()).toContain(uk.profile.nameAndPhoto);
+  });
+
+  it("chooses a language for this browser alone, which the API would refuse (#25)", () => {
+    const choose = () => {
+      page.mutate.mockClear();
+      renderToStaticMarkup(createElement(Language));
+      page.choose?.("uk");
+      return page.mutate.mock.calls;
+    };
+    expect(choose()).toEqual([]);
+    page.reads.groups = [{}];
+    expect(choose()).toEqual([[{ locale: "uk" }]]);
   });
 });

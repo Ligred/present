@@ -1,10 +1,20 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
 import { Captcha } from "../auth/captcha.js";
 import { Field, primaryButton, quietButton } from "../auth/field.js";
+import { Banner } from "../ui/banner.js";
+import { wideSoftButton } from "../ui/buttons.js";
 import { CodeField } from "../ui/code-field.js";
-import { googleReturn, useUpgrade } from "./use-upgrade.js";
+import { Sheet } from "../ui/sheet.js";
+import {
+  forgetShown,
+  googleReturn,
+  isUpgrading,
+  keepShown,
+  lastShown,
+  useUpgrade,
+} from "./use-upgrade.js";
 
 type Upgrade = ReturnType<typeof useUpgrade>;
 
@@ -14,22 +24,113 @@ const submitLabels = {
   exists: "account.merge",
 } as const;
 
+const hasGoogle = import.meta.env.VITE_GOOGLE_SIGN_IN === "true";
+
+/** Where the access of a guest lives, and the sheet in which they make an account of it (US8.7). */
 export function KeepAccess() {
   const { t } = useTranslation();
   const upgrade = useUpgrade();
-  const title = useRef<HTMLHeadingElement>(null);
-  if (upgrade.done) return null;
+  const { step, done } = upgrade;
+  const { email } = upgrade.values;
+  const [open, setOpen] = useState(() => isUpgrading() || lastShown() !== null);
+  const [byEmail, setByEmail] = useState(() => lastShown()?.step === "email");
+  const shown = step === "email" && !byEmail ? "ways" : step;
+  const isOpen = open && !done;
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    keepShown({ step: shown, email });
+    return forgetShown;
+  }, [isOpen, shown, email]);
+  const content = useRef<HTMLDivElement>(null);
+  const before = useRef(shown);
+  useEffect(() => {
+    // what was pressed went away with its step, and the keyboard would go with it
+    if (isOpen && before.current !== shown) content.current?.focus();
+    before.current = shown;
+  }, [isOpen, shown]);
 
   return (
-    <section aria-labelledby="keep-access" className="mb-8">
-      <h2
-        ref={title}
-        tabIndex={-1}
-        id="keep-access"
-        className="outline-none mb-2 text-title font-extrabold"
+    <>
+      {!done && (
+        <div className="mb-4">
+          <Banner
+            icon="lock"
+            action={
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className="min-h-11 min-w-11 font-extrabold underline underline-offset-4"
+                onClick={() => {
+                  setByEmail(false);
+                  setOpen(true);
+                }}
+              >
+                {t("account.createOne")}
+              </button>
+            }
+          >
+            {t("account.guest")}
+          </Banner>
+        </div>
+      )}
+      <Sheet open={isOpen} onClosed={() => setOpen(false)} title={t("account.keep")}>
+        {() => (
+          <div ref={content} tabIndex={-1} className="outline-none">
+            {shown === "ways" ? (
+              <Ways onEmail={() => setByEmail(true)} />
+            ) : (
+              <Steps
+                upgrade={upgrade}
+                onOtherEmail={() => {
+                  setByEmail(true);
+                  upgrade.changeEmail();
+                }}
+              />
+            )}
+          </div>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+/** What stays, and how to keep it. An account of Google has no steps of its own here. */
+function Ways({ onEmail }: { onEmail: () => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="space-y-3">
+      <p className="text-small font-semibold text-muted">{t("account.keepHint")}</p>
+      {hasGoogle && (
+        <button
+          type="button"
+          className={primaryButton}
+          onClick={() =>
+            void supabase.auth.linkIdentity({
+              provider: "google",
+              options: { redirectTo: googleReturn() },
+            })
+          }
+        >
+          {t("account.google")}
+        </button>
+      )}
+      <button
+        type="button"
+        className={hasGoogle ? wideSoftButton : primaryButton}
+        onClick={onEmail}
       >
-        {t("account.keep")}
-      </h2>
+        {t("account.byEmail")}
+      </button>
+    </div>
+  );
+}
+
+function Steps({ upgrade, onOtherEmail }: { upgrade: Upgrade; onOtherEmail: () => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <>
       <form
         className="space-y-4"
         onSubmit={(event) => {
@@ -47,18 +148,18 @@ export function KeepAccess() {
           {t(submitLabels[upgrade.step])}
         </button>
       </form>
-      <OtherWays
-        upgrade={upgrade}
-        onOtherEmail={() => {
-          upgrade.changeEmail();
-          // the button goes away with the step, and the focus would go with it
-          title.current?.focus();
-        }}
-      />
-      {upgrade.step !== "code" && import.meta.env.VITE_GOOGLE_SIGN_IN === "true" && (
-        <Google upgrade={upgrade} />
+      <OtherWays upgrade={upgrade} onOtherEmail={onOtherEmail} />
+      {upgrade.step === "exists" && hasGoogle && (
+        <button
+          type="button"
+          className={quietButton}
+          disabled={upgrade.busy}
+          onClick={() => void upgrade.signInWithGoogle()}
+        >
+          {t("account.mergeGoogle")}
+        </button>
       )}
-    </section>
+    </>
   );
 }
 
@@ -113,6 +214,10 @@ function OtherWays({ upgrade, onOtherEmail }: { upgrade: Upgrade; onOtherEmail: 
 
   return (
     <div className="mt-3">
+      {/* in its place beforehand, or a screen reader does not say it */}
+      <p role="status" className="text-center text-small font-bold">
+        {upgrade.resent && t("toast.resent")}
+      </p>
       {upgrade.step === "code" && (
         <button
           type="button"
@@ -152,35 +257,6 @@ function Exists({ upgrade }: { upgrade: Upgrade }) {
         onChange={(event) => upgrade.change("password", event.target.value)}
       />
       <Captcha key={upgrade.attempt} onToken={upgrade.setCaptcha} />
-    </>
-  );
-}
-
-function Google({ upgrade }: { upgrade: Upgrade }) {
-  const { t } = useTranslation();
-
-  return (
-    <>
-      <button
-        type="button"
-        className={quietButton}
-        onClick={() =>
-          void supabase.auth.linkIdentity({
-            provider: "google",
-            options: { redirectTo: googleReturn() },
-          })
-        }
-      >
-        {t("account.google")}
-      </button>
-      <button
-        type="button"
-        className={quietButton}
-        disabled={upgrade.busy}
-        onClick={() => void upgrade.signInWithGoogle()}
-      >
-        {t("account.mergeGoogle")}
-      </button>
     </>
   );
 }

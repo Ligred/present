@@ -2,10 +2,12 @@ import { expect, test } from "@playwright/test";
 import {
   button,
   dialog,
+  editProfile,
   expectNoViolations,
   expectTold,
   heading,
   picture,
+  setPreference,
   signUp,
   toasts,
 } from "./people.js";
@@ -26,15 +28,18 @@ test("what fails to be saved or deleted says so, and nothing is lost (T053, FR-0
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
   await signUp(page, "Оля");
-  await page.goto("/profile");
+  await editProfile(page);
   await page.route(me, (route) =>
     route.request().method() === "GET" ? route.continue() : route.abort(),
   );
-  await page.getByLabel("Ім’я").fill(name);
+  await page.getByLabel("Ім’я", { exact: true }).fill(name);
   await button(page, "Зберегти").click();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(toasts(page)).toHaveCount(0);
-  await expect(page.getByLabel("Ім’я")).toHaveValue(name);
+  await expect(page.getByLabel("Ім’я", { exact: true })).toHaveValue(name);
+  await page.keyboard.press("Escape");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Відкинути" }).click();
+  await expect(dialog(page)).toHaveCount(0);
 
   await button(page, "Видалити акаунт").click();
   await page.getByLabel("Напиши «видалити», щоб підтвердити").fill("видалити");
@@ -46,12 +51,12 @@ test("what fails to be saved or deleted says so, and nothing is lost (T053, FR-0
   await picture(page, "settings-delete-failed");
 
   await page.unroute(me);
-  await page.reload();
-  await expect(page.getByLabel("Ім’я")).toHaveValue("Оля");
-  await page.getByLabel("Ім’я").fill(name);
+  await editProfile(page);
+  await expect(page.getByLabel("Ім’я", { exact: true })).toHaveValue("Оля");
+  await page.getByLabel("Ім’я", { exact: true }).fill(name);
   await button(page, "Зберегти").click();
   await expectTold(page, "Збережено");
-  await page.getByRole("radio", { name: "English" }).check();
+  await setPreference(page, "Мова", "English");
   await expect(heading(page, "Profile")).toBeVisible();
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fits).toBe(true);

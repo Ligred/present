@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { english, keepAccountLanguage, seeded } from "./account.js";
 import { homeTitle } from "./home-title.js";
+import { button, setPreference } from "./people.js";
 
 const tabs = [
   { link: "Головна", path: "/", title: homeTitle.uk },
@@ -54,14 +55,14 @@ test.describe("corrupted stored theme, light system", () => {
       await expect(heading(page, "Профіль")).toBeVisible();
       expect(await page.locator("html").getAttribute("data-theme")).toBeNull();
       await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-      await expect(page.getByRole("radio", { name: "Як у системі" })).toBeChecked();
+      await expect(button(page, /^Тема/)).toContainText("Як у системі");
     });
   }
 
   test("a new choice replaces the corrupted value", async ({ page }) => {
     await storeBeforeLoad(page, { "present.theme": "neon" });
     await page.goto("/profile");
-    await page.getByRole("radio", { name: "Темна" }).check();
+    await setPreference(page, "Тема", "Темна");
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(14, 14, 16)");
@@ -120,7 +121,7 @@ for (const locale of ["pl-PL", "de-DE", "ru-RU"]) {
 
       await expect(heading(page, "Профіль")).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", "uk");
-      await expect(page.getByRole("radio", { name: "Українська" })).toBeChecked();
+      await expect(button(page, /^Мова/)).toContainText("Українська");
     });
   });
 }
@@ -431,14 +432,14 @@ test.describe("every visible string is translated", () => {
     test("switching the language changes the whole shell at once", async ({ page }) => {
       await keepAccountLanguage(page);
       await page.goto("/profile");
-      await page.getByRole("radio", { name: "English" }).check();
+      await setPreference(page, "Мова", "English");
 
       await expect(heading(page, "Profile")).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await expect(nav(page)).toHaveAttribute("aria-label", "Main menu");
       await expect(nav(page).getByRole("link", { name: "Giving" })).toBeVisible();
 
-      await page.getByRole("radio", { name: "Українська" }).check();
+      await setPreference(page, "Language", "Українська");
       await expect(heading(page, "Профіль")).toBeVisible();
       await expect(nav(page)).toHaveAttribute("aria-label", "Головне меню");
     });

@@ -3,6 +3,7 @@ import {
   addWish,
   button,
   dialog,
+  editProfile,
   expectNoViolations,
   heading,
   newList,
@@ -57,12 +58,12 @@ test("what was being typed is still there when the connection is back (FR-042)",
   await expect(dialog(page)).toHaveCount(0);
   await expect(button(page, /^Синя чашка/)).toBeVisible();
 
-  await page.goto("/profile");
-  await page.getByLabel("Ім’я").fill("Оля Коваль");
+  await editProfile(page);
+  await page.getByLabel("Ім’я", { exact: true }).fill("Оля Коваль");
   await context.setOffline(true);
   await expect(heading(page, "Немає зв’язку")).toBeVisible();
   await context.setOffline(false);
-  await expect(page.getByLabel("Ім’я")).toHaveValue("Оля Коваль");
+  await expect(page.getByLabel("Ім’я", { exact: true })).toHaveValue("Оля Коваль");
 });
 
 test("back leads to where the person came from, or up when they came from nowhere", async ({

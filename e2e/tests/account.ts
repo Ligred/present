@@ -67,6 +67,14 @@ export async function expectRefusedField(field: Locator, why: string) {
 export const wrongPassword = "Пошта або пароль не підходять";
 export const wrongCode = "Код не підійшов або застарів. Надішли новий.";
 
+/** From the profile, which asks first. */
+export async function signOut(page: Page) {
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Вийти" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Вийти" }).click();
+  await expect(page.getByRole("button", { name: "Увійти з поштою" })).toBeVisible();
+}
+
 /** The boxes of the emailed code are one field. */
 export const codeField = (page: Page) => page.getByLabel("Код", { exact: true });
 

@@ -9,22 +9,17 @@ import {
   register,
   seeded,
   signIn,
+  signOut,
   wrongCode,
   wrongPassword,
 } from "./account.js";
 import { homeTitle } from "./home-title.js";
-import { expectTold, picture } from "./people.js";
+import { birthday, editProfile, expectTold, picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
 const heading = (page: Page, name: string | RegExp) =>
   page.getByRole("heading", { level: 1, name });
-
-async function signOut(page: Page) {
-  await page.goto("/profile");
-  await page.getByRole("button", { name: "Вийти" }).click();
-  await expect(page.getByRole("button", { name: "Увійти з поштою" })).toBeVisible();
-}
 
 test("a signed-out visitor is asked to sign in and then returns to the link", async ({ page }) => {
   await page.goto("/gifting");
@@ -61,8 +56,10 @@ test("registration asks for the emailed code and creates a profile", async ({ pa
   await confirm(page, await emailCode(email));
 
   await expect(heading(page, homeTitle.uk)).toBeVisible();
-  await page.goto("/profile");
-  await expect(page.getByLabel("Ім’я")).toHaveValue("Оля");
+  await editProfile(page);
+  await expect(page.getByLabel("Ім’я", { exact: true })).toHaveValue("Оля");
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(email)).toBeVisible();
 });
 
 test("an unconfirmed email cannot sign in", async ({ page }) => {
@@ -144,19 +141,23 @@ test("a birthday can be added and cleared, and signing out forgets the person", 
   await register(page, email, "first-password-1");
   await confirm(page, await emailCode(email));
   await expect(heading(page, homeTitle.uk)).toBeVisible();
-  await page.goto("/profile");
-
-  await page.getByLabel("День", { exact: true }).selectOption("29");
-  await page.getByLabel("Місяць", { exact: true }).selectOption("2");
-  await page.getByRole("button", { name: "Зберегти", exact: true }).click();
+  const save = page.getByRole("button", { name: "Зберегти", exact: true });
+  await editProfile(page);
+  await birthday(page, "День").selectOption("29");
+  await birthday(page, "Місяць").selectOption("2");
+  await save.click();
   await expectTold(page, "Збережено");
-  await page.reload();
-  await expect(page.getByLabel("День", { exact: true })).toHaveValue("29");
+  await editProfile(page);
+  await expect(birthday(page, "День")).toHaveValue("29");
 
+  // it only empties the fields; what is kept changes with the rest of the form
   await page.getByRole("button", { name: "Прибрати дату" }).click();
+  await expect(birthday(page, "День")).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Прибрати дату" })).toHaveCount(0);
+  await save.click();
   await expectTold(page, "Збережено");
-  await page.reload();
-  await expect(page.getByLabel("День", { exact: true })).toHaveValue("");
+  await editProfile(page);
+  await expect(birthday(page, "День")).toHaveValue("");
 
   await signOut(page);
   await page.goto("/profile");

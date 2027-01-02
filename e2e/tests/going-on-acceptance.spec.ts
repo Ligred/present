@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { befriend, button, expectTold, heading, revoking, signUp, visitor } from "./people.js";
+import { befriend, button, editProfile, expectTold, revoking, signUp, visitor } from "./people.js";
 
 // T065, by the tester: what only a browser shows.
 
@@ -31,19 +31,22 @@ test("back from a group just joined is not the used invite, and the owner takes 
 test("a photo that does not load leaves the letter, and can be taken away", async ({ page }) => {
   const photo = "https://photo.example.test/gone.png";
   await page.route(photo, (route) => route.fulfill({ status: 404 }));
-  await page.goto("/profile");
+  await page.goto("/");
   await signUp(page, "Оля");
+  await editProfile(page);
   await page.getByLabel("Посилання на фото").fill("photo.example.test/gone.png");
   const asked = page.waitForRequest(photo);
   await button(page, "Зберегти").click();
+  // the form tries the picture before it is saved, so the request alone proves nothing
+  await expectTold(page, "Збережено");
   await asked;
   await expect(page.locator("main img")).toHaveCount(0);
-  await page.reload();
+  await editProfile(page);
   await expect(page.getByLabel("Посилання на фото")).toHaveValue(photo);
+  await expect(page.getByText("Фото за цим посиланням не відкривається.")).toBeVisible();
   await page.getByLabel("Посилання на фото").fill("");
   await button(page, "Зберегти").click();
   await expectTold(page, "Збережено");
-  await page.reload();
-  await expect(heading(page, "Профіль")).toBeVisible();
+  await editProfile(page);
   await expect(page.getByLabel("Посилання на фото")).toHaveValue("");
 });

@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Response } from "@playwright/test";
 import { english, keepAccountLanguage } from "./account.js";
 import { homeTitle } from "./home-title.js";
+import { button, setPreference } from "./people.js";
 
 const screens = [
   { path: "/", uk: homeTitle.uk, en: homeTitle.en, tab: "Home" },
@@ -196,38 +197,38 @@ test.describe("themes", () => {
 
   test("light chosen on a dark system wins and survives a reload", async ({ page }) => {
     await openProfile(page);
-    await page.getByRole("radio", { name: "Світла" }).check();
+    await setPreference(page, "Тема", "Світла");
     await expect(html(page)).toHaveAttribute("data-theme", "light");
 
     await page.reload();
 
     await expect(html(page)).toHaveAttribute("data-theme", "light");
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-    await expect(page.getByRole("radio", { name: "Світла" })).toBeChecked();
+    await expect(button(page, /^Тема/)).toContainText("Світла");
     await expect(themeColor(page)).toHaveAttribute("content", "#ffffff");
   });
 
   test("dark colors the browser bar too", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await openProfile(page);
-    await page.getByRole("radio", { name: "Темна" }).check();
+    await setPreference(page, "Тема", "Темна");
     await expect(themeColor(page)).toHaveAttribute("content", "#0e0e10");
 
     await page.reload();
 
     await expect(themeColor(page)).toHaveAttribute("content", "#0e0e10");
-    await expect(page.getByRole("radio", { name: "Темна" })).toBeChecked();
+    await expect(button(page, /^Тема/)).toContainText("Темна");
   });
 
   test("system follows the device after a reload and when the device changes", async ({ page }) => {
     await openProfile(page);
-    await page.getByRole("radio", { name: "Світла" }).check();
-    await page.getByRole("radio", { name: "Як у системі" }).check();
+    await setPreference(page, "Тема", "Світла");
+    await setPreference(page, "Тема", "Як у системі");
 
     await page.reload();
 
     await expect(html(page)).not.toHaveAttribute("data-theme");
-    await expect(page.getByRole("radio", { name: "Як у системі" })).toBeChecked();
+    await expect(button(page, /^Тема/)).toContainText("Як у системі");
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(14, 14, 16)");
 
     await page.emulateMedia({ colorScheme: "light" });
@@ -246,7 +247,7 @@ test.describe("languages", () => {
     await openProfile(page);
     await expect(heading(page, "Profile")).toBeVisible();
 
-    await page.getByRole("radio", { name: "Українська" }).check();
+    await setPreference(page, "Language", "Українська");
 
     await expect(heading(page, "Профіль")).toBeVisible();
     await expect(nav(page).getByRole("link", { name: "Списки" })).toBeVisible();
@@ -255,16 +256,16 @@ test.describe("languages", () => {
     await page.reload();
 
     await expect(heading(page, "Профіль")).toBeVisible();
-    await expect(page.getByRole("radio", { name: "Українська" })).toBeChecked();
+    await expect(button(page, /^Мова/)).toContainText("Українська");
     await expect(html(page)).toHaveAttribute("lang", "uk");
   });
 
   test("switching back to English works without a reload", async ({ page }) => {
     await openProfile(page);
-    await page.getByRole("radio", { name: "Українська" }).check();
+    await setPreference(page, "Language", "Українська");
     await expect(heading(page, "Профіль")).toBeVisible();
 
-    await page.getByRole("radio", { name: "English" }).check();
+    await setPreference(page, "Мова", "English");
 
     await expect(heading(page, "Profile")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main menu" })).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirm, emailCode, newEmail, register } from "./account.js";
+import { confirm, emailCode, newEmail, register, signOut } from "./account.js";
 import {
   addWish,
   befriend,
@@ -167,9 +167,7 @@ test("a list that was just made says what to do next, once (#20)", async ({ page
   // whoever signs in here next is not offered it
   const kept = () => page.evaluate(() => localStorage.getItem("present.lastList"));
   expect(await kept()).not.toBeNull();
-  await page.goto("/profile");
-  await button(page, "Вийти").click();
-  await expect(button(page, "Увійти з поштою")).toBeVisible();
+  await signOut(page);
   expect(await kept()).toBeNull();
 });
 

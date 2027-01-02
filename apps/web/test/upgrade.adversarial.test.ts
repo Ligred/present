@@ -1,12 +1,13 @@
 import type { Me } from "@present/contracts";
 import i18next from "i18next";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { initReactI18next } from "react-i18next";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { KeepAccess } from "../src/features/account/keep-access.js";
-import { forgetUpgrade, useUpgrade } from "../src/features/account/use-upgrade.js";
+import { forgetUpgrade, keepShown, useUpgrade } from "../src/features/account/use-upgrade.js";
 import { ProfileScreen } from "../src/features/profile/profile-screen.js";
+import type { Sheet } from "../src/features/ui/sheet.js";
 import { uk } from "../src/i18n/uk.js";
 
 // T065, US8.5-8.7: a guest saves their access. The hook is the real one, run by a React of a few
@@ -49,6 +50,12 @@ vi.mock("@tanstack/react-router", async (original) => ({
 const toast = vi.hoisted(() => ({ say: vi.fn() }));
 vi.mock("../src/toast.js", async (original) => ({ ...(await original<object>()), ...toast }));
 vi.mock("../src/features/profile/install.js", () => ({ Install: () => null }));
+// without a page there is nowhere to draw what lies over it
+vi.mock("../src/features/ui/sheet.js", async (original) => ({
+  ...(await original<object>()),
+  Sheet: ({ open, children }: ComponentProps<typeof Sheet>) =>
+    open ? children(() => undefined) : null,
+}));
 vi.mock("../src/auth/supabase.js", () => ({ supabase: { auth }, readSession: async () => null }));
 
 const key = "present.upgrade";
@@ -143,12 +150,13 @@ describe("the step with the code", () => {
 
     auth.updateUser.mockResolvedValueOnce(no("over_email_send_rate_limit", 429));
     await upgrade().resend();
-    expect(upgrade()).toMatchObject({ error: "auth.errors.tooMany" });
-    expect(toast.say).not.toHaveBeenCalled();
+    expect(upgrade()).toMatchObject({ error: "auth.errors.tooMany", resent: false });
     await upgrade().resend();
-    expect(upgrade()).toMatchObject({ step: "code", error: undefined });
+    expect(upgrade()).toMatchObject({ step: "code", error: undefined, resent: true });
     expect(auth.updateUser).toHaveBeenLastCalledWith({ email });
-    expect(toast.say.mock.calls).toEqual([["resent"]]);
+    // in the sheet itself, over which nothing else is said
+    expect(screen()).toContain(uk.toast.resent);
+    expect(toast.say).not.toHaveBeenCalled();
   });
 
   it("another address starts anew: no old code, no old address after a reload", async () => {
@@ -241,7 +249,7 @@ describe("an address that somebody took while the letter was on its way (US8.6)"
     await askCode();
     auth.updateUser.mockResolvedValue(no("email_exists"));
     await upgrade().resend();
-    expect(toast.say).not.toHaveBeenCalled();
+    expect(upgrade().resent).toBe(false);
   });
 
   it("the password of that account is not offered for a new one", async () => {
@@ -250,6 +258,43 @@ describe("an address that somebody took while the letter was on its way (US8.6)"
     type({ password: "of-that-account" });
     upgrade().changeEmail();
     expect(upgrade()).toMatchObject({ step: "email", values: { password: "" } });
+  });
+});
+
+describe("the sheet after a reload (#25)", () => {
+  const opens = (step: Parameters<typeof keepShown>[0]["step"]) => {
+    keepShown({ step, email });
+    reload();
+    return screen();
+  };
+
+  it("is closed for who had not opened it, and the banner leads to it", () => {
+    const html = screen();
+    expect(html).toContain(uk.account.guest);
+    expect(html).not.toContain(uk.account.keepHint);
+  });
+
+  it("is open at the same step", () => {
+    const ways = opens("ways");
+    expect(ways).toContain(uk.account.keepHint);
+    expect(ways).toContain(uk.account.byEmail);
+    // not built yet, so not offered (#51)
+    expect(ways).not.toContain("Google");
+
+    const byEmail = opens("email");
+    expect(byEmail).toContain(`value="${email}"`);
+    expect(byEmail).toContain(uk.account.sendCode);
+
+    const exists = opens("exists");
+    expect(exists).toContain(uk.account.exists);
+    expect(exists).toContain(uk.account.merge);
+    expect(upgrade()).toMatchObject({ step: "exists", values: { email, password: "" } });
+  });
+
+  it("tells the next person nothing", () => {
+    keepShown({ step: "email", email });
+    forgetUpgrade();
+    expect(stored.size).toBe(0);
   });
 });
 

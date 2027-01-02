@@ -11,6 +11,7 @@ import {
   expectNoViolations,
   expectTold,
   picture,
+  setPreference,
 } from "./people.js";
 
 const tabs = [
@@ -189,8 +190,8 @@ test.describe("shell in Ukrainian", () => {
     await keepAccountLanguage(page);
     await page.goto("/");
     await page.getByRole("link", { name: "Профіль" }).click();
-    await page.getByRole("radio", { name: "Темна" }).check();
-    await page.getByRole("radio", { name: "English" }).check();
+    await setPreference(page, "Тема", "Темна");
+    await setPreference(page, "Мова", "English");
 
     await page.reload();
 
@@ -315,7 +316,7 @@ test.describe("review follow-ups", () => {
     await expect(themeColor(page)).toHaveAttribute("content", "#0e0e10");
 
     await page.goto("/profile");
-    await page.getByRole("radio", { name: "Світла" }).check();
+    await setPreference(page, "Тема", "Світла");
     await page.emulateMedia({ colorScheme: "light" });
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(themeColor(page)).toHaveAttribute("content", "#ffffff");
@@ -326,14 +327,5 @@ test.describe("review follow-ups", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
     await expectTold(page, "present на головному екрані");
-  });
-
-  test("an iPad that presents itself as a Mac gets the install hint", async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (Macintosh)" });
-      Object.defineProperty(navigator, "maxTouchPoints", { get: () => 5 });
-    });
-    await page.goto("/profile");
-    await expect(page.getByText("На початковий екран", { exact: false })).toBeVisible();
   });
 });

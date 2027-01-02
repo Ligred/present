@@ -3,6 +3,7 @@ import {
   addWish,
   button,
   dialog,
+  editProfile,
   heading,
   newList,
   openList,
@@ -76,8 +77,9 @@ test.describe("with motion", () => {
   });
 
   test("a field shakes once when it gets an error", async ({ page }) => {
-    await page.goto("/profile");
+    await page.goto("/");
     await signUp(page, "Оля");
+    await editProfile(page);
     const begun = await watch(page);
     await page.getByLabel("Посилання на фото").fill("http://photo.example.test/me.png");
     await button(page, "Зберегти").click();

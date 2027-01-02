@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   addWish,
+  birthday,
   button,
   closeSheet,
   dialog,
+  editProfile,
   expectNoViolations,
   expectTold,
   heading,
@@ -24,11 +26,10 @@ const part = (page: Page, name: string) => page.getByRole("region", { name, exac
 async function setBirthday(page: Page, fromNow: number) {
   const date = new Date();
   date.setDate(date.getDate() + fromNow);
-  await page.goto("/profile");
-  const form = page.getByRole("group", { name: "День народження" });
-  await form.getByLabel("День", { exact: true }).selectOption(String(date.getDate()));
-  await form.getByLabel("Місяць").selectOption(String(date.getMonth() + 1));
-  await button(page, "Зберегти").first().click();
+  await editProfile(page);
+  await birthday(page, "День").selectOption(String(date.getDate()));
+  await birthday(page, "Місяць").selectOption(String(date.getMonth() + 1));
+  await button(page, "Зберегти").click();
   await expectTold(page, "Збережено");
 }
 
