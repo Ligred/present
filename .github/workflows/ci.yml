@@ -88,6 +88,8 @@ jobs:
           run-install: false
       - run: vp install --frozen-lockfile
       - run: vp exec playwright install --with-deps chromium
+      # An outgoing connection of the runner could take one of these ports first.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: vp exec supabase start
       - run: vp run api#db:migrate
       - run: vp run e2e --shard=${{ matrix.shard }}/4
@@ -129,6 +131,8 @@ jobs:
           run-install: false
       - run: vp install --frozen-lockfile
       - run: vp exec playwright install --with-deps chromium
+      # An outgoing connection of the runner could take one of these ports first.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: vp exec supabase start
       - run: vp run api#db:migrate
       - run: node scripts/lighthouse.mjs
