@@ -66,7 +66,15 @@ describe("creating (US2.1)", () => {
     const created = await api.call("POST", "groups", owner, { name: " Друзі ", emoji: "🎄" });
     const { id } = groupSummarySchema.parse(created.body);
 
-    expect(created.body).toEqual({ id, name: "Друзі", emoji: "🎄", role: "owner", memberCount: 1 });
+    expect(created.body).toEqual({
+      id,
+      name: "Друзі",
+      emoji: "🎄",
+      role: "owner",
+      memberCount: 1,
+      faces: [],
+      covers: [],
+    });
     expect(groupSchema.parse((await api.call("GET", `groups/${id}`, owner)).body)).toEqual({
       id,
       name: "Друзі",
@@ -95,7 +103,7 @@ describe("renaming and deleting", () => {
 
     expect(renamed.status).toBe(200);
     expect(groupSchema.parse(renamed.body)).toMatchObject({ name: "Нова", emoji: "🎁" });
-    expect((await api.call("GET", "groups", member)).body).toEqual([
+    expect((await api.call("GET", "groups", member)).body).toMatchObject([
       { id, name: "Нова", emoji: "🎁", role: "member", memberCount: 4 },
     ]);
   });

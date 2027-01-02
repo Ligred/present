@@ -49,7 +49,7 @@ export function Confirm({
   onConfirm,
 }: Question & {
   /** The button that asks; without one, `open` does. */
-  trigger?: string;
+  trigger?: ReactNode;
   /** Said in place of the trigger where many alike stand in one list. */
   triggerLabel?: string;
   className?: string;

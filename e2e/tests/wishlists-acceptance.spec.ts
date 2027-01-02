@@ -61,7 +61,7 @@ test.describe("in Ukrainian", () => {
     await button(host, "Запросити").click();
     await button(host, "Створити посилання").click();
     const guest = await visitor(browser);
-    await guest.goto(await host.getByLabel("Посилання").inputValue());
+    await guest.goto(await host.getByLabel("Посилання", { exact: true }).inputValue());
     await button(guest, "Продовжити як гість").click();
     await guest.getByLabel("Ім’я").fill("Гість Петро");
     await button(guest, "Приєднатися").click();

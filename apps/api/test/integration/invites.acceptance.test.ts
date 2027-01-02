@@ -76,7 +76,9 @@ describe("creating", () => {
       created.push(made.id);
     }
 
-    expect(await listed(id, member)).toEqual(created);
+    // whoever runs the group sees them all, a member their own (#22)
+    for (const who of [owner, admin]) expect(await listed(id, who)).toEqual(created);
+    expect(await listed(id, member)).toEqual([created[2]]);
   });
 
   it("takes the expiry and use limit asked for, within 1 to 30 days and 1 to 100 uses", async () => {
@@ -201,6 +203,11 @@ describe("accepting (US2.2)", () => {
       emoji: "🏠",
       role: "member",
       memberCount: 3,
+      faces: [
+        { userId: owner.id, displayName: "Ann", avatarUrl: null },
+        { userId: bo.id, displayName: "Bo", avatarUrl: null },
+      ],
+      covers: [],
     });
     const group = groupSchema.parse((await api.call("GET", `groups/${id}`, owner)).body);
     expect(group.members.map((member) => [member.displayName, member.role])).toEqual([

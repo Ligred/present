@@ -107,12 +107,15 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await dialog(page).getByRole("button", { name: "Створити групу" }).click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
-  await friend.goto(await page.getByLabel("Посилання").inputValue());
+  await friend.goto(await page.getByLabel("Посилання", { exact: true }).inputValue());
   await button(friend, "Увійти або зареєструватися").click();
   await signUp(friend, name);
   await button(friend, "Приєднатися").click();
   await expect(heading(friend, "🏡 Сім’я")).toBeVisible();
 }
+
+/** What takes back an invite; each is named after whose link it is. */
+export const revoking = (page: Page) => button(page, /^Відкликати «/);
 
 export const openList = async (reader: Page) => {
   await reader.goto("/people");
@@ -130,7 +133,7 @@ export async function party(owner: Page, browser: Browser) {
   await owner.getByRole("link", { name: /Сім’я \d+ люд/ }).click();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
-  await second.goto(await owner.getByLabel("Посилання").inputValue());
+  await second.goto(await owner.getByLabel("Посилання", { exact: true }).inputValue());
   await button(second, "Увійти або зареєструватися").click();
   await signUp(second, "Ірина");
   await button(second, "Приєднатися").click();
