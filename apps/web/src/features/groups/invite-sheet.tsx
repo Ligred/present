@@ -136,11 +136,12 @@ function ActiveInvite({ invite, mayRevoke }: { invite: Invite; mayRevoke: boolea
         <span>
           <Confirm
             trigger={t("invite.revoke")}
-            question={t("invite.revokeQuestion")}
+            title={t("invite.revokeQuestion.title")}
+            body={t("invite.revokeQuestion.body")}
             action={t("invite.revoke")}
-            onConfirm={() => revoke.mutate({ method: "DELETE", path: `invites/${invite.id}` })}
+            back={t("common.keep")}
+            onConfirm={() => revoke.mutateAsync({ method: "DELETE", path: `invites/${invite.id}` })}
           />
-          <Failure error={revoke.error} />
         </span>
       )}
     </li>

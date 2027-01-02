@@ -7,9 +7,24 @@ const paths = {
     "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 0 0 0-6M22 20c0-3-2-5-5-5",
   back: "M15 5l-7 7 7 7",
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 4-6 8-6s8 2 8 6",
+  close: "M6 6l12 12M18 6 6 18",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+  share: "M12 15V4M8 8l4-4 4 4M5 13v6h14v-6",
+  lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
+  external: "M14 5h5v5M19 5l-8 8M10 6H5v13h13v-5",
+  up: "M12 20V5M6 11l6-6 6 6",
+  trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13",
+  check: "M5 12.5 9.5 17 19 7",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2",
+  warning: "M12 4l9 16H3zM12 10v4M12 17h.01",
+  calendar: "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  star: "M12 4l2.4 5 5.6.7-4 3.9 1 5.4-5-2.7-5 2.7 1-5.4-4-3.9 5.6-.7z",
 };
 
-type IconName = keyof typeof paths;
+export type IconName = keyof typeof paths;
 
 export function Icon({ name }: { name: IconName }) {
   return (

@@ -126,10 +126,9 @@ function RemovePair({
         trigger={t("santa.allow")}
         triggerLabel={label}
         className={softButton}
-        question={t("santa.removePairQuestion", names)}
-        details={t("santa.changesDraw")}
+        title={t("santa.removePairQuestion")}
+        body={`${t("santa.pair", names)}. ${t("santa.changesDraw")}`}
         action={t("santa.allow")}
-        back={t("common.cancel")}
         onConfirm={remove}
       />
     );

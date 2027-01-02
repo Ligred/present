@@ -1,12 +1,13 @@
 import type { Audience, GroupSummary, NamedAudience, Person } from "@present/contracts";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGroups, usePeople } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
-import { primaryButton } from "../auth/field.js";
 import { Choice } from "../ui/choice.js";
 import { Failure } from "../ui/failure.js";
+import { SheetFooter } from "../ui/sheet-footer.js";
 import { Tick, toggled } from "../ui/tick.js";
+import { useUnsavedFields } from "../ui/use-unsaved.js";
 
 type Visibility = Audience["visibility"];
 interface Names {
@@ -26,19 +27,24 @@ export function AudienceForm({
   initial,
   submit,
   busy,
+  error,
   onSubmit,
 }: {
   initial: NamedAudience;
   submit: string;
   busy: boolean;
+  /** Why it could not be saved. */
+  error: Error | null;
   onSubmit: (audience: Audience) => void;
 }) {
   const { t } = useTranslation();
+  const formId = useId();
   const me = useMe();
   const groups = useGroups();
   const people = usePeople();
   const [visibility, setVisibility] = useState<Visibility>(initial.visibility);
   const [names, setNames] = useState(() => namesOf(initial));
+  useUnsavedFields([visibility, names.people.toSorted(), names.groups.toSorted()]);
   // the API refuses a link to a guest, so it is not offered
   const offered: Visibility[] = me.data?.isGuest
     ? ["private", "selected", "connections"]
@@ -56,7 +62,7 @@ export function AudienceForm({
 
   return (
     <form
-      className="mb-2"
+      id={formId}
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit(visibility === "selected" ? { visibility, ...shown } : { visibility });
@@ -91,9 +97,7 @@ export function AudienceForm({
           <p className="mb-4 font-bold">{t("audience.linkEnds")}</p>
         )}
       </div>
-      <button type="submit" className={primaryButton} disabled={busy || nobody}>
-        {submit}
-      </button>
+      <SheetFooter form={formId} submit={submit} disabled={busy || nobody} error={error} />
     </form>
   );
 }

@@ -76,14 +76,17 @@ test("an invite opens by itself once the server is awake", async ({ page, browse
 
   // a group's settings are kept as they were being changed
   await button(page, "Налаштування групи").click();
-  await page.getByLabel("Назва").fill("Родина");
+  await button(page, "Назва й значок").click();
+  await page.getByLabel("Назва", { exact: true }).fill("Родина");
   const wakeOwner = await sleep(page);
   await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
   await expect(waking(page)).toBeVisible();
   await wakeOwner();
   await expect(waking(page)).toHaveCount(0);
-  await expect(page.getByLabel("Назва")).toHaveValue("Родина");
+  await expect(page.getByLabel("Назва", { exact: true })).toHaveValue("Родина");
   await button(page, "Закрити").click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Відкинути" }).click();
+  await expect(dialog(page)).toHaveCount(0);
 
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();

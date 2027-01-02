@@ -26,7 +26,8 @@ const messages = {
   DRAW_PREDICTABLE: "errors.drawPredictable",
 } as const;
 
-const messageFor = (error: Error) =>
+/** What to say about it, as a key of the translations. */
+export const messageFor = (error: Error) =>
   (error instanceof ApiError && messages[error.code as keyof typeof messages]) || "errors.generic";
 
 /** What went wrong, if anything did. A failed read can be tried again. */

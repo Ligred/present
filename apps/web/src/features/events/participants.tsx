@@ -1,10 +1,10 @@
 import type { EventDetails } from "@present/contracts";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
+import type { Action } from "../ui/action-face.js";
+import { ActionMenu } from "../ui/action-menu.js";
 import { Avatar } from "../ui/avatar.js";
 import { row, softButton } from "../ui/buttons.js";
-import { Confirm } from "../ui/confirm.js";
-import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
 import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
 import { InviteMore } from "./event-menu.js";
@@ -62,29 +62,23 @@ export function Participants({ event, myId }: { event: EventDetails; myId: strin
 function TakeOut({ event, person }: { event: EventDetails; person: Participant }) {
   const { t } = useTranslation();
   const action = useAction();
-  const title = t("group.actions", { name: person.displayName });
+  const name = person.displayName;
   const breaksDraw = !!event.santa?.drawnAt && person.answer === "yes";
+  const remove: Action = {
+    icon: "close",
+    label: t("event.remove"),
+    danger: true,
+    question: {
+      title: t("event.removeQuestion.title", { name }),
+      body: t(breaksDraw ? "event.removeQuestion.fromDraw" : "event.removeQuestion.body", { name }),
+      action: t("event.remove"),
+    },
+    run: () =>
+      action.mutateAsync({
+        method: "DELETE",
+        path: `events/${event.id}/participants/${person.userId}`,
+      }),
+  };
 
-  return (
-    <Sheet trigger="⋯" triggerLabel={title} className={softButton} title={title}>
-      {() => (
-        <>
-          <Confirm
-            trigger={t("event.remove")}
-            question={t(breaksDraw ? "event.removeFromDraw" : "event.removeQuestion", {
-              name: person.displayName,
-            })}
-            action={t("event.remove")}
-            onConfirm={() =>
-              action.mutate({
-                method: "DELETE",
-                path: `events/${event.id}/participants/${person.userId}`,
-              })
-            }
-          />
-          <Failure error={action.error} />
-        </>
-      )}
-    </Sheet>
-  );
+  return <ActionMenu label={t("group.actions", { name })} actions={[remove]} />;
 }

@@ -1,14 +1,15 @@
 import { maxPriceMinor, titleMaxLength, type Item, type PersonCard } from "@present/contracts";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePeople } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { useStartPool } from "../../api/pools.js";
-import { Field, primaryButton, someText } from "../auth/field.js";
+import { Field, someText } from "../auth/field.js";
 import { softButton } from "../ui/buttons.js";
 import { Currency } from "../ui/currency.js";
-import { Failure } from "../ui/failure.js";
+import { SheetFooter } from "../ui/sheet-footer.js";
 import { Sheet } from "../ui/sheet.js";
+import { useUnsaved } from "../ui/use-unsaved.js";
 import { typedPrice } from "../wishlists/money.js";
 import { AmountField, useAmount } from "./amount-field.js";
 import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
@@ -98,7 +99,9 @@ export function StartPoolForm({
   start: ReturnType<typeof useStartPool>;
 }) {
   const { t } = useTranslation();
+  const formId = useId();
   const [title, setTitle] = useState("");
+  useUnsaved(title !== "");
   // a pool takes the whole wish, however many are asked for
   const price = wish?.price && { ...wish.price, minor: wish.price.minor * wish.quantity };
   const usable = price && price.minor <= maxPriceMinor ? price : null;
@@ -114,7 +117,8 @@ export function StartPoolForm({
 
   return (
     <form
-      className="mb-2 space-y-4"
+      id={formId}
+      className="space-y-4"
       onSubmit={(submitted) => {
         submitted.preventDefault();
         amount.submit(send);
@@ -152,17 +156,16 @@ export function StartPoolForm({
       <p className="rounded-button bg-soft p-4 break-words">
         {t("pool.secret", { name: recipient.displayName })}
       </p>
-      <button
-        type="submit"
-        className={primaryButton}
+      <SheetFooter
+        form={formId}
+        submit={t("pool.start")}
         disabled={start.isPending || people.length === 0}
+        error={start.error}
       >
-        {t("pool.start")}
-      </button>
-      {!!candidates?.length && people.length === 0 && (
-        <p className="text-center text-small text-muted">{t("pool.tickSomeone")}</p>
-      )}
-      <Failure error={start.error} />
+        {!!candidates?.length && people.length === 0 && (
+          <p className="mt-2 text-center text-small text-muted">{t("pool.tickSomeone")}</p>
+        )}
+      </SheetFooter>
     </form>
   );
 }

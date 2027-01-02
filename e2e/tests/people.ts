@@ -97,6 +97,12 @@ export async function party(owner: Page, browser: Browser) {
   return { first, second };
 }
 
+/** Closes a sheet by its cross, and waits until it has slid away. */
+export async function closeSheet(page: Page, name = "Закрити") {
+  await button(page, name).click();
+  await expect(dialog(page)).toHaveCount(0);
+}
+
 /** A picture of a screen; CI keeps them with the run. */
 export const picture = (page: Page, name: string) =>
   page.screenshot({ path: `e2e/test-results/screens/${name}.png`, animations: "disabled" });

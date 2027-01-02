@@ -2,6 +2,7 @@ import { noteMaxLength, titleMaxLength } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, primaryButton, someText, TextArea } from "../auth/field.js";
+import { useUnsavedFields } from "../ui/use-unsaved.js";
 
 export interface ListTexts {
   title: string;
@@ -21,6 +22,7 @@ export function ListTextsForm({
 }) {
   const { t } = useTranslation();
   const [texts, setTexts] = useState(initial);
+  useUnsavedFields([texts.title, texts.description]);
 
   return (
     <form

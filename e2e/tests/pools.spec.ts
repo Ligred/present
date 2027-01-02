@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addWish,
   button,
+  closeSheet,
   dialog,
   expectNoViolations,
   heading,
@@ -100,8 +101,8 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   );
   await expectNoViolations(first);
   await picture(first, "pool-leave-with-money");
-  await confirmWith(first, "Залишити");
-  await dialog(first).getByRole("button", { name: "Закрити" }).click();
+  await confirmWith(first, "Скасувати");
+  await closeSheet(first);
   await button(first, "Внести свою частку").click();
   await first.getByLabel("Сума, ₴").fill("4999,50");
   await button(first, /^Додати 4/).click();

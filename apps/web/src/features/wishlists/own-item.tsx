@@ -5,45 +5,67 @@ import { useTranslation } from "react-i18next";
 import { useAction, useChange } from "../../api/change.js";
 import { api } from "../../api/client.js";
 import { useMyLists } from "../../api/wishlists.js";
-import { primaryButton, quietButton } from "../auth/field.js";
-import { Confirm } from "../ui/confirm.js";
-import { Failure } from "../ui/failure.js";
+import type { Action } from "../ui/action-face.js";
+import { ActionRows } from "../ui/action-rows.js";
 import { Sheet } from "../ui/sheet.js";
 import { ItemDetails } from "./item-details.js";
 import { ItemForm } from "./item-form.js";
 import { Tile, tileClass } from "./item-grid.js";
 import { toForm } from "./item-values.js";
-import { Step } from "./step.js";
 
 /** The owner's own wish: its details and what can be done with it. */
 export function OwnItem({ list, item }: { list: OwnWishlist; item: Item }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
+  const actions = useItemActions(list, item, () => setEditing(true));
 
   return (
-    <Sheet
-      trigger={<Tile item={item} />}
-      className={tileClass}
-      title={editing ? t("item.edit") : item.title}
-      onClosed={() => setEditing(false)}
-    >
-      {(close) =>
-        editing ? (
-          <Step>
-            <EditItem list={list} item={item} close={close} />
-          </Step>
-        ) : (
+    <>
+      <Sheet trigger={<Tile item={item} />} className={tileClass} title={item.title}>
+        {(close) => (
           <>
             <ItemDetails item={item} />
-            <button type="button" className={primaryButton} onClick={() => setEditing(true)}>
-              {t("item.edit")}
-            </button>
-            <ItemActions list={list} item={item} close={close} />
+            <ActionRows actions={actions} done={close} />
           </>
-        )
-      }
-    </Sheet>
+        )}
+      </Sheet>
+      <Sheet open={editing} onClosed={() => setEditing(false)} title={t("item.edit")}>
+        {(close) => <EditItem list={list} item={item} close={close} />}
+      </Sheet>
+    </>
   );
+}
+
+function useItemActions(list: OwnWishlist, item: Item, edit: () => void): Action[] {
+  const { t } = useTranslation();
+  const { mutateAsync } = useAction();
+  const ids = list.items.map((each) => each.id);
+  const toTop: Action = {
+    icon: "up",
+    label: t("item.toTop"),
+    run: () =>
+      mutateAsync({
+        method: "PUT",
+        path: `wishlists/${list.id}/item-order`,
+        body: { itemIds: [item.id, ...ids.filter((id) => id !== item.id)] },
+      }),
+  };
+  return [
+    { icon: "edit", label: t("item.edit"), run: edit },
+    ...(ids[0] === item.id ? [] : [toTop]),
+    {
+      icon: "trash",
+      label: t("item.delete"),
+      danger: true,
+      question: {
+        title: t("item.deleteQuestion.title"),
+        body: t("item.deleteQuestion.body", { name: item.title }),
+        action: t("item.delete"),
+        back: t("common.keep"),
+      },
+      run: () => mutateAsync({ method: "DELETE", path: `items/${item.id}` }),
+    },
+  ];
 }
 
 function EditItem({ list, item, close }: { list: OwnWishlist; item: Item; close: () => void }) {
@@ -65,55 +87,14 @@ function EditItem({ list, item, close }: { list: OwnWishlist; item: Item; close:
   );
 
   return (
-    <>
-      <ItemForm
-        initial={toForm(item)}
-        lists={lists.data ?? []}
-        listId={list.id}
-        submit={t("item.save")}
-        busy={save.isPending}
-        onSubmit={(values, target = list.id) => save.mutate({ values, target })}
-      />
-      <Failure error={save.error} />
-    </>
-  );
-}
-
-function ItemActions({ list, item, close }: { list: OwnWishlist; item: Item; close: () => void }) {
-  const { t } = useTranslation();
-  const action = useAction();
-  const ids = list.items.map((each) => each.id);
-
-  return (
-    <>
-      {ids[0] !== item.id && (
-        <button
-          type="button"
-          className={quietButton}
-          disabled={action.isPending}
-          onClick={() =>
-            action.mutate(
-              {
-                method: "PUT",
-                path: `wishlists/${list.id}/item-order`,
-                body: { itemIds: [item.id, ...ids.filter((id) => id !== item.id)] },
-              },
-              { onSuccess: close },
-            )
-          }
-        >
-          {t("item.toTop")}
-        </button>
-      )}
-      <Confirm
-        trigger={t("item.delete")}
-        question={t("item.deleteQuestion", { name: item.title })}
-        action={t("item.delete")}
-        onConfirm={() =>
-          action.mutate({ method: "DELETE", path: `items/${item.id}` }, { onSuccess: close })
-        }
-      />
-      <Failure error={action.error} />
-    </>
+    <ItemForm
+      initial={toForm(item)}
+      lists={lists.data ?? []}
+      listId={list.id}
+      submit={t("item.save")}
+      busy={save.isPending}
+      error={save.error}
+      onSubmit={(values, target = list.id) => save.mutate({ values, target })}
+    />
   );
 }

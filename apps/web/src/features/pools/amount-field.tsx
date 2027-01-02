@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field } from "../auth/field.js";
+import { useUnsavedFields } from "../ui/use-unsaved.js";
 import { currencySign, parsePrice } from "../wishlists/money.js";
 
 /** A typed sum above zero. It is found faulty when the form is sent, not while typing. */
 export function useAmount(initial: string, currency: string) {
   const [text, setText] = useState(initial);
+  useUnsavedFields(text);
   const [asked, setAsked] = useState(false);
   const minor = parsePrice(text, currency)?.minor || undefined;
   /** Runs `send` with the sum, or shows what is wrong with it. */

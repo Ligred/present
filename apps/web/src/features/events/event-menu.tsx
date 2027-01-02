@@ -1,66 +1,66 @@
 import type { EventDetails } from "@present/contracts";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
 import { usePeople } from "../../api/groups.js";
-import { primaryButton, quietButton } from "../auth/field.js";
-import { softButton } from "../ui/buttons.js";
-import { Confirm } from "../ui/confirm.js";
-import { Failure } from "../ui/failure.js";
+import type { Action } from "../ui/action-face.js";
+import { ActionMenu } from "../ui/action-menu.js";
 import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
+import { SheetFooter } from "../ui/sheet-footer.js";
 import { Sheet } from "../ui/sheet.js";
-import { Step } from "../wishlists/step.js";
 import { EventFields, useEventFields } from "./event-fields.js";
-
-type StepName = "menu" | "edit" | "invite";
 
 /** What the organizer can change while the event is ahead. */
 export function EventMenu({ event }: { event: EventDetails }) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<StepName>("menu");
-  const titles = {
-    menu: t("event.actions"),
-    edit: t("event.edit"),
-    invite: t("pool.inviteMore"),
-  };
+  const [opened, setOpened] = useState<"edit" | "invite">();
+  const closed = () => setOpened(undefined);
+  const cancel = useAction();
+  const follows = [
+    t(event.santa?.drawnAt ? "event.cancelQuestion.drawn" : "event.cancelQuestion.body"),
+    // nobody else can have pools in an event, and whom it is for is not told that there are any
+    ...(event.honoree ? [t("event.poolsGoOn")] : []),
+  ];
+  const actions: Action[] = [
+    { icon: "edit", label: t("event.edit"), run: () => setOpened("edit") },
+    { icon: "people", label: t("pool.inviteMore"), run: () => setOpened("invite") },
+    {
+      icon: "trash",
+      label: t("event.cancel"),
+      danger: true,
+      question: {
+        title: t("event.cancelQuestion.title"),
+        body: follows.join(" "),
+        action: t("event.cancel"),
+        back: t("common.keep"),
+      },
+      run: () => cancel.mutateAsync({ method: "DELETE", path: `events/${event.id}` }),
+    },
+  ];
 
   return (
-    <Sheet
-      trigger="⋯"
-      triggerLabel={t("event.actions")}
-      className={softButton}
-      title={titles[step]}
-      onClosed={() => setStep("menu")}
-    >
-      {(close) => (
-        <Step key={step}>
-          {step === "menu" && (
-            <>
-              <button type="button" className={quietButton} onClick={() => setStep("edit")}>
-                {t("event.edit")}
-              </button>
-              <button type="button" className={quietButton} onClick={() => setStep("invite")}>
-                {t("pool.inviteMore")}
-              </button>
-              <CancelEvent event={event} close={close} />
-            </>
-          )}
-          {step === "edit" && <EditEvent event={event} close={close} />}
-          {step === "invite" && <InviteMore event={event} close={close} />}
-        </Step>
-      )}
-    </Sheet>
+    <>
+      <ActionMenu label={t("event.actions")} actions={actions} />
+      <Sheet open={opened === "edit"} onClosed={closed} title={t("event.edit")}>
+        {(close) => <EditEvent event={event} close={close} />}
+      </Sheet>
+      <Sheet open={opened === "invite"} onClosed={closed} title={t("pool.inviteMore")}>
+        {(close) => <InviteMore event={event} close={close} />}
+      </Sheet>
+    </>
   );
 }
 
 function EditEvent({ event, close }: { event: EventDetails; close: () => void }) {
   const { t } = useTranslation();
+  const formId = useId();
   const action = useAction(close);
   const fields = useEventFields(event);
 
   return (
     <form
-      className="mb-2 space-y-4"
+      id={formId}
+      className="space-y-4"
       onSubmit={(submitted) => {
         submitted.preventDefault();
         fields.submit((body) =>
@@ -73,10 +73,12 @@ function EditEvent({ event, close }: { event: EventDetails; close: () => void })
         titleHint={t(event.santa ? "event.santaName" : "event.occasionName")}
       />
       <p className="text-small text-muted">{t("event.fixed")}</p>
-      <button type="submit" className={primaryButton} disabled={action.isPending}>
-        {t("list.save")}
-      </button>
-      <Failure error={action.error} />
+      <SheetFooter
+        form={formId}
+        submit={t("list.save")}
+        disabled={action.isPending}
+        error={action.error}
+      />
     </form>
   );
 }
@@ -84,6 +86,7 @@ function EditEvent({ event, close }: { event: EventDetails; close: () => void })
 /** The organizer's own people who are not in it yet: of its group, or registered ones. */
 export function InviteMore({ event, close }: { event: EventDetails; close: () => void }) {
   const { t } = useTranslation();
+  const formId = useId();
   const action = useAction(close);
   const people = usePeople();
   const [ticked, setTicked] = useState<string[]>([]);
@@ -101,7 +104,7 @@ export function InviteMore({ event, close }: { event: EventDetails; close: () =>
 
   return (
     <form
-      className="mb-2"
+      id={formId}
       onSubmit={(submitted) => {
         submitted.preventDefault();
         action.mutate({
@@ -120,36 +123,12 @@ export function InviteMore({ event, close }: { event: EventDetails; close: () =>
         chosen={chosen}
         onChange={setTicked}
       />
-      <button
-        type="submit"
-        className={primaryButton}
+      <SheetFooter
+        form={formId}
+        submit={t("pool.invite")}
         disabled={action.isPending || chosen.length === 0}
-      >
-        {t("pool.invite")}
-      </button>
-      <Failure error={action.error} />
-    </form>
-  );
-}
-
-function CancelEvent({ event, close }: { event: EventDetails; close: () => void }) {
-  const { t } = useTranslation();
-  const action = useAction(close);
-  const question = [
-    t(event.santa?.drawnAt ? "event.cancelDrawn" : "event.cancelQuestion"),
-    // nobody else can have pools in an event, and whom it is for is not told that there are any
-    ...(event.honoree ? [t("event.poolsGoOn")] : []),
-  ];
-
-  return (
-    <>
-      <Confirm
-        trigger={t("event.cancel")}
-        question={question.join(" ")}
-        action={t("event.cancel")}
-        onConfirm={() => action.mutate({ method: "DELETE", path: `events/${event.id}` })}
+        error={action.error}
       />
-      <Failure error={action.error} />
-    </>
+    </form>
   );
 }

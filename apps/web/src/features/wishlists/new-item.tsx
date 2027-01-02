@@ -49,6 +49,7 @@ function Form({ listId, close }: { listId: string | undefined; close: () => void
         listId={listId}
         submit={t("item.add")}
         busy={add.isPending}
+        error={add.error}
         onSubmit={(item, target) =>
           add.mutate(
             { list: target ?? first, item },
@@ -61,7 +62,6 @@ function Form({ listId, close }: { listId: string | undefined; close: () => void
           )
         }
       />
-      <Failure error={add.error} />
     </>
   );
 }

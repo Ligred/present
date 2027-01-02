@@ -35,6 +35,8 @@ export const en: Translation = {
     close: "Close",
     keep: "Keep",
     cancel: "Cancel",
+    discard: "Discard",
+    discardQuestion: "Discard what you typed?",
     back: "Back",
     optional: "Optional",
     loading: "Loading",
@@ -78,22 +80,32 @@ export const en: Translation = {
     create: "Create group",
     save: "Save",
     settings: "Group settings",
+    look: "Name and icon",
     delete: "Delete group",
-    deleteQuestion:
-      "Delete the group “{{name}}”? Everyone loses access to it, and gifts taken only through it become free again. Pools of this group disappear for everyone together with the notes of who gave what, and unfinished ones are cancelled. Events go on without the group and without guests.",
+    deleteQuestion: {
+      title: "Delete the group “{{name}}”?",
+      body: "Everyone loses access to it, and gifts taken only through it become free again. Pools of this group disappear for everyone together with the notes of who gave what, and unfinished ones are cancelled. Events go on without the group and without guests.",
+    },
     leave: "Leave group",
-    leaveQuestion:
-      "Leave the group? Gifts you take only through it become free again. Of the bought ones only the title stays. Pools and events of this group go on without you, and events you organize are cancelled.",
+    leaveQuestion: {
+      title: "Leave the group?",
+      body: "Gifts you take only through it become free again. Of the bought ones only the title stays. Pools and events of this group go on without you, and events you organize are cancelled.",
+    },
     guest: "guest",
     roles: { owner: "Owner", admin: "Admin", member: "Member" },
     actions: "Actions: {{name}}",
     makeAdmin: "Make admin",
     makeMember: "Make member",
     transfer: "Transfer group",
-    transferQuestion: "Transfer the group? New owner: {{name}}.",
+    transferQuestion: {
+      title: "Transfer the group?",
+      body: "New owner: {{name}}. You become an admin.",
+    },
     remove: "Remove from group",
-    removeQuestion:
-      "Remove from the group? {{name}} will lose access. Events of this group that they organize are cancelled.",
+    removeQuestion: {
+      title: "Remove from the group: {{name}}?",
+      body: "{{name}} will lose access. Events of this group that they organize are cancelled.",
+    },
   },
   list: {
     new: "New list",
@@ -110,7 +122,10 @@ export const en: Translation = {
     save: "Save",
     actions: "List actions",
     delete: "Delete list",
-    deleteQuestion: "Delete the list “{{name}}”? Every wish in it disappears for the others.",
+    deleteQuestion: {
+      title: "Delete the list?",
+      body: "“{{name}}”: every wish in it disappears for the others.",
+    },
     surprise: "You never see here what is already taken. The surprise stays a surprise.",
     empty: "Nothing here yet",
     emptyHint: "Add the first wish, and everyone the list is open to will see it.",
@@ -171,7 +186,10 @@ export const en: Translation = {
     save: "Save",
     toTop: "Move to the top",
     delete: "Delete",
-    deleteQuestion: "Delete “{{name}}”? Whoever took it will see “no longer on the list”.",
+    deleteQuestion: {
+      title: "Delete the wish?",
+      body: "“{{name}}”: whoever took it will see “no longer on the list”.",
+    },
     list: "List",
     title: "Name",
     url: "Product link",
@@ -212,8 +230,10 @@ export const en: Translation = {
     copy: "Copy",
     copied: "Copied",
     reset: "Reset link",
-    resetQuestion:
-      "Reset the link? The old one stops working and the access it gave ends. Whoever took a gift but has not bought it yet has to take it again. Unfinished pools for wishes on this list are cancelled.",
+    resetQuestion: {
+      title: "Reset the link?",
+      body: "The old one stops working and the access it gave ends. Whoever took a gift but has not bought it yet has to take it again. Unfinished pools for wishes on this list are cancelled.",
+    },
   },
   shared: {
     title: "List by link",
@@ -239,7 +259,10 @@ export const en: Translation = {
     mine: "Your link",
     until: "Works until {{date}} · joined: {{uses}}",
     revoke: "Revoke",
-    revokeQuestion: "Revoke the invitation?",
+    revokeQuestion: {
+      title: "Revoke the invitation?",
+      body: "Nobody else can join with this link.",
+    },
   },
   join: {
     asGuest: "Continue as guest",
@@ -269,7 +292,10 @@ export const en: Translation = {
     deleteWord: "delete",
     deleteConfirm: "Type “{{word}}” to confirm",
     deleteFinal: "Delete for good",
-    signOutGuest: "Leave as a guest? You will not get back in.",
+    signOutGuest: {
+      title: "Leave as a guest?",
+      body: "You will not get back in.",
+    },
   },
   nav: {
     label: "Main menu",
@@ -339,8 +365,10 @@ export const en: Translation = {
     markBought: "Mark as bought",
     notBought: "Undo “bought”",
     cancel: "I will not give it",
-    cancelQuestion: "Not giving it? The gift becomes free again.",
-    cancelOne: "Not giving it?",
+    cancelQuestion: {
+      title: "Not giving it?",
+      body: "The gift becomes free again.",
+    },
     release: "Release",
     taken: "Already taken",
     takenBy: "Already taken by: {{names}}",
@@ -423,28 +451,33 @@ export const en: Translation = {
     },
     received: "Money received",
     remove: "Remove from the pool",
-    removeQuestion:
-      "Remove from the pool? {{name}} will not see it any more, and their pledge will not count.",
-    removeWithMoney:
-      "Remove from the pool? {{name}} will not see it any more, and their pledge will not count. This money is marked as received, so it has to go back.",
+    removeQuestion: {
+      title: "Remove from the pool: {{name}}?",
+      body: "{{name}} will not see it any more, and their pledge will not count.",
+      withMoney:
+        "{{name}} will not see it any more, and their pledge will not count. This money is marked as received, so it has to go back.",
+    },
     actions: "Pool actions",
     changeTarget: "Change the amount",
     inviteMore: "Invite more people",
     invite: "Invite",
     cancel: "Cancel the pool",
-    cancelQuestion:
-      "Cancel the pool? People in it will see that it is cancelled. This cannot be undone.",
-    cancelWish:
-      "Cancel the pool? People in it will see that it is cancelled, and the wish becomes free again. This cannot be undone.",
+    cancelQuestion: {
+      title: "Cancel the pool?",
+      body: "People in it will see that it is cancelled. This cannot be undone.",
+      wish: "People in it will see that it is cancelled, and the wish becomes free again. This cannot be undone.",
+    },
     giveBack: "Money marked as received has to go back.",
     leave: "Leave the pool",
     out: "Leave",
-    leaveQuestion:
-      "Leave the pool? Your pledge will not count any more. If the organizer has your money already, agree on how to get it back.",
-    leaveOrganizer:
-      "Leave the pool? Whoever has been in it longest becomes the organizer. If there is nobody to take over, the pool is cancelled.",
-    leaveWithMoney:
-      "Leave the pool? Some money in it is marked as received. Write down whose it is and give it to the new organizer: whoever has been in the pool longest. After leaving you will not see it. If there is nobody to take over, it is cancelled and the money has to go back.",
+    leaveQuestion: {
+      title: "Leave the pool?",
+      body: "Your pledge will not count any more. If the organizer has your money already, agree on how to get it back.",
+      organizer:
+        "Whoever has been in it longest becomes the organizer. If there is nobody to take over, the pool is cancelled.",
+      withMoney:
+        "Some money in it is marked as received. Write down whose it is and give it to the new organizer: whoever has been in the pool longest. After leaving you will not see it. If there is nobody to take over, it is cancelled and the money has to go back.",
+    },
   },
   event: {
     title: "Events",
@@ -500,8 +533,10 @@ export const en: Translation = {
     say: { yes: "Yes", no: "I cannot" },
     lateYes: "The draw has already happened. If you answer “Yes”, the organizer draws again.",
     leaveDraw: "I cannot take part",
-    leaveDrawQuestion:
-      "Leave the draw? The organizer will draw again. You no longer give to the person you drew.",
+    leaveDrawQuestion: {
+      title: "Leave the draw?",
+      body: "The organizer will draw again. You no longer give to the person you drew.",
+    },
     leaveDrawAction: "Leave the draw",
     said: {
       santa: { invited: "no answer yet", yes: "takes part", no: "cannot" },
@@ -512,14 +547,18 @@ export const en: Translation = {
     edit: "Change the event",
     fixed: "The kind of event, its group and who it is for stay as they were created.",
     cancel: "Cancel the event",
-    cancelQuestion:
-      "Cancel the event? People in it will see that it is cancelled. This cannot be undone.",
-    cancelDrawn:
-      "Cancel the event? People in it will see that it is cancelled, and the pairs are gone. This cannot be undone.",
+    cancelQuestion: {
+      title: "Cancel the event?",
+      body: "People in it will see that it is cancelled. This cannot be undone.",
+      drawn:
+        "People in it will see that it is cancelled, and the pairs are gone. This cannot be undone.",
+    },
     remove: "Remove from the event",
-    removeQuestion: "Remove from the event? {{name}} will not see it any more.",
-    removeFromDraw:
-      "Remove from the event? {{name}} will not see it any more, and you will have to draw again.",
+    removeQuestion: {
+      title: "Remove from the event: {{name}}?",
+      body: "{{name}} will not see it any more.",
+      fromDraw: "{{name}} will not see it any more, and you will have to draw again.",
+    },
     pools: "Gifts together",
     poolsHint: "Only pools you are in are shown here.",
     poolsGoOn: "Any pools for it go on.",
@@ -559,7 +598,7 @@ export const en: Translation = {
     exclusionsHint: "For example, couples who give each other something anyway. Only you see this.",
     pair: "{{one}} and {{other}}",
     removePair: "Remove the pair: {{one}} and {{other}}",
-    removePairQuestion: "Remove the exclusion: {{one}} and {{other}}?",
+    removePairQuestion: "Remove the exclusion?",
     allow: "Remove",
     addPair: "Add a pair",
     newPair: "New pair",
@@ -590,7 +629,8 @@ export const en: Translation = {
     forget: "Remove from here",
     forgetQuestion: {
       removed: "Remove “{{title}}” from your gifts?",
-      closed: "Remove “{{title}}”? For those who see the list, the gift becomes free again.",
+      closed: "Remove “{{title}}”?",
+      becomesFree: "For those who see the list, the gift becomes free again.",
     },
   },
   people: {

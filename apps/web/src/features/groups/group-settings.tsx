@@ -1,78 +1,82 @@
 import type { Group } from "@present/contracts";
 import { useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction } from "../../api/change.js";
-import { softButton } from "../ui/buttons.js";
+import type { Action } from "../ui/action-face.js";
+import { ActionMenu } from "../ui/action-menu.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 import { Sheet } from "../ui/sheet.js";
 import { GroupForm } from "./group-form.js";
 
 /** Leaves the screen of a group that is no longer the caller's. */
-function useGoodbye(method: string, path: string) {
+function useGoodbye(path: string) {
   const router = useRouter();
-  const action = useAction(() => void router.navigate({ to: "/people", replace: true }));
-  const run = () => action.mutate({ method, path });
-  return { run, error: action.error };
+  const { mutateAsync } = useAction(() => void router.navigate({ to: "/people", replace: true }));
+  return () => mutateAsync({ method: "DELETE", path });
 }
 
 export function GroupSettings({ group }: { group: Group }) {
   const { t } = useTranslation();
-  const action = useAction();
-
-  return (
-    <Sheet trigger={t("group.settings")} className={softButton} title={t("group.settings")}>
-      {(close) => (
-        <>
-          <GroupForm
-            initial={{ name: group.name, emoji: group.emoji }}
-            submit={t("group.save")}
-            busy={action.isPending}
-            onSubmit={(body) =>
-              action.mutate(
-                { method: "PATCH", path: `groups/${group.id}`, body },
-                { onSuccess: close },
-              )
-            }
-          />
-          <Failure error={action.error} />
-          {group.role === "owner" && <DeleteGroup group={group} />}
-        </>
-      )}
-    </Sheet>
-  );
-}
-
-function DeleteGroup({ group }: { group: Group }) {
-  const { t } = useTranslation();
-  const remove = useGoodbye("DELETE", `groups/${group.id}`);
+  const [editing, setEditing] = useState(false);
+  const remove: Action = {
+    icon: "trash",
+    label: t("group.delete"),
+    danger: true,
+    question: {
+      title: t("group.deleteQuestion.title", { name: group.name }),
+      body: t("group.deleteQuestion.body"),
+      action: t("group.delete"),
+      back: t("common.keep"),
+    },
+    run: useGoodbye(`groups/${group.id}`),
+  };
 
   return (
     <>
-      <Confirm
-        trigger={t("group.delete")}
-        question={t("group.deleteQuestion", { name: group.name })}
-        action={t("group.delete")}
-        onConfirm={remove.run}
+      <ActionMenu
+        label={t("group.settings")}
+        actions={[
+          { icon: "edit", label: t("group.look"), run: () => setEditing(true) },
+          ...(group.role === "owner" ? [remove] : []),
+        ]}
       />
-      <Failure error={remove.error} />
+      <Sheet open={editing} onClosed={() => setEditing(false)} title={t("group.look")}>
+        {(close) => <EditGroup group={group} close={close} />}
+      </Sheet>
+    </>
+  );
+}
+
+function EditGroup({ group, close }: { group: Group; close: () => void }) {
+  const { t } = useTranslation();
+  const action = useAction(close);
+
+  return (
+    <>
+      <GroupForm
+        initial={{ name: group.name, emoji: group.emoji }}
+        submit={t("group.save")}
+        busy={action.isPending}
+        onSubmit={(body) => action.mutate({ method: "PATCH", path: `groups/${group.id}`, body })}
+      />
+      <Failure error={action.error} />
     </>
   );
 }
 
 export function LeaveGroup({ groupId, userId }: { groupId: string; userId: string }) {
   const { t } = useTranslation();
-  const leave = useGoodbye("DELETE", `groups/${groupId}/members/${userId}`);
+  const leave = useGoodbye(`groups/${groupId}/members/${userId}`);
 
   return (
-    <>
-      <Confirm
-        trigger={t("group.leave")}
-        question={t("group.leaveQuestion")}
-        action={t("group.leave")}
-        onConfirm={leave.run}
-      />
-      <Failure error={leave.error} />
-    </>
+    <Confirm
+      trigger={t("group.leave")}
+      title={t("group.leaveQuestion.title")}
+      body={t("group.leaveQuestion.body")}
+      action={t("group.leave")}
+      onConfirm={leave}
+    />
   );
 }

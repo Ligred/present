@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   addWish,
   button,
+  closeSheet,
   dialog,
   expectNoViolations,
   heading,
@@ -36,7 +37,7 @@ test("a gift is taken, bought and let go, and the owner sees nothing", async ({
   await expect(dialog(first)).toContainText("Ти це даруєш. Оля не бачить.");
   await expectNoViolations(first);
   await picture(first, "claim-mine");
-  await button(first, "Закрити").click();
+  await closeSheet(first);
   await expect(button(first, /Даруєш ти.*Плед/)).toBeVisible();
 
   await openList(second);
@@ -116,11 +117,11 @@ test("several pieces are shared, and the giver learns what became of them", asyn
   await button(second, "Не буду дарувати").click();
   await second.getByRole("alertdialog").getByRole("button", { name: "Звільнити" }).click();
   await expect(button(second, "Подарую це")).toBeVisible();
-  await button(second, "Закрити").click();
+  await closeSheet(second);
   await expect(button(second, /Лишилося: 1 з 3.*Чашка/)).toBeVisible();
   await button(second, /Чашка/).click();
   await expect(dialog(second)).toContainText("Вже дарують: Андрій");
-  await button(second, "Закрити").click();
+  await closeSheet(second);
 
   await button(page, /Чашка/).click();
   await button(page, "Редагувати").click();

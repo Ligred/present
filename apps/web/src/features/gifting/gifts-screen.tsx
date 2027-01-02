@@ -219,7 +219,8 @@ export function GiftDetails({ gift, onGone }: { gift: Gift; onGone: (gone: boole
           {gift.state === "removed" && <BoughtButton {...actions} />}
           <Confirm
             trigger={t("gifting.forget")}
-            question={t(`gifting.forgetQuestion.${gift.state}`, { title: gift.title })}
+            title={t(`gifting.forgetQuestion.${gift.state}`, { title: gift.title })}
+            body={gift.state === "closed" ? t("gifting.forgetQuestion.becomesFree") : undefined}
             action={t("gifting.forget")}
             onConfirm={() => actions.save(null)}
           />

@@ -42,6 +42,7 @@ async function inviteLink(page: Page) {
   await button(page, "Створити посилання").click();
   const link = await page.getByLabel("Посилання").inputValue();
   await button(page, "Закрити").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   return link;
 }
 
@@ -111,7 +112,8 @@ test("a new role reaches the member on their next request", async ({ page, brows
   await expect(row(page, "Андрій")).toContainText("Адмін");
   await friend.reload();
   await button(friend, "Налаштування групи").click();
-  await friend.getByLabel("Назва").fill("Сусіди");
+  await button(friend, "Назва й значок").click();
+  await friend.getByLabel("Назва", { exact: true }).fill("Сусіди");
   await button(friend, "Зберегти").click();
   await expect(heading(friend, "🏡 Сусіди")).toBeVisible();
   await page.reload();

@@ -1,61 +1,172 @@
 import {
   Dialog,
   DialogBackdrop,
-  DialogClose,
   DialogContent,
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
-import { useState, type ReactNode } from "react";
+import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@ui-sdk/react/drawer";
+import { useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsAsleep } from "../../api/query-client.js";
-import { quietButton } from "../auth/field.js";
+import { Icon } from "../shell/icons.js";
 import { useOnline } from "../shell/use-online.js";
+import { iconButton } from "./buttons.js";
+import { Confirm } from "./confirm.js";
+import { scrim } from "./scrim.js";
+import { SheetFoot } from "./sheet-footer.js";
+import { Unsaved } from "./use-unsaved.js";
+import { useWide } from "./use-wide.js";
 
-export const backdrop = "fixed inset-0 bg-black/40";
-// a bottom sheet on a phone, a centred window on a wide screen
-export const panel =
-  "fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-bg p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-ink lg:inset-0 lg:m-auto lg:h-fit lg:w-125 lg:rounded-3xl";
+interface Parts {
+  Root: ComponentType<{
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    dismissible: boolean;
+    onDismissAttempt: () => void;
+    children: ReactNode;
+  }>;
+  Trigger: ComponentType<Omit<ComponentProps<"button">, "value" | "defaultValue" | "onChange">>;
+  Backdrop: ComponentType<{ className: string }>;
+  Content: ComponentType<{ className: string; initialFocus: "content"; children: ReactNode }>;
+  Title: ComponentType<{ className: string; children: ReactNode }>;
+}
 
+const bottomSheet: Parts = {
+  // the driver that leaves a swipe inside the form to the form
+  Root: (props) => <Drawer driver="pointer" {...props} />,
+  Trigger: DrawerTrigger,
+  Backdrop: DrawerBackdrop,
+  Content: DrawerContent,
+  Title: DrawerTitle,
+};
+
+const centredWindow: Parts = {
+  Root: Dialog,
+  Trigger: DialogTrigger,
+  Backdrop: DialogBackdrop,
+  Content: DialogContent,
+  Title: DialogTitle,
+};
+
+const sizes = {
+  form: "h-fit max-w-125",
+  /** With the photo on the left. */
+  photoForm: "h-fit max-w-200",
+  wish: "h-135 max-w-220",
+};
+
+const panel = "raised flex flex-col outline-none [--sheet-end:calc(var(--gutter)_+_var(--safe))]";
+// what is under its edge shows when it is pulled up too far
+const bottomPanel = `${panel} relative max-h-[92%] w-full rounded-t-sheet [--gutter:1.25rem] [--safe:env(safe-area-inset-bottom,0px)] after:absolute after:inset-x-0 after:top-full after:h-30 after:bg-bg`;
+const windowPanel = `${panel} fixed inset-0 m-auto max-h-[min(46rem,calc(100dvh-3rem))] w-[calc(100%-3rem)] rounded-card shadow-window [--gutter:1.75rem] [--safe:0px]`;
+
+/** A sheet at the bottom of a phone, a window in the middle of a wide screen. */
 export function Sheet({
   trigger,
   triggerLabel,
   className,
   title,
+  size = "form",
+  open: opened,
   onClosed,
   children,
 }: {
-  trigger: ReactNode;
+  /** The button that opens it; without one, `open` does. */
+  trigger?: ReactNode;
   triggerLabel?: string;
-  className: string;
+  className?: string;
   title: string;
-  /** For a sheet with several steps, to start from the first one next time. */
+  size?: keyof typeof sizes;
+  open?: boolean;
   onClosed?: () => void;
   children: (close: () => void) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  // hidden behind the word on the connection, it must not take a tap there for a wish to close it
+  const [pressed, setPressed] = useState(false);
+  const open = opened ?? pressed;
+  const [unsaved, setUnsaved] = useState(0);
+  const [asking, setAsking] = useState(false);
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
+  const wide = useWide();
+  // an open one stays what it is when a tablet is turned, so nothing in it is lost
+  const [isWindow, setIsWindow] = useState(wide);
+  if (!open && isWindow !== wide) setIsWindow(wide);
+  const { Root, Trigger, Backdrop, Content, Title } = isWindow ? centredWindow : bottomSheet;
   const online = useOnline();
   const asleep = useIsAsleep();
+  // hidden behind the word on the connection, it must not take a tap there for a wish to close it
+  const shown = online && !asleep;
+
   const change = (next: boolean) => {
-    setOpen(next);
+    setPressed(next);
     if (!next) onClosed?.();
   };
+  const close = () => change(false);
 
   return (
-    <Dialog open={open} onOpenChange={change} dismissible={online && !asleep}>
-      <DialogTrigger className={className} aria-label={triggerLabel}>
-        {trigger}
-      </DialogTrigger>
-      <DialogBackdrop className={backdrop} />
-      <DialogContent className={panel}>
-        <DialogTitle className="mb-4 text-heading font-extrabold tracking-tight break-words">
-          {title}
-        </DialogTitle>
-        {children(() => change(false))}
-        <DialogClose className={quietButton}>{t("common.close")}</DialogClose>
-      </DialogContent>
-    </Dialog>
+    <Root
+      open={open}
+      onOpenChange={change}
+      dismissible={shown && !unsaved}
+      onDismissAttempt={() => setAsking(shown)}
+    >
+      {trigger && (
+        <Trigger className={className} aria-label={triggerLabel}>
+          {trigger}
+        </Trigger>
+      )}
+      <Backdrop className={scrim} />
+      <Content
+        // and not the field: that would bring up the keyboard of a phone over half of the form
+        initialFocus="content"
+        className={`group/sheet ${isWindow ? `${windowPanel} ${sizes[size]}` : bottomPanel}`}
+      >
+        {!isWindow && (
+          <span
+            aria-hidden="true"
+            className="mx-auto mt-3 h-1.25 w-10 shrink-0 rounded-pill bg-line"
+          />
+        )}
+        <div className="flex shrink-0 items-center justify-between gap-3 px-(--gutter) pt-3 pb-3">
+          <Title className="line-clamp-2 min-w-0 text-sheet font-extrabold tracking-tight break-words">
+            {title}
+          </Title>
+          <button
+            type="button"
+            aria-label={t("common.close")}
+            className={iconButton}
+            onClick={() => (unsaved ? setAsking(true) : close())}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        <div
+          data-drawer-no-drag
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--gutter)"
+        >
+          <div className="pt-1 pb-(--sheet-end) group-has-data-sheet-footer/sheet:pb-3">
+            <SheetFoot value={foot}>
+              <Unsaved value={setUnsaved}>{children(close)}</Unsaved>
+            </SheetFoot>
+          </div>
+          <Confirm
+            open={asking}
+            onClosed={() => setAsking(false)}
+            title={t("common.discardQuestion")}
+            action={t("common.discard")}
+            back={t("common.keep")}
+            onConfirm={close}
+          />
+        </div>
+        <div ref={setFoot} data-drawer-no-drag className="shrink-0" />
+      </Content>
+    </Root>
   );
 }
