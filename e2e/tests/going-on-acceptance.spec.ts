@@ -49,6 +49,7 @@ test("a photo that does not load leaves the letter, and can be taken away", asyn
   // the form tries the picture before it is saved, so the request alone proves nothing
   await expectTold(page, "Збережено");
   await asked;
+  await expect(dialog(page)).toHaveCount(0);
   await expect(page.locator("main img")).toHaveCount(0);
   const broken = "Фото за цим посиланням не відкривається.";
   await expect(page.locator("main").getByText(broken)).toBeVisible();

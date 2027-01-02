@@ -37,10 +37,15 @@ export function useIsGroupless(): boolean {
   return isGuest && groups.data?.length === 0;
 }
 
-export const usePeople = () =>
+/**
+ * `retryOnMount` is false for a part of a screen that waits for them itself: one that comes after
+ * a refusal would ask again, the screen would wait again, and so on without end.
+ */
+export const usePeople = ({ retryOnMount = true }: { retryOnMount?: boolean } = {}) =>
   useQuery({
     queryKey: ["people"],
     queryFn: async () => readAnswer(personSchema.array(), await api("GET", "people")),
+    retryOnMount,
   });
 
 export const useGroup = (id: string) =>

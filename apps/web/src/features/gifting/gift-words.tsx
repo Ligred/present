@@ -23,7 +23,7 @@ const noDay = 400;
  * none or is not a connection, and for what was given already.
  */
 export function useGiftDay() {
-  const people = usePeople().data;
+  const people = usePeople({ retryOnMount: false }).data;
   const today = useToday();
 
   return (gift: Gift) => {
