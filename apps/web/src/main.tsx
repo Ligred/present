@@ -1,3 +1,5 @@
+// first: the schemas are made while the other modules load
+import "@present/contracts/no-eval";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
@@ -9,6 +11,7 @@ import { initI18n } from "./i18n/index.js";
 import { router } from "./router.js";
 import "./styles.css";
 import { applyTheme, followSystemTheme, storedTheme } from "./theme.js";
+import { keepUpToDate, mayTakeOver } from "./update.js";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("missing #root element");
@@ -37,3 +40,26 @@ createRoot(root).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+async function startUpdates() {
+  const worker = navigator.serviceWorker;
+  const found = (selector: string) => document.querySelectorAll(selector).length;
+  const takeOver = keepUpToDate(await worker.register("/sw.js"), worker, () =>
+    mayTakeOver({
+      forms: found("form"),
+      // ui-sdk marks with this whatever it has opened
+      open: found("[data-open]"),
+      // moving a guest into an account is done by a query
+      changes: queryClient.isMutating() + queryClient.isFetching({ queryKey: ["merge"] }),
+    }),
+  );
+  router.subscribe("onResolved", takeOver);
+}
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  // after the page, so that the app is not slower for it
+  // where the browser keeps no workers, as in some private windows, it just works online only
+  const start = () => void startUpdates().catch(() => undefined);
+  if (document.readyState === "complete") start();
+  else window.addEventListener("load", start);
+}

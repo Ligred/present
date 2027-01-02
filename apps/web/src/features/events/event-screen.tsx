@@ -8,6 +8,7 @@ import { PoolRow } from "../pools/pools-list.js";
 import { StartPool, usePoolRecipient } from "../pools/start-pool.js";
 import { NotFound } from "../shell/not-found.js";
 import { Screen } from "../shell/screen.js";
+import { useToday } from "../shell/use-today.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { MyAnswer } from "./my-answer.js";
@@ -37,11 +38,12 @@ export function EventScreen() {
 /** What it is and what to do about it on one side, who comes on the other. */
 function OneEvent({ event, myId }: { event: EventDetails; myId: string }) {
   const open = event.state === "open";
+  const today = useToday();
 
   return (
     <Screen
       title={event.title}
-      back={{ to: "/events", search: isBehind(event) ? { tab: "past" } : {} }}
+      back={{ to: "/events", search: isBehind(event, today) ? { tab: "past" } : {} }}
       action={event.organizing && open ? <EventMenu event={event} /> : undefined}
     >
       <div className="lg:grid lg:grid-cols-2 lg:gap-10">
@@ -71,9 +73,10 @@ function ToDo({ event }: { event: EventDetails }) {
 function EventFacts({ event }: { event: EventDetails }) {
   const { t, i18n } = useTranslation();
   const words = useEventWords();
+  const today = useToday();
   const { organizing, organizer } = event;
   const facts = [
-    dayInWords(event.date, i18n.language),
+    dayInWords(event.date, i18n.language, today),
     ...words(event),
     organizing
       ? t("pool.organizing")

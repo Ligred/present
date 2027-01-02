@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useEvents } from "../../api/events.js";
 import { useMe } from "../../api/me.js";
 import { Screen } from "../shell/screen.js";
+import { useToday } from "../shell/use-today.js";
 import { linkButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
@@ -17,8 +18,8 @@ const route = getRouteApi("/app/events");
 const shownOnHome = 3;
 
 /** What is ahead starts with the nearest, what is over with the latest. */
-const inView = (events: EventSummary[], past: boolean) => {
-  const some = events.filter((event) => isBehind(event) === past);
+const inView = (events: EventSummary[], past: boolean, today: Date) => {
+  const some = events.filter((event) => isBehind(event, today) === past);
   return past ? some.toReversed() : some;
 };
 
@@ -28,7 +29,8 @@ export function EventsScreen() {
   const navigate = route.useNavigate();
   const events = useEvents();
   const me = useMe();
-  const shown = events.data && inView(events.data, past);
+  const today = useToday();
+  const shown = events.data && inView(events.data, past, today);
   const mayCreate = me.data?.isGuest === false;
 
   return (
@@ -78,7 +80,7 @@ function EventRows({ events }: { events: EventSummary[] }) {
 }
 
 /** What is ahead of the person, the nearest first. */
-export const nextEvents = (events: EventSummary[]) => inView(events, false);
+export const nextEvents = (events: EventSummary[], today: Date) => inView(events, false, today);
 
 /** The nearest events on the home screen; it is the only way to the others. */
 export function NextEvents({ events }: { events: EventSummary[] }) {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { english, keepAccountLanguage } from "./account.js";
 import { homeTitle } from "./home-title.js";
 
 const tabs = [
@@ -82,7 +83,7 @@ test.describe("corrupted stored theme, dark system", () => {
 });
 
 test.describe("corrupted stored language, English browser", () => {
-  test.use({ locale: "en-US" });
+  test.use({ locale: "en-US", storageState: english.state });
 
   for (const stored of ["EN", "en-US", "fr", "", "__proto__", "Українська"]) {
     test(`ignores ${JSON.stringify(stored)} and follows the browser`, async ({ page }) => {
@@ -171,7 +172,7 @@ test.describe("connection lost mid-session", () => {
 });
 
 test.describe("connection lost in English", () => {
-  test.use({ locale: "en-US" });
+  test.use({ locale: "en-US", storageState: english.state });
 
   test("the offline state is translated", async ({ page, context }) => {
     await page.goto("/");
@@ -376,7 +377,7 @@ test.describe("keyboard only", () => {
 
 test.describe("every visible string is translated", () => {
   test.describe("in English", () => {
-    test.use({ locale: "en-US" });
+    test.use({ locale: "en-US", storageState: english.state });
 
     test("no Ukrainian text or raw key on any screen", async ({ page, context }) => {
       for (const path of screens) {
@@ -414,6 +415,7 @@ test.describe("every visible string is translated", () => {
     });
 
     test("switching the language changes the whole shell at once", async ({ page }) => {
+      await keepAccountLanguage(page);
       await page.goto("/profile");
       await page.getByRole("radio", { name: "English" }).check();
 

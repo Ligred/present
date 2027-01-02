@@ -39,8 +39,9 @@ Start here instead of searching the repository.
 | `apps/api/src/modules/events` | events and Secret Santa: `events.service` (every change, in the turn of `gifting`), `event-states` (every read; pairs are never read here), `event-endings`, `santa-draw` (pure). Only `GET /events/:id/my-giftee` reads a pair, the caller's own |
 | `apps/api/src/modules/link-preview` | reads a shop's page for a wish: `public-address` (which addresses are outside, and the only way out), `page-reader` (redirects, time, size), `product-facts` (pure: title, photo, price). Nothing else in the API may fetch an address that a person gave |
 | `apps/api/src/no-store.ts`, `database/unreachable.ts` | headers of every answer; a database that does not answer is `503 DATABASE_UNAVAILABLE` |
-| `apps/web/src/api` | queries and changes; `change` re-reads every screen after a change; `query-client` notices a sleeping database and asks until it wakes |
-| `apps/web/src/features/<feature>` | screens; `home` only puts together what the other screens read; `ui` holds shared parts (a long form in a `Sheet` has its button in `SheetFooter` and tells it what is unsaved with `use-unsaved`), `shell` the frame, tab bar, offline and "waking up" |
+| `apps/web/src/api` | queries and changes; `change` re-reads every screen after a change; `query-client` notices a sleeping database and asks until it wakes; answers are read with `readAnswer`, which drops fields that an installed, older app does not know |
+| `apps/web/src/update.ts` | when a new version takes over an app that is open: never over a form, a sheet or a change being sent |
+| `apps/web/src/features/<feature>` | screens; `home` only puts together what the other screens read; `ui` holds shared parts (a long form in a `Sheet` has its button in `SheetFooter` and tells it what is unsaved with `use-unsaved`), `shell` the frame, tab bar, offline, "waking up" and a guest in no group |
 | `scripts` | `.env` and demo data for the local stack (README); encrypted backup, restore and the drill that proves it ([docs/BACKUP.md](docs/BACKUP.md)); `lighthouse`: speed of Home and axe on every screen ([docs/RELEASE_CHECK.md](docs/RELEASE_CHECK.md)) |
 | `apps/*/test`, `apps/api/test/integration` | unit tests; tests on Postgres through `startApi` |
 | `e2e/tests` | one journey per story; pictures for the product check in `test-results/screens` |
@@ -65,12 +66,12 @@ Locks are taken in one order: person (`lockPerson`), their lists, items, groups,
 - Supabase Data API disabled; row level security enabled with no policies on every table, as a second lock.
 - Secrets only in Vercel and GitHub settings. The repository is public: `.env.example` holds names only, workflows from forks get no secrets.
 - Guests are Supabase anonymous users (`is_anonymous` in the token). For the caller, `access` reads that claim; for another user (role change, ownership, heir, the "guest" mark) it reads `profiles.is_guest`. Nothing outside `access` decides guest permissions.
-- Turnstile is allowed by the Content-Security-Policy. Local and CI runs use Turnstile's test keys.
+- Local and CI runs use Turnstile's test keys.
 - Cloudflare Turnstile on sign-in, registration, password reset and guest entry, because the publishable key lets anyone call Supabase Auth directly.
 - Rate limits on invite acceptance and link preview, stored in Postgres (memory is per instance on serverless). Share tokens are too long to guess, so reads are not limited.
-- Content-Security-Policy and the usual security headers on the web app, because the session lives in the browser ([#30](https://github.com/Ligred/present/issues/30)).
+- Content-Security-Policy and the usual security headers on every page, because the session lives in the browser. Their one source is `vercel.json`. Scripts come only from us and from Turnstile, and never from text (`no-eval` in `packages/contracts` keeps zod from trying); requests go only to us and to Supabase; photos come from any shop, and a font's small part is inside the styles. `scripts/lighthouse.mjs` serves the same headers and fails when the policy stops something. An installed app keeps the headers it was saved with until a build changes `index.html`.
 - The server holds `SUPABASE_SECRET_KEY` (account deletion) and `APP_ENCRYPTION_KEY` (share tokens).
-- CI: read-only default token, actions pinned by commit, no `pull_request_target`, production secrets in a protected environment, secret scanning with push protection, Dependabot ([#50](https://github.com/Ligred/present/issues/50)).
+- CI: read-only default token, actions pinned by commit, no `pull_request_target`, production secrets in a protected environment, secret scanning with push protection, weekly Dependabot updates, and an audit of the deployed packages that only warns.
 - Logs carry ids, never tokens, emails or item text.
 
 ## Delivery
@@ -129,5 +130,4 @@ Not verified yet: that Vercel's own builder keeps decorator metadata. The fallba
 ## Known limits
 
 - A pool, a claim and an event each have one writer at a time (`turn.ts`), which is plenty for family scale and would not be for thousands of people at once.
-- A name whose DNS server never answers holds one of Node's four lookup threads for a while ([#53](https://github.com/Ligred/present/issues/53)).
 - A sheet on a page opened by a share link closes only by its button while offline.

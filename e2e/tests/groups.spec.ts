@@ -139,3 +139,30 @@ test("a dead invitation says so", async ({ page }) => {
 
   await expect(page.getByText("Запрошення не діє")).toBeVisible();
 });
+
+test("a link that cannot be copied is selected, and a revoked one is not offered any more", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await page.goto("/");
+  await signUp(page, "Оля");
+  await createGroup(page, "Сім’я");
+  await button(page, "Запросити").click();
+  await button(page, "Створити посилання").click();
+  const field = page.getByLabel("Посилання", { exact: true });
+  await button(page, "Скопіювати").click();
+  await expect(dialog(page).getByText(/Посилання виділено/)).toBeVisible();
+  const selected = await field.evaluate((input: HTMLInputElement) =>
+    input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0),
+  );
+  expect(selected).toBe(await field.inputValue());
+  await expectNoViolations(page);
+  await page.screenshot({ path: "e2e/test-results/screens/invite-copy-by-hand.png" });
+
+  await button(page, "Відкликати").click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Відкликати" }).click();
+  await expect(field).toHaveCount(0);
+  await expect(button(page, "Створити посилання")).toBeVisible();
+});

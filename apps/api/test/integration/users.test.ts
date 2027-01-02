@@ -56,6 +56,13 @@ describe("users", () => {
     }
   });
 
+  it("keeps the language a profile was made in until another is chosen (#43)", async () => {
+    const english = caller();
+    expect(await users.signIn(english, "en")).toMatchObject({ locale: "en" });
+    expect(await users.signIn(english, "uk")).toMatchObject({ locale: "en" });
+    expect(await users.update(english.id, { locale: "uk" })).toMatchObject({ locale: "uk" });
+  });
+
   it("turns a guest into a full account and never back", async () => {
     const guest = caller({ isGuest: true });
     expect(await users.signIn(guest)).toMatchObject({ isGuest: true });

@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
 import { homeTitle } from "./home-title.js";
+import { picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -209,4 +210,64 @@ test("a code step resumed after a reload asks for the password again", async ({ 
   await page.getByLabel("Пароль").fill("second-password-2");
   await page.getByRole("button", { name: "Увійти", exact: true }).click();
   await expect(heading(page, homeTitle.uk)).toBeVisible();
+});
+
+test("registering with a taken address leads to signing in", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Увійти поштою" }).click();
+  await page.getByRole("button", { name: "Створити акаунт" }).click();
+  await page.getByLabel("Ім’я").fill("Аліса");
+  await page.getByLabel("Пошта").fill(seeded.email);
+  await page.getByLabel("Пароль").fill("another-password-1");
+  await page.getByRole("button", { name: "Зареєструватися" }).click();
+
+  await expect(heading(page, "Вхід")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Можливо, акаунт уже є. Увійди або віднови пароль.",
+  );
+  await expect(page.getByLabel("Пошта")).toHaveValue(seeded.email);
+  await picture(page, "sign-in-taken");
+  await page.getByLabel("Пароль").fill(seeded.password);
+  await page.getByRole("button", { name: "Увійти", exact: true }).click();
+  await expect(heading(page, homeTitle.uk)).toBeVisible();
+});
+
+test("signing out is for one device, and works when the server fails (#32)", async ({
+  page,
+  browser,
+}) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "first-password-1");
+  await confirm(page, await emailCode(email));
+  await expect(heading(page, homeTitle.uk)).toBeVisible();
+  const other = await browser.newContext({
+    locale: "uk-UA",
+    storageState: { cookies: [], origins: [] },
+  });
+  const phone = await other.newPage();
+  await phone.goto("/");
+  await signIn(phone, email, "first-password-1");
+  await expect(heading(phone, homeTitle.uk)).toBeVisible();
+
+  await signOut(page);
+  // the token of the phone is over, so it has to be renewed
+  await phone.evaluate(() => {
+    for (const key of Object.keys(localStorage).filter((name) => name.startsWith("sb-"))) {
+      const stored = JSON.parse(localStorage.getItem(key) ?? "null") as object;
+      localStorage.setItem(key, JSON.stringify({ ...stored, expires_at: 1 }));
+    }
+  });
+  const renewed = phone.waitForResponse("**/auth/v1/token?grant_type=refresh_token");
+  await phone.reload();
+  expect((await renewed).status()).toBe(200);
+  await expect(heading(phone, homeTitle.uk)).toBeVisible();
+
+  await phone.route("**/auth/v1/logout**", (route) =>
+    route.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, json: {} }),
+  );
+  await signOut(phone);
+  await phone.goto("/profile");
+  await expect(phone).toHaveURL(/welcome/);
+  await other.close();
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { confirm, emailCode, newEmail, register } from "./account.js";
+import { confirm, emailCode, english, newEmail, register } from "./account.js";
 
 // Everyone here but the guest and their host is the person signed in once for all tests.
 // Their lists stay, so every list has a name of its own and is read by that name.
@@ -184,7 +184,7 @@ test.describe("in Ukrainian", () => {
 });
 
 test.describe("in English", () => {
-  test.use({ locale: "en-US" });
+  test.use({ locale: "en-US", storageState: english.state });
 
   test("a list, its audience and a wish have no Ukrainian left", async ({ page }) => {
     const title = unique("Home");

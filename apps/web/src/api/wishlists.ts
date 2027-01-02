@@ -6,6 +6,7 @@ import {
   shareTokenSchema,
   wishlistSchema,
   wishlistSummarySchema,
+  readAnswer,
   type CreateItem,
   type CreateWishlist,
 } from "@present/contracts";
@@ -17,7 +18,8 @@ import { untilAwake } from "./query-client.js";
 export const useMyLists = () =>
   useQuery({
     queryKey: ["wishlists"],
-    queryFn: async () => ownWishlistSummarySchema.array().parse(await api("GET", "wishlists")),
+    queryFn: async () =>
+      readAnswer(ownWishlistSummarySchema.array(), await api("GET", "wishlists")),
   });
 
 /** The lists of one person that the caller can read. */
@@ -25,14 +27,14 @@ export const useListsOf = (userId: string) =>
   useQuery({
     queryKey: ["wishlists", userId],
     queryFn: async () =>
-      wishlistSummarySchema.array().parse(await api("GET", `people/${userId}/wishlists`)),
+      readAnswer(wishlistSummarySchema.array(), await api("GET", `people/${userId}/wishlists`)),
   });
 
 /** Nothing is asked while it is not known which list. */
 export const useList = (id: string | undefined) =>
   useQuery({
     queryKey: ["wishlist", id],
-    queryFn: async () => wishlistSchema.parse(await api("GET", `wishlists/${id}`)),
+    queryFn: async () => readAnswer(wishlistSchema, await api("GET", `wishlists/${id}`)),
     enabled: id !== undefined,
     retry: false,
   });
@@ -41,7 +43,7 @@ export const useList = (id: string | undefined) =>
 export const useShared = (token: string, session: boolean | undefined) =>
   useQuery({
     queryKey: ["shared", token, session],
-    queryFn: async () => sharedWishlistSchema.parse(await api("POST", "shared", { token })),
+    queryFn: async () => readAnswer(sharedWishlistSchema, await api("POST", "shared", { token })),
     enabled: token !== "" && session !== undefined,
     ...untilAwake,
   });
@@ -50,13 +52,13 @@ export const useShareToken = (listId: string) =>
   useQuery({
     queryKey: ["share-token", listId],
     queryFn: async () =>
-      shareTokenSchema.parse(await api("GET", `wishlists/${listId}/share-link`)).token,
+      readAnswer(shareTokenSchema, await api("GET", `wishlists/${listId}/share-link`)).token,
     // a link can have ended since it was last read, so an old one is never shown
     gcTime: 0,
   });
 
 const createList = async (values: CreateWishlist) =>
-  wishlistSchema.parse(await api("POST", "wishlists", values));
+  readAnswer(wishlistSchema, await api("POST", "wishlists", values));
 
 export const useCreateList = () => useChange(createList);
 
@@ -64,7 +66,7 @@ export const useCreateList = () => useChange(createList);
 export const useAddItem = () =>
   useChange(async ({ list, item }: { list: string | CreateWishlist; item: CreateItem }) => {
     const listId = typeof list === "string" ? list : (await createList(list)).id;
-    itemSchema.parse(await api("POST", `wishlists/${listId}/items`, item));
+    readAnswer(itemSchema, await api("POST", `wishlists/${listId}/items`, item));
     return listId;
   });
 
@@ -72,5 +74,5 @@ export const useAddItem = () =>
 export const usePreviewLink = () =>
   useMutation({
     mutationFn: async (url: string) =>
-      linkPreviewSchema.parse(await api("POST", "link-preview", { url })),
+      readAnswer(linkPreviewSchema, await api("POST", "link-preview", { url })),
   });

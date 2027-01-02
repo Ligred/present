@@ -4,6 +4,7 @@ import { softButton } from "./buttons.js";
 
 const messages = {
   DATABASE_UNAVAILABLE: "errors.asleep",
+  UNANSWERED: "errors.unanswered",
   GROUP_LIMIT: "errors.groupLimit",
   GROUP_FULL: "errors.groupFull",
   RATE_LIMITED: "errors.tooMany",

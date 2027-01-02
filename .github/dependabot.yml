@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      packages:
+        patterns: ["*"]
+        # apart, because the vite it brings is bumped with it by hand in pnpm-workspace.yaml
+        exclude-patterns: ["vite-plus"]
+        update-types: [minor, patch]
+    ignore:
+      # pinned to 6 on purpose: R8 in ARCHITECTURE.md
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

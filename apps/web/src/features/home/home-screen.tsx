@@ -9,7 +9,7 @@ import { useGifts } from "../../api/gifts.js";
 import { useGroups, usePeople } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
 import { usePools } from "../../api/pools.js";
-import { GuestNotice } from "../account/guest-notice.js";
+import { GuestNotice, NameNotice } from "../account/notices.js";
 import { daysUntil } from "../events/day.js";
 import { NextEvents, nextEvents } from "../events/events-screen.js";
 import { InviteSheet } from "../groups/invite-sheet.js";
@@ -17,6 +17,7 @@ import { NewGroup } from "../groups/new-group.js";
 import { mayRevoke } from "../groups/permissions.js";
 import { PersonLine } from "../groups/person-line.js";
 import { Screen } from "../shell/screen.js";
+import { useToday } from "../shell/use-today.js";
 import { Avatar } from "../ui/avatar.js";
 import { linkButton, row, softButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
@@ -46,6 +47,7 @@ export function HomeScreen() {
     pools: usePools(),
   };
   const all = Object.values(reads);
+  const today = useToday();
   // all at once, so nothing moves under a finger while the rest arrives
   if (all.some((read) => read.isPending)) return <Loading />;
   // a guest whose group is gone may read nothing but themselves, which is no failure
@@ -53,10 +55,11 @@ export function HomeScreen() {
 
   return (
     <Home
+      today={today}
       me={reads.me.data}
       groups={readable(reads.groups)}
       people={readable(reads.people)}
-      ahead={nextEvents(readable(reads.events) ?? [])}
+      ahead={nextEvents(readable(reads.events) ?? [], today)}
       giving={
         <Giving
           // the order is settled by a fresh answer, not by what is remembered
@@ -76,6 +79,7 @@ export function HomeScreen() {
 }
 
 function Home({
+  today,
   me,
   groups,
   people,
@@ -83,6 +87,7 @@ function Home({
   giving,
   failure,
 }: {
+  today: Date;
   me: Me | undefined;
   /** Unknown when they could not be read, which is not the same as none. */
   groups: GroupSummary[] | undefined;
@@ -92,15 +97,16 @@ function Home({
   failure: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { next, others } = closest(people ?? []);
+  const { next, others } = closest(people ?? [], today);
   const isAlone = groups?.length === 0;
 
   return (
     <Screen
-      title={titleFor(t, !!next || ahead.some(isSoon), me)}
+      title={titleFor(t, !!next || ahead.some((event) => isSoon(event, today)), me)}
       action={me && <ProfileLink me={me} />}
     >
       <GuestNotice />
+      <NameNotice />
       {failure}
       {next && <NextBirthday person={next} />}
       <Start me={me} groups={groups} people={people} />
@@ -113,8 +119,8 @@ function Home({
   );
 }
 
-const isSoon = ({ state, date }: EventSummary) =>
-  state !== "cancelled" && daysUntil(date) <= soonDays;
+const isSoon = ({ state, date }: EventSummary, today: Date) =>
+  state !== "cancelled" && daysUntil(date, today) <= soonDays;
 
 function titleFor(t: TFunction, isBusy: boolean, me: Me | undefined) {
   if (isBusy) return t("home.soon");

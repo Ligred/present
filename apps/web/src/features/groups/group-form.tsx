@@ -1,7 +1,7 @@
 import { groupNameMaxLength, type CreateGroup } from "@present/contracts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, primaryButton } from "../auth/field.js";
+import { Field, primaryButton, someText } from "../auth/field.js";
 import { useUnsavedFields } from "../ui/use-unsaved.js";
 
 const icons = [
@@ -81,6 +81,7 @@ export function GroupForm({
       <Field
         label={t("group.name")}
         maxLength={groupNameMaxLength}
+        pattern={someText}
         value={values.name}
         onChange={(event) => setValues({ ...values, name: event.target.value })}
       />

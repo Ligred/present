@@ -7,7 +7,7 @@ function inYear(year: number, { month, day }: { month: number; day: number }): n
 }
 
 /** The next date of a birthday and how many days away it is (FR-016). */
-export function nextBirthday(birthday: { month: number; day: number }, now = new Date()) {
+export function nextBirthday(birthday: { month: number; day: number }, now: Date) {
   // calendar days compared in UTC, so a change of clocks cannot shorten one
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const thisYear = inYear(now.getFullYear(), birthday);

@@ -43,6 +43,15 @@ describe("the item form", () => {
     });
   });
 
+  it("does not take a word for an address (#49)", () => {
+    for (const url of ["червоний", "red", "red.", ".red", "red/v1.2", "red:8080", "//red"]) {
+      expect(typed({ url }), url).toEqual({ faults: ["url"] });
+    }
+    for (const url of ["приклад.укр/a", "shop.test:8080", "//shop.test/a"]) {
+      expect(typed({ url }), url).toHaveProperty("item");
+    }
+  });
+
   it("shows a saved item and sends the same one back", () => {
     const item = itemSchema.parse({
       id: "00000000-0000-4000-8000-000000000001",
@@ -57,6 +66,23 @@ describe("the item form", () => {
     const { id: _, ...values } = item;
     expect(toItem(toForm(item))).toEqual({ item: values });
     expect(shopName(item.url ?? "")).toBe("shop.example.test");
+  });
+});
+
+describe("the name of a shop (#49)", () => {
+  it.each([
+    ["https://приклад.укр/a", "приклад.укр"],
+    ["https://www.крамниця-чашок24.com.ua/", "крамниця-чашок24.com.ua"],
+    ["https://подарунки.київ:8080/?a=1", "подарунки.київ"],
+    ["https://shop.test/", "shop.test"],
+  ])("%s is %s", (url, name) => {
+    expect(shopName(new URL(url).href)).toBe(name);
+  });
+
+  it("stays odd where it only looks like a Latin one, or is of another alphabet", () => {
+    for (const host of ["раураӏ.com", "ѕhop.test", "café.test", "例え.test"]) {
+      expect(shopName(`https://${host}/`)).toMatch(/^xn--/);
+    }
   });
 });
 

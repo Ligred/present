@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { lookup } from "node:dns/promises";
+import { Resolver } from "node:dns/promises";
 import http, { type ClientRequest, type IncomingMessage } from "node:http";
 import https from "node:https";
 import { isIP } from "node:net";
@@ -22,16 +22,32 @@ const headers = {
 
 /** The two ways out of this machine, so that a test can stand in for the internet. */
 export interface Network {
-  /** Every address of a host. */
-  resolve(host: string): Promise<{ address: string }[]>;
+  /** Every address of a host; asking ends with the signal. */
+  resolve(host: string, signal?: AbortSignal): Promise<{ address: string }[]>;
   /** Starts a request; `options.host` is always an address, never a name. */
   request(secure: boolean, options: https.RequestOptions): ClientRequest;
 }
 export const NETWORK = Symbol("NETWORK");
-export const internet = (): Network => ({
-  resolve: (host) => lookup(host, { all: true }),
+/** The name servers are those of this machine, unless a test has its own. */
+export const internet = (nameServers?: string[]): Network => ({
+  resolve: (host, signal) => lookUp(host, signal, nameServers),
   request: (secure, options) => (secure ? https : http).request(options),
 });
+
+/**
+ * Asks the name servers itself. `dns.lookup` would hold one of the four threads that everything in
+ * Node shares for as long as a server stays silent, and cannot be stopped.
+ */
+async function lookUp(host: string, signal?: AbortSignal, nameServers?: string[]) {
+  const resolver = new Resolver();
+  if (nameServers) resolver.setServers(nameServers);
+  signal?.addEventListener("abort", () => resolver.cancel(), { once: true });
+  // most names have addresses of one kind only, and asking for the other is an error
+  const answers = await Promise.allSettled([resolver.resolve4(host), resolver.resolve6(host)]);
+  return answers
+    .flatMap((answer) => (answer.status === "fulfilled" ? answer.value : []))
+    .map((address) => ({ address }));
+}
 
 interface Page {
   /** Where it was found in the end, which relative addresses in it start from. */
@@ -105,7 +121,7 @@ export class PageReader {
 
   /** One address of a host, refused when any of them is not public: which one is luck. */
   private async addressOf(host: string, signal: AbortSignal): Promise<string> {
-    const found = await inTime(this.network.resolve(host), signal);
+    const found = await inTime(this.network.resolve(host, signal), signal);
     const addresses = found.map(({ address }) => address);
     // servers without IPv6 are common, sites without IPv4 are not
     const chosen = addresses.find((address) => isIP(address) === 4) ?? addresses[0];
@@ -117,7 +133,7 @@ export class PageReader {
 const isWebAddress = ({ protocol, port, username, password }: URL) =>
   /^https?:$/.test(protocol) && ports.has(port) && !username && !password;
 
-/** Looking up a name cannot be stopped, only no longer waited for. */
+/** Waits for no longer than the signal allows, whatever the work does with it. */
 function inTime<Value>(work: Promise<Value>, signal: AbortSignal): Promise<Value> {
   const { promise, reject } = Promise.withResolvers<never>();
   signal.addEventListener("abort", () => reject(new Error("too slow")), { once: true });

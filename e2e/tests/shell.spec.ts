@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { english, keepAccountLanguage } from "./account.js";
 import { homeTitle } from "./home-title.js";
+import { picture } from "./people.js";
 
 const tabs = [
   { link: "Головна", path: "/" },
@@ -39,6 +41,44 @@ test.describe("shell in Ukrainian", () => {
     }
   });
 
+  test("a page names its tab, and its heading gets the keyboard after a navigation", async ({
+    page,
+  }) => {
+    const title = page.getByRole("heading", { level: 1 });
+    await page.goto("/lists");
+    await expect(page).toHaveTitle("Списки · present");
+    // whoever has just opened the app starts at the top of the page
+    await expect(title).not.toBeFocused();
+
+    for (const [link, name] of [
+      ["Додати", "Додати"],
+      ["Дарую", "Я дарую"],
+      ["Люди", "Люди"],
+    ] as const) {
+      await nav(page).getByRole("link", { name: link }).click();
+      await expect(page).toHaveTitle(`${name} · present`);
+      await expect(heading(page, name)).toBeFocused();
+    }
+
+    const trigger = page.getByRole("button", { name: "Нова група" });
+    await trigger.click();
+    await expect(title).not.toBeFocused();
+    await page.getByRole("button", { name: "Закрити" }).click();
+    await expect(trigger).toBeFocused();
+  });
+
+  test("the tab says that the connection is lost, and then the page again", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("/people");
+    await expect(page).toHaveTitle("Люди · present");
+    await context.setOffline(true);
+    await expect(page).toHaveTitle("Немає зв’язку · present");
+    await context.setOffline(false);
+    await expect(page).toHaveTitle("Люди · present");
+  });
+
   test("an unknown address says so and leads home", async ({ page }) => {
     await page.goto("/nothing-here");
     await expect(heading(page, "Нічого немає")).toBeVisible();
@@ -66,6 +106,7 @@ test.describe("shell in Ukrainian", () => {
   });
 
   test("language and theme are chosen in the profile and survive a reload", async ({ page }) => {
+    await keepAccountLanguage(page);
     await page.goto("/");
     await page.getByRole("link", { name: "Профіль" }).click();
     await page.getByRole("radio", { name: "Темна" }).check();
@@ -81,7 +122,7 @@ test.describe("shell in Ukrainian", () => {
 });
 
 test.describe("shell defaults", () => {
-  test.use({ locale: "en-US", colorScheme: "dark" });
+  test.use({ locale: "en-US", storageState: english.state, colorScheme: "dark" });
 
   test("follows the browser language and the system theme", async ({ page }) => {
     await page.goto("/");
@@ -116,6 +157,36 @@ test.describe("installable and offline", () => {
 
     await context.setOffline(false);
     await expect(heading(page, "Списки")).toBeVisible();
+  });
+
+  test.describe("signed out", () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test("the screens open to everyone show the offline state too (#35)", async ({
+      page,
+      context,
+    }) => {
+      await controlledByServiceWorker(page);
+      await context.setOffline(true);
+      for (const path of ["/shared#x", "/welcome", "/invite#x"]) {
+        await page.goto(path);
+        await expect(heading(page, "Немає зв’язку")).toBeVisible();
+        await expect(page.getByRole("status")).toHaveCount(0);
+      }
+      await picture(page, "invite-offline");
+      await context.setOffline(false);
+      await expect(page.getByText("Запрошення не діє")).toBeVisible();
+    });
+
+    test("what was typed to sign in waits for the connection (#35)", async ({ page, context }) => {
+      await page.goto("/welcome");
+      await page.getByRole("button", { name: "Увійти поштою" }).click();
+      await page.getByLabel("Пошта").fill("alice@example.test");
+      await context.setOffline(true);
+      await expect(heading(page, "Немає зв’язку")).toBeVisible();
+      await context.setOffline(false);
+      await expect(page.getByLabel("Пошта")).toHaveValue("alice@example.test");
+    });
   });
 
   test("never caches an API response", async ({ page }) => {

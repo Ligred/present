@@ -3,6 +3,11 @@ import { randomUUID } from "node:crypto";
 import { localSupabase } from "./local-supabase.js";
 
 export const seeded = { email: "alice@example.test", password: "local-test-password" };
+/** Signed in by the setup, like `seeded`, and in English. */
+export const english = {
+  email: "carol@example.test",
+  state: "e2e/test-results/signed-in-english.json",
+};
 export const newEmail = () => `e2e-${randomUUID()}@example.test`;
 
 /** The newest 6-digit code the local mail catcher holds for an address. */
@@ -25,6 +30,12 @@ export async function emailCode(email: string, after = 0): Promise<string> {
     .toBe(true);
   return code;
 }
+
+/** For a test on a shared account: the language it chooses stays in its own browser. */
+export const keepAccountLanguage = (page: Page) =>
+  page.route("**/api/me", (route) =>
+    route.request().method() === "PATCH" ? route.abort() : route.continue(),
+  );
 
 export async function signIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Увійти поштою" }).click();
