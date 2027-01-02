@@ -1,13 +1,13 @@
-# Set up the accounts (T000)
+# Set up the accounts
 
-Everything here is done by the owner, in this order: later steps need values from earlier ones. All of it is free. Put values only where the tables say, never in a chat, an issue or this repository. Dashboards change, so a button may have moved.
+Issue [#54](https://github.com/Ligred/present/issues/54). Everything here is done by the owner, in this order: later steps need values from earlier ones. All of it is free. Put values only where the tables say, never in a chat, an issue or this repository. Dashboards change, so a button may have moved.
 
 Keep a private note (a password manager) with the values as you collect them. "Both projects" means production and preview.
 
 ## 1. Vercel: get the addresses
 
-1. Sign in at vercel.com with GitHub and import this repository as a project. Leave the build settings as they are: T003 brings them. If a first deploy starts, it fails, and that is fine. `vercel.json` turns the automatic ones off.
-2. Under **Settings → Domains**, note the production address, `https://<name>.vercel.app`. Add a second one for previews, for example `<name>-preview.vercel.app`, and in its **Edit** window choose **Connect to an environment → Preview** with a branch that is not `main`; otherwise every production deploy takes this address too. The preview workflow of T003 always moves it to the newest preview, so that Supabase, Google and Cloudflare need to know just two addresses.
+1. Sign in at vercel.com with GitHub and import this repository as a project. Its root directory is the repository root, not `apps/api`: only there does Vercel read `vercel.json`, which turns its automatic deploys off. Leave the other build settings as they are; the deploy workflow ([#55](https://github.com/Ligred/present/issues/55)) brings them. If a first deploy starts anyway and fails, that is fine.
+2. Under **Settings → Domains**, note the production address, `https://<name>.vercel.app`. Add a second one for previews, for example `<name>-preview.vercel.app`, and in its **Edit** window choose **Connect to an environment → Preview** with a branch that is not `main`; otherwise every production deploy takes this address too. The preview workflow always moves it to the newest preview, so that Supabase, Google and Cloudflare need to know just two addresses.
 3. Under **Settings → Deployment Protection**, create a secret for **Protection Bypass for Automation**: `VERCEL_AUTOMATION_BYPASS_SECRET`. On the same page, add the preview address to **Deployment Protection Exceptions**. Without that Vercel asks everyone but you to sign in to Vercel, so nobody could try the app as a guest or on another phone. The preview has its own database, with no real people in it. If the page does not take the address yet, do this after the first preview.
 4. Create a token in the account's settings: `VERCEL_TOKEN`. Note the project's id (`VERCEL_PROJECT_ID`, in its settings) and the team's or account's (`VERCEL_ORG_ID`).
 
@@ -54,7 +54,7 @@ In **each** Supabase project, under **Authentication**:
 
 ## 6. Google sign-in
 
-It can wait: with `VITE_GOOGLE_SIGN_IN` empty the app shows no Google button. Do not set it to `true` before T006 is finished, because the token of an invite must first stay out of the address that Google and Supabase see.
+It can wait: with `VITE_GOOGLE_SIGN_IN` empty the app shows no Google button. Do not set it to `true` before [#51](https://github.com/Ligred/present/issues/51) is done, because the token of an invite must first stay out of the address that Google and Supabase see.
 
 1. In Google Cloud, make a project, its consent screen (external, only the basic scopes: address, name, photo) and **publish** it. While it is in testing, only listed people can sign in.
 2. Make an OAuth client of the type web application. The JavaScript origins are the two addresses of step 1. The redirect URIs are `https://<project ref>.supabase.co/auth/v1/callback`, one for each Supabase project.
@@ -86,9 +86,9 @@ The backup has its own four values: [BACKUP.md](BACKUP.md).
 
 ## 9. GitHub: guard the repository
 
-1. Settings → Advanced Security: secret scanning and push protection on.
+1. Settings → Advanced Security: secret scanning, push protection, Dependabot alerts and Dependabot security updates on.
 2. Settings → Rules: protect `main`. Require a pull request and the checks `Standard gate and build`, `Integration tests`, `End-to-end tests` and `Speed and accessibility`.
 
 ## Then
 
-Say that the accounts are ready. The first deploy (T003, T004b) comes next, then [BACKUP.md](BACKUP.md) and the check by hand in [RELEASE_CHECK.md](RELEASE_CHECK.md). Invite real people only after the backup has run once and its file has been opened.
+Say that the accounts are ready. The first deploy ([#55](https://github.com/Ligred/present/issues/55)) comes next, then [BACKUP.md](BACKUP.md) and the check by hand in [RELEASE_CHECK.md](RELEASE_CHECK.md). Invite real people only after the backup has run once and its file has been opened.

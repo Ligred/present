@@ -7,7 +7,7 @@ import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { databaseUrl } from "./database-url.js";
 
-// T004 acceptance: migrating an empty database, the rules of data-model.md and
+// T004 acceptance: migrating an empty database, the rules of DATA_MODEL.md and
 // row level security, each proven against a throwaway database of its own.
 
 type Row = Record<string, unknown>;

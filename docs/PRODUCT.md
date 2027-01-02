@@ -1,7 +1,8 @@
-# Feature specification: present MVP
+# What present does
 
-**Status**: Draft, before independent review
-**Input**: the owner's brief: a wishlist app like Giftster but more advanced and nicer. Web only, mobile-first, installable PWA. Simple login. Groups a user can create and manage; one user can be in several. Many wishlists per user with different visibility (everyone, some people, a group). Events, for example Secret Santa or several people buying one present for someone.
+The product rules. Code, tests and issues refer to their numbers (US, FR, SC). A rule changes only by a decision of the owner or one delegated to the agents, in the pull request that changes the code.
+
+The brief: the owner's brief: a wishlist app like Giftster but more advanced and nicer. Web only, mobile-first, installable PWA. Simple login. Groups a user can create and manage; one user can be in several. Many wishlists per user with different visibility (everyone, some people, a group). Events, for example Secret Santa or several people buying one present for someone.
 
 ## What makes it better than the usual wishlist app
 
@@ -95,9 +96,9 @@ A listed person must still be a connection, and a listed group counts only while
 1. **Given** a product link, **when** the user pastes it, **then** title, image and price are pre-filled where the page provides them, and stay editable.
 2. **Given** a page that fails, blocks or is slow, **then** the user can still save the item by hand.
 
-### Later (not in this spec)
+### Later (not here yet)
 
-Questions to a list owner without revealing the asker, web push and email notifications, managed profiles for children and pets, uploading photos, sign-in without a password by email code, inviting by email from inside the app, native mobile apps, browser extension, any payment or affiliate feature.
+See [#59](https://github.com/Ligred/present/issues/59). Questions to a list owner without revealing the asker, web push and email notifications, managed profiles for children and pets, uploading photos, sign-in without a password by email code, inviting by email from inside the app, native mobile apps, browser extension, any payment or affiliate feature.
 
 ### Home
 
@@ -172,7 +173,19 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 - "Past" in Giving holds finished pools and gifts that were bought and then taken off their list.
 - The free database is paused: the app shows a "waking up, try again shortly" state, not a blank screen, asks again by itself and goes on where it was, with nothing typed lost. Nobody is signed out by it. A project that Supabase has paused for a week without use wakes only when its owner restores it; the daily health check keeps it from getting there.
 
-## Assumptions (change any of them before development starts)
+## Decided on the way
+
+- **Events and draws:** a draw that would tell the organizer a pair for certain is refused; a change of who takes part or of exclusions asks for a redraw and never tells whether the pairs respect it (US6).
+- **Home** uses only reads that other screens have, so it can tell nobody more than they do.
+- **Link preview:** a paste fills the form at once and never changes what was typed; an unclear price (`1,299`) is left empty.
+- **Errors:** a refusal (4xx) is not asked again by itself.
+- **Offline:** the tab bar stays live; leaving a page gives up what was typed in it, as it does online.
+- **Back:** a list chosen on somebody's page takes the place of the last one in the history.
+- **Group icons:** the app offers ready ones; the API takes any short text, so older icons stay.
+- **Tab bar:** its glass is denser than in the design (0.92 light, 0.88 dark), so that its labels keep a contrast of 4.5.
+- **Design against product:** where the canvas and this file differ, this file wins. An event's group and person stay as created, a guest has the same Home as everyone, an invite never shows the faces of members, and the app's longer warnings stay.
+
+## Assumptions
 
 1. "For everyone" is offered as two options: all my groups, and anyone with the link.
 2. Any registered member may invite people; guests may not.

@@ -1,6 +1,6 @@
 # Release check
 
-What T063 checks before real people come. The machine's part runs in CI on every push; the rest needs a person, a phone and the hosted preview.
+Issue [#58](https://github.com/Ligred/present/issues/58): what is checked before real people come. The machine's part runs in CI on every push; the rest needs a person, a phone and the hosted preview.
 
 ## By machine
 

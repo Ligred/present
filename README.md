@@ -2,10 +2,10 @@
 
 Wishlists for family and friends that keep the surprise: private lists, groups, group gifts and Secret Santa. Mobile-first PWA.
 
-**Status:** in development. Sign-in, groups, guests, wishlists, reserving gifts, group gifts, events and Secret Santa work, and a wish can be filled in from a shop's link. What is left before the first release: the accounts ([docs/SETUP.md](docs/SETUP.md)), the first deploy and the [release check](docs/RELEASE_CHECK.md).
+**Status:** in development. Sign-in, groups, guests, wishlists, reserving gifts, group gifts, events and Secret Santa work, and a wish can be filled in from a shop's link. What is left before the first deploy is in the [first milestone](https://github.com/Ligred/present/milestone/1).
 
-- [Specification](specs/001-mvp/spec.md), [plan](specs/001-mvp/plan.md), [tasks](specs/001-mvp/tasks.md)
-- [Development pipeline](docs/DEVELOPMENT_PIPELINE.md), [task protocol](docs/AGENT_TASK_PROTOCOL.md)
+- [What it does](docs/PRODUCT.md), [how it is built](ARCHITECTURE.md), [how it is developed](docs/DEVELOPMENT_PIPELINE.md)
+- [What is left to do](https://github.com/Ligred/present/issues)
 
 Stack: React, NestJS, Supabase (Postgres, Auth), Tailwind, ui-sdk, Vite+, Vitest, Playwright.
 
