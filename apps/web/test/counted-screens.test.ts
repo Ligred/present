@@ -30,7 +30,10 @@ beforeEach(() => void i18next.changeLanguage("uk"));
 
 /** What a component shows, without its markup. */
 const text = (component: () => ReactNode) =>
-  renderToStaticMarkup(createElement(component)).replace(/<[^>]*>?/g, "");
+  Array.from(
+    renderToStaticMarkup(createElement(component)).matchAll(/(?:^|>)([^<]*)/g),
+    ([, words]) => words,
+  ).join("");
 const inEnglish = async (component: () => ReactNode) => {
   await i18next.changeLanguage("en");
   return text(component);

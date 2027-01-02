@@ -130,13 +130,27 @@ export async function party(owner: Page, browser: Browser) {
 
 /** Closes a sheet by its cross, and waits until it has slid away. */
 export async function closeSheet(page: Page, name = "Закрити") {
+  // the one before it may still be going
+  await expect(dialog(page)).toHaveCount(1);
   await button(page, name).click();
   await expect(dialog(page)).toHaveCount(0);
 }
 
+/** Waits until nothing moves but what never stops; a sheet fades in without motion too. */
+const stillness = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        ({ effect, playState }) =>
+          playState === "finished" || effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
+
 /** Presses on something, pulls it far down and lets go. */
 export async function pullDown(page: Page, what: Locator) {
-  // once it has stopped moving
+  // one that is still coming in does not let itself be pulled
+  await stillness(page);
   await what.click({ trial: true });
   const box = await what.boundingBox();
   if (!box) throw new Error("nothing to pull");
@@ -159,23 +173,14 @@ export const expectNoSidewaysScroll = async (page: Page) =>
     page.url(),
   ).toBeLessThanOrEqual(0);
 
-/** Waits until nothing moves but what never stops; a sheet fades in without motion too. */
-const stillness = (page: Page) =>
-  page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        ({ effect, playState }) =>
-          playState === "finished" || effect?.getComputedTiming().iterations === Infinity,
-      ),
-  );
-
 export async function expectNoViolations(page: Page) {
   await stillness(page);
   // one motion can start when another ends
   await page.waitForTimeout(100);
   await stillness(page);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // what lies under a sheet is out of everyone's reach, and axe takes it for a page with no way in
+  const { violations } = await new AxeBuilder({ page }).exclude("[inert]").analyze();
+  expect(violations).toEqual([]);
 }
 
 /** Where the app says what was done. */
