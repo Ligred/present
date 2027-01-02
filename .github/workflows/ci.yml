@@ -34,6 +34,9 @@ jobs:
       - run: vp run fallow
       - run: vp run cspell
       - run: vp run -r build
+      # only warns: a hole found elsewhere today must not stop a change that did not bring it
+      - name: Known holes in the packages that are deployed
+        run: vp pm audit -- --prod || echo "::warning title=Audit::The audit found something or did not run, see the log"
 
   integration:
     name: Integration tests

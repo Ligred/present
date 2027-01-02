@@ -70,7 +70,7 @@ Locks are taken in one order: person (`lockPerson`), their lists, items, groups,
 - Rate limits on invite acceptance and link preview, stored in Postgres (memory is per instance on serverless). Share tokens are too long to guess, so reads are not limited.
 - Content-Security-Policy and the usual security headers on every page, because the session lives in the browser. Their one source is `vercel.json`. Scripts come only from us and from Turnstile, and never from text (`no-eval` in `packages/contracts` keeps zod from trying); requests go only to us and to Supabase; photos come from any shop, and a font's small part is inside the styles. `scripts/lighthouse.mjs` serves the same headers and fails when the policy stops something. An installed app keeps the headers it was saved with until a build changes `index.html`.
 - The server holds `SUPABASE_SECRET_KEY` (account deletion) and `APP_ENCRYPTION_KEY` (share tokens).
-- CI: read-only default token, actions pinned by commit, no `pull_request_target`, production secrets in a protected environment, secret scanning with push protection, Dependabot ([#50](https://github.com/Ligred/present/issues/50)).
+- CI: read-only default token, actions pinned by commit, no `pull_request_target`, production secrets in a protected environment, secret scanning with push protection, weekly Dependabot updates, and an audit of the deployed packages that only warns.
 - Logs carry ids, never tokens, emails or item text.
 
 ## Delivery
