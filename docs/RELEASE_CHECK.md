@@ -41,6 +41,7 @@ It passes when three people out of three need less than 2:00. Write down where e
 | It opens from its icon with no browser bar | | |
 | Still signed in after closing it and opening it again | | |
 | Nothing is under the notch or the bottom bar | | |
+| The same with the phone held sideways, both ways round, also in an open form | | |
 | The keyboard does not cover the field or the button of a form | | |
 | Dark theme, also the bar at the top | | |
 | Flight mode: it says that there is no connection, and goes on when it is back | | |

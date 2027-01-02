@@ -168,6 +168,24 @@ test.describe("with data of its own", () => {
   });
 });
 
+test("nothing lies under the notch of a phone held sideways (#47)", async ({ page }) => {
+  const browser = await page.context().newCDPSession(page);
+  const insets = { top: 0, right: 47, bottom: 21, left: 47 };
+  await browser.send("Emulation.setSafeAreaInsetsOverride", { insets });
+  // with the rail, and on a smaller phone with the bar
+  for (const width of [844, 740]) {
+    await page.setViewportSize({ width, height: 390 });
+    await page.goto("/lists");
+    await expect(heading(page, "Списки")).toBeVisible();
+    const inside = page.locator("nav a:visible, nav button:visible, main h1, main button:visible");
+    for (const each of await inside.all()) {
+      const box = await each.boundingBox();
+      expect(box?.x, String(width)).toBeGreaterThanOrEqual(47);
+      expect((box?.x ?? 0) + (box?.width ?? 0), String(width)).toBeLessThanOrEqual(width - 47);
+    }
+  }
+});
+
 const twoColumns = ["home", "group", "pool", "event", "event-new", "people"];
 
 /** Which column each thing that takes the keyboard is in, in its order, under the header. */
