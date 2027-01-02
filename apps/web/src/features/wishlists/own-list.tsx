@@ -48,7 +48,7 @@ export function OwnList({ list }: { list: OwnWishlist }) {
       <AudiencePill list={list} />
       {state === "new" && (
         <Banner tone="ok" icon="check" role="status">
-          {t("list.ready")}
+          {t(isGuest === false ? "list.ready" : "list.readyGuest")}
         </Banner>
       )}
       {state === "empty" && (

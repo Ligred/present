@@ -51,7 +51,7 @@ export function Photo({
 const Name = ({ name }: { name: string }) => (
   <span
     aria-hidden="true"
-    className="line-clamp-4 px-2 text-center text-caption font-bold break-words text-ink"
+    className="line-clamp-4 max-w-full px-2 text-center text-caption font-bold break-words text-ink"
   >
     {name}
   </span>

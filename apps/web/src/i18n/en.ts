@@ -148,6 +148,7 @@ export const en: EnglishTranslation = {
     emptyHint: "Add the first wish, and everyone the list is open to will see it.",
     emptyHintLink: "Paste a link from a shop and we fill in the photo and the price.",
     ready: "The list is ready. Add wishes and share it.",
+    readyGuest: "The list is ready. Add wishes.",
     limit: "Limit reached",
     limitSeen: "Got it",
     of: "List: {{name}}",

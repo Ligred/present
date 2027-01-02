@@ -65,7 +65,7 @@ function ListCard({ list }: { list: OwnWishlistSummary }) {
       params={{ listId: list.id }}
       className="block rounded-card bg-soft p-1.5 transition-transform duration-250 ease-sheet hover:-translate-y-1"
     >
-      <Covers urls={list.covers} />
+      <Covers urls={list.covers} isEmpty={list.itemCount === 0} />
       <span className="flex items-center gap-3 px-3 py-2.5">
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 font-bold break-words">{list.title}</span>
@@ -79,7 +79,7 @@ function ListCard({ list }: { list: OwnWishlistSummary }) {
   );
 }
 
-function Covers({ urls }: { urls: string[] }) {
+function Covers({ urls, isEmpty }: { urls: string[]; isEmpty: boolean }) {
   const { t } = useTranslation();
 
   return (
@@ -91,7 +91,7 @@ function Covers({ urls }: { urls: string[] }) {
           <Photo key={`${index}-${url}`} url={url} className="min-w-0 flex-1 first:flex-[1.4]" />
         ))
       ) : (
-        <Photo url={null} empty={t("lists.noWishes")} className="flex-1" />
+        <Photo url={null} className="flex-1" {...(isEmpty && { empty: t("lists.noWishes") })} />
       )}
     </span>
   );
