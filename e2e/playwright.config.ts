@@ -75,7 +75,7 @@ export default defineConfig({
     // the same app with Google switched on, for google.spec
     {
       command:
-        "vp run web#build --outDir dist-google && vp run web#preview --outDir dist-google --port 4174 --strictPort",
+        "vp run web#build --outDir dist-google && vp run web#preview --outDir dist-google --port 4174 --strictPort --bypass-lock",
       cwd: "..",
       url: "http://localhost:4174",
       env: { ...web, VITE_GOOGLE_SIGN_IN: "true" },

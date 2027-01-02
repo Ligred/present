@@ -6,7 +6,8 @@ import { typedAddress } from "../wishlists/item-values.js";
 /** Null for no photo, undefined for a text that cannot be the address of one. */
 export function photoAddress(text: string): string | null | undefined {
   const { success, data } = updateMeSchema.shape.avatarUrl.safeParse(typedAddress(text));
-  return success ? data : undefined;
+  if (!success) return undefined;
+  return data && new URL(data).href;
 }
 
 /** A link to a photo: it can be no address of one, or an address that opens nothing. */

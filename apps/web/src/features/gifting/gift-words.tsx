@@ -34,9 +34,13 @@ export function useGiftDay() {
   };
 }
 
+// nobody should hurry for what is not wished for any more
+const daysTo = (gift: Gift, dayOf: ReturnType<typeof useGiftDay>) =>
+  (gift.state === "listed" ? dayOf(gift)?.days : undefined) ?? noDay;
+
 /** What is needed first comes first; the rest stays in the order it came in. */
 export const soonestFirst = (gifts: Gift[], dayOf: ReturnType<typeof useGiftDay>) =>
-  gifts.toSorted((a, b) => (dayOf(a)?.days ?? noDay) - (dayOf(b)?.days ?? noDay));
+  gifts.toSorted((a, b) => daysTo(a, dayOf) - daysTo(b, dayOf));
 
 /** "by 8 March", or nothing at all. */
 export function GiftDay({ gift, before = "" }: { gift: Gift; before?: string }) {
@@ -44,7 +48,7 @@ export function GiftDay({ gift, before = "" }: { gift: Gift; before?: string }) 
   const date = useDayWords();
   const day = useGiftDay()(gift);
   if (!day) return null;
-  const isHot = !isBought(gift) && day.days <= hurryDays;
+  const isHot = gift.state === "listed" && !isBought(gift) && day.days <= hurryDays;
 
   return (
     <>

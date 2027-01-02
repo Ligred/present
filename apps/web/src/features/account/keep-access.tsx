@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Captcha } from "../auth/captcha.js";
 import { Field, primaryButton, quietButton } from "../auth/field.js";
 import { GoogleButton, GoogleFault } from "../auth/google-button.js";
-import { isGoogleOn, useGoogleFault } from "../auth/google.js";
+import { isGoogleOn, useForgetFault, useGoogleFault } from "../auth/google.js";
 import { Banner } from "../ui/banner.js";
 import { wideSoftButton } from "../ui/buttons.js";
 import { CodeField } from "../ui/code-field.js";
@@ -23,6 +23,7 @@ export function KeepAccess() {
   const { t } = useTranslation();
   const upgrade = useUpgrade();
   const { step, done } = upgrade;
+  const forgetFault = useForgetFault();
   const { email } = upgrade.values;
   const [open, setOpen] = useState(() => lastShown() !== null);
   const [byEmail, setByEmail] = useState(() => lastShown()?.step === "email");
@@ -65,7 +66,14 @@ export function KeepAccess() {
           </Banner>
         </div>
       )}
-      <Sheet open={isOpen} onClosed={() => setOpen(false)} title={t("account.keep")}>
+      <Sheet
+        open={isOpen}
+        onClosed={() => {
+          forgetFault();
+          setOpen(false);
+        }}
+        title={t("account.keep")}
+      >
         {() => (
           <div ref={content} tabIndex={-1} className="outline-none">
             {shown === "ways" ? (

@@ -9,6 +9,7 @@ const location = vi.hoisted(() => ({ hash: "share-token", state: {} }));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<object>()),
   useLocation: ({ select }: { select: (from: object) => unknown }) => select(location),
+  useRouter: () => ({ history: {} }),
   Navigate: () => "list",
 }));
 vi.mock("../src/auth/use-session.js", () => ({ useSession: () => true }));

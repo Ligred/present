@@ -96,7 +96,10 @@ const bought = { claim: { quantity: 1, showName: false, status: "bought", overbo
 
 const render = (element: ReactElement) =>
   renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, element));
-const words = (html: string) => html.replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+const words = (html: string) =>
+  Array.from(`>${html}`.matchAll(/>([^<]*)/g), ([, text]) => text)
+    .join("")
+    .replace(/\s+/g, " ");
 const rows = (html: string) =>
   html
     .split("<li")
@@ -228,7 +231,8 @@ describe("whose money is here (US5.3)", () => {
   const members = [
     member(andrii, 100_000),
     member(mother, 200_000, { received: true }),
-    member(stranger, 30_000, { left: true }),
+    member(stranger, 30_000, { received: true, left: true }),
+    member(person("Ольга"), 40_000, { left: true }),
     member(person("Ірина"), null),
   ];
   const shown = (organizing: boolean) =>
@@ -247,8 +251,11 @@ describe("whose money is here (US5.3)", () => {
     );
     expect(money.match(/role="checkbox"/g)).toHaveLength(2);
     expect(money).toContain('aria-label="Гроші отримано: Мама"');
-    expect(money.match(/aria-checked="true"/g)).toHaveLength(1);
-    expect(words(`<${others}`)).toMatch(/Учасники.*Андрій \(ти\)Організатор1\s000\s₴.*Ірина/);
+    expect(money.match(/aria-checked="true"/g)).toHaveLength(2);
+    // nothing is awaited from who left without handing it over
+    expect(words(`<${others}`)).toMatch(
+      /Учасники.*Андрій \(ти\)Організатор1\s000\s₴.*Ольга.*Поза збором.*Ірина/,
+    );
     expect(others).not.toContain("Мама");
   });
 

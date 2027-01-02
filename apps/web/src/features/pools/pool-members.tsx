@@ -29,7 +29,11 @@ export function PoolMembers({
     pool.members.filter((member) => !member.left).length,
   );
   const gives = (member: Member) =>
-    organizing && member.userId !== myId && member.pledgeMinor !== null;
+    organizing &&
+    member.userId !== myId &&
+    member.pledgeMinor !== null &&
+    // nothing is awaited from who left; what they gave before is still here
+    (!member.left || member.received);
   const givers = pool.members.filter(gives);
   const others = pool.members.filter((member) => !gives(member));
   const removal = (member: Member) =>

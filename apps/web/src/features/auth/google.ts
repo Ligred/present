@@ -1,5 +1,5 @@
 import type { AuthError } from "@supabase/supabase-js";
-import { useLocation } from "@tanstack/react-router";
+import { useLocation, useRouter } from "@tanstack/react-router";
 import { supabase } from "../../auth/supabase.js";
 import { say } from "../../toast.js";
 import { forgetGuest, rememberGuest } from "../account/merge.js";
@@ -95,4 +95,14 @@ function faultOf(answer: URLSearchParams): GoogleFault {
 }
 
 /** What became of a trip that began on this page. */
-export const useGoogleFault = () => useLocation({ select: ({ state }) => state.googleFault });
+export const useGoogleFault = () =>
+  useLocation({ select: ({ state }) => (isGoogleOn() ? state.googleFault : undefined) });
+
+/** Once it was read and left, or every reload of the page would say it again. */
+export function useForgetFault() {
+  const { history } = useRouter();
+  return () => {
+    const { href, state } = history.location;
+    if (state.googleFault) history.replace(href, {});
+  };
+}

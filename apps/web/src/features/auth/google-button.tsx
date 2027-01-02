@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormError } from "./entry-page.js";
 import { errorKey } from "./flow.js";
@@ -21,6 +21,14 @@ export function GoogleButton({
 }) {
   const { t } = useTranslation();
   const [error, setError] = useState<ReturnType<typeof errorKey>>();
+  // a second press would start a second trip, which the answer to the first one cannot end
+  const [isLeaving, setLeaving] = useState(false);
+  useEffect(() => {
+    // Back from Google can bring this page as it was left
+    const stay = () => setLeaving(false);
+    window.addEventListener("pageshow", stay);
+    return () => window.removeEventListener("pageshow", stay);
+  }, []);
   if (!isGoogleOn()) return null;
 
   return (
@@ -29,10 +37,14 @@ export function GoogleButton({
       <button
         type="button"
         className={className}
-        disabled={disabled}
+        disabled={disabled || isLeaving}
+        aria-busy={isLeaving}
         onClick={async () => {
+          setLeaving(true);
           const failed = await leaveForGoogle(errand);
-          setError(failed ? errorKey(failed) : undefined);
+          if (!failed) return;
+          setLeaving(false);
+          setError(errorKey(failed));
         }}
       >
         {t(labels[errand])}
