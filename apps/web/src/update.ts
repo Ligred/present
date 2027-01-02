@@ -24,7 +24,7 @@ export function keepUpToDate(
   isFree: () => boolean,
 ): () => void {
   // the first version takes over a page that is as new as itself
-  let isKnown = worker.controller !== null;
+  let isKnown = worker.controller !== null || Boolean(registration.active);
   let isOld = false;
   const takeOver = () => {
     if (!isFree()) return;

@@ -84,6 +84,13 @@ describe("the name of a shop (#49)", () => {
       expect(shopName(`https://${host}/`)).toMatch(/^xn--/);
     }
   });
+
+  it("stays as it is where it only claims to be written in another alphabet", () => {
+    // the API takes all of them: first letters that do not exist, then a text that is cut off
+    for (const host of ["xn--5465mby2.com", "xn--xb122fw.com", "xn--z.com", "xn--99999999.com"]) {
+      expect(shopName(`https://${host}/`)).toBe(host);
+    }
+  });
 });
 
 describe("filling in from a link (US7)", () => {

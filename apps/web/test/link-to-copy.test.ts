@@ -1,6 +1,9 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { copyLink } from "../src/features/ui/link-to-copy.js";
+import { copyLink, LinkToCopy } from "../src/features/ui/link-to-copy.js";
 
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 afterEach(() => void vi.unstubAllGlobals());
 
 const copy = async (clipboard?: { writeText: () => Promise<void> }) => {
@@ -27,4 +30,12 @@ describe("copying a link (#45)", () => {
     expect(result).toBe("byHand");
     expect(select).toHaveBeenCalledOnce();
   });
+});
+
+it("offers the phone's own list of chats where there is one (#45)", () => {
+  const shown = () => renderToStaticMarkup(createElement(LinkToCopy, { url: "https://app.test/" }));
+  vi.stubGlobal("navigator", {});
+  expect(shown()).not.toContain("link.share");
+  vi.stubGlobal("navigator", { share: async () => undefined });
+  expect(shown()).toContain("link.share");
 });

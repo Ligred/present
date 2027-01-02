@@ -291,7 +291,10 @@ export const en: Translation = {
       "Sign in to it and the guest’s groups, lists and gifts move there. The guest is deleted.",
     merge: "Sign in and move",
     notMoved:
-      "What you had as a guest has not moved here yet. Until it does, do not sign out or close this tab.",
+      "What you had as a guest has not moved here yet. Until it does, do not sign out or close this tab. There is an hour for it.",
+    cannotMove:
+      "What you had as a guest can no longer be moved. Check whether your groups and lists are here already: perhaps only the answer was lost.",
+    cannotMoveSeen: "Got it",
     mergeGoogle: "Sign in with Google and move",
     delete: "Delete account",
     deleteWarning:

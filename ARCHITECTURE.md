@@ -89,7 +89,7 @@ Locks are taken in one order: person (`lockPerson`), their lists, items, groups,
 | --- | --- | --- |
 | Unit | `vp test` | domain rules, components |
 | Integration | `vp test` + Postgres | repositories, access matrix (SC-003), surprise test (SC-002), claim race (SC-004) |
-| E2E | Playwright | one journey per user story at 390×844, plus axe checks; pictures of the screens are the CI artifact `screens` |
+| E2E | Playwright | one journey per user story at 390×844, plus axe checks; pictures of the screens are the CI artifacts `screens-1` to `screens-4` |
 
 ## Decisions
 

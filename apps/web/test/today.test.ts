@@ -26,6 +26,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 let page: EventTarget;
+const zone = process.env.TZ;
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2027, 0, 2, 23, 30) });
   page = new EventTarget();
@@ -34,10 +35,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  if (zone === undefined) delete process.env.TZ;
+  else process.env.TZ = zone;
 });
 
-function open() {
-  const birthday: NonNullable<Person["birthday"]> = { day: 4, month: 1 };
+function open(birthday: NonNullable<Person["birthday"]> = { day: 4, month: 1 }) {
   const render = () => renderToStaticMarkup(createElement(BirthdayLine, { birthday }));
   const shown = [render()];
   let value = store.read();
@@ -71,4 +73,23 @@ it("counts them again after midnight on a screen that is looked at, and only the
   close();
   vi.advanceTimersByTime(48 * 60 * 60_000);
   expect(shown).toHaveLength(2);
+});
+
+it.each([
+  // where it is the next day in Greenwich already, and where it is still the one before
+  ["America/Los_Angeles", "2027-01-03T07:59:30Z", { day: 4, month: 1 }],
+  ["Pacific/Auckland", "2027-01-02T10:59:30Z", { day: 4, month: 1 }],
+  // the clocks change on the day that begins: at two, and at midnight itself
+  ["America/New_York", "2027-03-14T04:59:30Z", { day: 15, month: 3 }],
+  ["America/Santiago", "2026-09-06T03:59:30Z", { day: 7, month: 9 }],
+  ["Europe/Kyiv", "2026-10-24T20:59:30Z", { day: 26, month: 10 }],
+])("the day changes at midnight of the person: %s", (place, before, birthday) => {
+  process.env.TZ = place;
+  vi.setSystemTime(new Date(before));
+  const { shown, close } = open(birthday);
+  expect(shown[0]).toContain("people.daysLeft 2");
+  vi.advanceTimersByTime(60_000);
+  expect(shown).toHaveLength(2);
+  expect(shown[1]).toContain("people.daysLeft 1");
+  close();
 });
