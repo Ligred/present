@@ -72,6 +72,15 @@ describe("the way in (#21)", () => {
     await i18next.changeLanguage("uk");
   });
 
+  it("has none either for an address that only pretends to come from there", () => {
+    // as after /google?error=made-up
+    now.googleFault = "failed";
+    now.preview = { groupName: "Сім’я", inviter: null };
+    for (const page of [welcome(), signIn(), html(InviteScreen, {})]) {
+      expect(words(page).join()).not.toContain("Google");
+    }
+  });
+
   it("says what went wrong at Google where the person comes back to (#51)", () => {
     vi.stubEnv("VITE_GOOGLE_SIGN_IN", "true");
     now.preview = { groupName: "Сім’я", inviter: null };
