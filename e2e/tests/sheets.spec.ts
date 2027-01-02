@@ -62,12 +62,14 @@ test("an untouched sheet closes at once, and what was typed is not lost without 
   // a swipe inside the form is no way out
   await pullDown(page, page.getByText("Наскільки хочеться"));
   await expect(question(page)).toHaveCount(0);
-  for (const leave of ways) {
-    await leave();
-    await expect(question(page)).toContainText("Відкинути написане?");
-    await answer(page, "Залишити");
-    await expect(question(page)).toHaveCount(0);
-    await expect(title(page)).toHaveValue("Синя чашка");
+  for (const [index, leave] of ways.entries()) {
+    await test.step(`way ${index + 1}: beside, Escape, the X, a pull`, async () => {
+      await leave();
+      await expect(question(page), `way ${index + 1}`).toContainText("Відкинути написане?");
+      await answer(page, "Залишити");
+      await expect(question(page)).toHaveCount(0);
+      await expect(title(page)).toHaveValue("Синя чашка");
+    });
   }
   await tapBeside(page);
   await expect(question(page)).toBeVisible();
