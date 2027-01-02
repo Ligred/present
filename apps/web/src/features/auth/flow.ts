@@ -10,6 +10,10 @@ export interface Values {
   code: string;
 }
 
+export const codeLength = 6;
+/** Whether nothing of the emailed code is missing. */
+export const isWholeCode = (code: string) => code.trim().length === codeLength;
+
 export const needsCaptcha = (step: Step) => ["signIn", "register", "forgot"].includes(step);
 export const showsCodeHint = (step: Step) => ["confirm", "reset"].includes(step);
 

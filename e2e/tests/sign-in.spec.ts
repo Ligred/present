@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
+import { codeField, confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
 import { homeTitle } from "./home-title.js";
 import { picture } from "./people.js";
 
@@ -104,7 +104,7 @@ test("a password reset sets a new password and ends other sessions", async ({ pa
   await page.waitForTimeout(1100);
   const sentBefore = Date.now();
   await second.getByRole("button", { name: "Надіслати код" }).click();
-  await second.getByLabel("Код").fill(await emailCode(email, sentBefore));
+  await codeField(second).fill(await emailCode(email, sentBefore));
   await second.getByLabel("Новий пароль").fill("third-password-3");
   await second.getByRole("button", { name: "Зберегти пароль" }).click();
   await expect(heading(second, homeTitle.uk)).toBeVisible();

@@ -126,6 +126,7 @@ function InviteMore({ pool, close }: { pool: Pool; close: () => void }) {
         error={all.error}
         retry={all.retry}
         candidates={candidates}
+        groupId={groupId}
         hint={t(hintFor(wish !== null, groupId))}
         nobody={t("pool.nobodyElse")}
         chosen={people}

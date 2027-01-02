@@ -77,5 +77,10 @@ it("sends one new code at a time (#40)", async () => {
   await Promise.all([first, flow().sendNewCode()]);
   expect(auth.resend).toHaveBeenCalledOnce();
   flow().onCaptcha("another");
-  expect(flow()).toMatchObject({ resent: true, canResend: true, canSubmit: true });
+  expect(flow()).toMatchObject({ resent: true, canResend: true });
+  // the code is sent once it is whole (#18)
+  flow().change("code", "48190");
+  expect(flow().canSubmit).toBe(false);
+  flow().change("code", "481902");
+  expect(flow().canSubmit).toBe(true);
 });

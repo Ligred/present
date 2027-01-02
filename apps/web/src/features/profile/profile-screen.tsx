@@ -43,7 +43,6 @@ export function ProfileScreen() {
         {me && !isGroupless && <Account key={me.id} me={me} />}
         <Choice
           legend={t("profile.theme")}
-          name="theme"
           value={theme}
           options={themes.map((value) => ({ value, label: t(themeLabels[value]) }))}
           onChange={(value) => {
@@ -53,7 +52,6 @@ export function ProfileScreen() {
         />
         <Choice
           legend={t("profile.language")}
-          name="language"
           value={resolveLocale(i18n.language, navigator.language)}
           options={(["uk", "en"] as const).map((value) => ({ value, label: localeNames[value] }))}
           onChange={(value) => {

@@ -166,7 +166,7 @@ In two columns the object, its status and the main action go left (sticky), peop
 | Switch | `switch` |
 | Quantity | `number-input` |
 | Email code | `otp-input`, `autocomplete="one-time-code"` |
-| Event date | `date-picker` |
+| Event date | `calendar` in a sheet |
 
 ## Screen inventory
 

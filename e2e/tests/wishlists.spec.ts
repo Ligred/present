@@ -8,6 +8,7 @@ import {
   expectNoViolations,
   heading,
   newList,
+  pickNames,
   picture,
   signUp,
   visitor,
@@ -136,7 +137,7 @@ test("a friend sees a list until the owner narrows it", async ({ page, browser }
   await button(page, "Бачать усі мої групи").click();
   await page.getByRole("radio", { name: /Вибрані люди й групи/ }).check();
   await expect(button(page, "Зберегти")).toBeDisabled();
-  await page.getByRole("checkbox", { name: "Андрій" }).check();
+  await pickNames(page, "Хто саме", "Андрій");
   await expectNoViolations(page);
   await picture(page, "audience");
   await button(page, "Зберегти").click();

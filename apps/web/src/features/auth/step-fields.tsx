@@ -1,5 +1,6 @@
 import type { InputHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
+import { CodeField } from "../ui/code-field.js";
 import { Field, someText } from "./field.js";
 import type { FormStep, Values } from "./flow.js";
 
@@ -15,21 +16,16 @@ const labels = {
   name: "auth.name",
   email: "auth.email",
   password: "auth.password",
-  code: "auth.code",
 } as const;
 
 const newPassword = { type: "password", autoComplete: "new-password", minLength: 8 };
 
-const inputs: Record<keyof Values, InputHTMLAttributes<HTMLInputElement>> = {
+type TextValue = Exclude<keyof Values, "code">;
+
+const inputs: Record<TextValue, InputHTMLAttributes<HTMLInputElement>> = {
   name: { autoComplete: "name", maxLength: 80, pattern: someText },
   email: { type: "email", autoComplete: "email" },
   password: { type: "password", autoComplete: "current-password" },
-  code: {
-    inputMode: "numeric",
-    autoComplete: "one-time-code",
-    pattern: "\\d{6}",
-    maxLength: 6,
-  },
 };
 
 export function StepFields({
@@ -49,6 +45,11 @@ export function StepFields({
     step === "confirm" && askPassword ? [...fields.confirm, "password"] : fields[step];
 
   return shown.map((name) => {
+    if (name === "code") {
+      return (
+        <CodeField key={name} value={values.code} onChange={(code) => onChange("code", code)} />
+      );
+    }
     const { label, ...input } = describe(step, name);
     return (
       <Field
@@ -63,7 +64,7 @@ export function StepFields({
 }
 
 /** A password that is being chosen is named and checked differently from one being entered. */
-function describe(step: FormStep, name: keyof Values) {
+function describe(step: FormStep, name: TextValue) {
   if (name !== "password" || step === "signIn") return { label: labels[name], ...inputs[name] };
   const label = step === "reset" ? ("auth.newPassword" as const) : labels.password;
   return { label, ...newPassword };

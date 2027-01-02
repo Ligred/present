@@ -12,7 +12,15 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@ui-sdk/react/drawer";
-import { useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  type ComponentProps,
+  type ComponentType,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useIsAsleep } from "../../api/query-client.js";
 import { Icon } from "../shell/icons.js";
@@ -30,6 +38,7 @@ interface Parts {
     onOpenChange: (open: boolean) => void;
     dismissible: boolean;
     onDismissAttempt: () => void;
+    container: HTMLElement | null;
     children: ReactNode;
   }>;
   Trigger: ComponentType<Omit<ComponentProps<"button">, "value" | "defaultValue" | "onChange">>;
@@ -67,10 +76,18 @@ const panel = "raised flex flex-col outline-none [--sheet-end:calc(var(--gutter)
 const bottomPanel = `${panel} relative max-h-[92%] w-full rounded-t-sheet [--gutter:1.25rem] [--safe:env(safe-area-inset-bottom,0px)] after:absolute after:inset-x-0 after:top-full after:h-30 after:bg-bg`;
 const windowPanel = `${panel} fixed inset-0 m-auto max-h-[min(46rem,calc(100dvh-3rem))] w-[calc(100%-3rem)] rounded-card shadow-window [--gutter:1.75rem] [--safe:0px]`;
 
+/**
+ * Where a sheet puts one that is opened from it: beside what scrolls in it, so that Enter in the
+ * other does not send the form and a pull on the other is not taken for a swipe in the form.
+ */
+export const Above = createContext<HTMLElement | null>(null);
+
 /** A sheet at the bottom of a phone, a window in the middle of a wide screen. */
 export function Sheet({
   trigger,
   triggerLabel,
+  triggerRef,
+  describedBy,
   className,
   title,
   size = "form",
@@ -81,6 +98,9 @@ export function Sheet({
   /** The button that opens it; without one, `open` does. */
   trigger?: ReactNode;
   triggerLabel?: string;
+  triggerRef?: Ref<HTMLButtonElement> | undefined;
+  /** The id of what is wrong with the field that the button is. */
+  describedBy?: string | undefined;
   className?: string;
   title: string;
   size?: keyof typeof sizes;
@@ -94,6 +114,8 @@ export function Sheet({
   const [unsaved, setUnsaved] = useState(0);
   const [asking, setAsking] = useState(false);
   const [foot, setFoot] = useState<HTMLElement | null>(null);
+  const [above, setAbove] = useState<HTMLElement | null>(null);
+  const container = useContext(Above);
   const wide = useWide();
   // an open one stays what it is when a tablet is turned, so nothing in it is lost
   const [isWindow, setIsWindow] = useState(wide);
@@ -116,9 +138,15 @@ export function Sheet({
       onOpenChange={change}
       dismissible={shown && !unsaved}
       onDismissAttempt={() => setAsking(shown)}
+      container={container}
     >
       {trigger && (
-        <Trigger className={className} aria-label={triggerLabel}>
+        <Trigger
+          ref={triggerRef}
+          className={className}
+          aria-label={triggerLabel}
+          aria-describedby={describedBy}
+        >
           {trigger}
         </Trigger>
       )}
@@ -153,7 +181,9 @@ export function Sheet({
         >
           <div className="pt-1 pb-(--sheet-end) group-has-data-sheet-footer/sheet:pb-3">
             <SheetFoot value={foot}>
-              <Unsaved value={setUnsaved}>{children(close)}</Unsaved>
+              <Above value={above}>
+                <Unsaved value={setUnsaved}>{children(close)}</Unsaved>
+              </Above>
             </SheetFoot>
           </div>
           <Confirm
@@ -166,6 +196,7 @@ export function Sheet({
           />
         </div>
         <div ref={setFoot} data-drawer-no-drag className="shrink-0" />
+        <div ref={setAbove} />
       </Content>
     </Root>
   );

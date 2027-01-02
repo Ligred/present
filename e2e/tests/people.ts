@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Browser, type Page } from "@playwright/test";
-import { confirm, emailCode, newEmail, register } from "./account.js";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { codeField, confirm, emailCode, newEmail, register } from "./account.js";
 
 // What several journeys do on the way to their own subject.
 
@@ -9,12 +9,43 @@ export const heading = (page: Page, name: string, level = 1) =>
 export const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", typeof name === "string" ? { name, exact: true } : { name });
 export const dialog = (page: Page) => page.getByRole("dialog");
+/** One of a few in a row: a view, or a value in a form. */
+export const chip = (page: Page, name: string | RegExp) =>
+  page.getByRole("radio", typeof name === "string" ? { name, exact: true } : { name });
+
+/** A field whose value is chosen in a sheet of its own. */
+export const picker = (page: Page, field: string) => button(page, new RegExp(`^${field}`));
+
+async function pick(page: Page, field: string, choose: (sheet: Locator) => Promise<void>) {
+  await picker(page, field).click();
+  const sheet = page.getByRole("dialog", { name: field, exact: true });
+  await choose(sheet);
+  await sheet.getByRole("button", { name: "Готово" }).click();
+  await expect(sheet).toHaveCount(0);
+}
+
+/** Chooses the day of an event, such as 2026-12-31, in the calendar. */
+export const pickDay = (page: Page, date: string) =>
+  pick(page, "Коли", async (sheet) => {
+    const months = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
+    const shown = await sheet.locator("[data-value]").first().getAttribute("data-value");
+    for (let left = months(date) - months(shown ?? date); left > 0; left -= 1) {
+      await sheet.getByRole("button", { name: "Наступний місяць" }).click();
+    }
+    await sheet.locator(`[data-value="${date}"]`).click();
+  });
+
+/** Ticks people, or groups, in the sheet of their field. */
+export const pickNames = (page: Page, field: "Кого кличемо" | "Хто саме", ...names: string[]) =>
+  pick(page, field, async (sheet) => {
+    for (const name of names) await sheet.getByRole("checkbox", { name }).check();
+  });
 
 export async function signUp(page: Page, name: string) {
   const email = newEmail();
   await register(page, email, "a-password-123", name);
   await confirm(page, await emailCode(email));
-  await expect(page.getByLabel("Код", { exact: true })).toHaveCount(0);
+  await expect(codeField(page)).toHaveCount(0);
 }
 
 let visitors = 0;
@@ -101,6 +132,19 @@ export async function party(owner: Page, browser: Browser) {
 export async function closeSheet(page: Page, name = "Закрити") {
   await button(page, name).click();
   await expect(dialog(page)).toHaveCount(0);
+}
+
+/** Presses on something, pulls it far down and lets go. */
+export async function pullDown(page: Page, what: Locator) {
+  // once it has stopped moving
+  await what.click({ trial: true });
+  const box = await what.boundingBox();
+  if (!box) throw new Error("nothing to pull");
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, Math.min(y + 600, 830), { steps: 12 });
+  await page.mouse.up();
 }
 
 /** A picture of a screen; CI keeps them with the run. */

@@ -10,7 +10,7 @@ import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
 import { LinkToCopy } from "../ui/link-to-copy.js";
 import { Sheet } from "../ui/sheet.js";
-import { Tick } from "../ui/tick.js";
+import { SwitchRow } from "../ui/switch-row.js";
 
 type MayRevoke = (createdBy: string) => boolean;
 
@@ -47,14 +47,12 @@ function NewLink({ groupId }: { groupId: string }) {
         <LinkToCopy url={linkFor(create.data.token)} />
       ) : (
         <>
-          <div className="mb-3 rounded-card bg-soft px-4">
-            <Tick
-              label={t("invite.forOne")}
-              hint={t("invite.forOneHint")}
-              checked={forOne}
-              onChange={() => setForOne(!forOne)}
-            />
-          </div>
+          <SwitchRow
+            label={t("invite.forOne")}
+            hint={t("invite.forOneHint")}
+            checked={forOne}
+            onChange={setForOne}
+          />
           <button
             type="button"
             className={primaryButton}

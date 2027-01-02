@@ -7,6 +7,7 @@ import {
   expectNoViolations,
   newList,
   picture,
+  pullDown,
   signUp,
 } from "./people.js";
 
@@ -19,19 +20,6 @@ const answer = (page: Page, name: string) =>
 const title = (page: Page) => page.getByLabel("Назва");
 /** The strip of the page that a sheet leaves free above itself. */
 const tapBeside = (page: Page) => page.mouse.click(20, 15);
-
-/** Presses on something, pulls it far down and lets go. */
-async function pullDown(page: Page, what: Locator) {
-  // once it has stopped moving
-  await what.click({ trial: true });
-  const box = await what.boundingBox();
-  if (!box) throw new Error("nothing to pull");
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x, Math.min(y + 600, 830), { steps: 12 });
-  await page.mouse.up();
-}
 
 test("an untouched sheet closes at once, and what was typed is not lost without a question", async ({
   page,

@@ -2,12 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   addWish,
   button,
+  chip,
   closeSheet,
   dialog,
   expectNoViolations,
   heading,
   openList,
   party,
+  picker,
+  pickNames,
   picture,
   visitor,
 } from "./people.js";
@@ -22,7 +25,7 @@ const confirmWith = (page: Page, name: string) =>
 const meter = (page: Page) => page.getByRole("meter", { name: "Зібрано" });
 const together = async (page: Page) => {
   await page.goto("/gifting");
-  await button(page, "Разом").click();
+  await chip(page, "Разом").click();
 };
 /** Prices hold a no-break space, which a test would otherwise have to spell out. */
 const sum = (text: string) => new RegExp(text.replaceAll(" ", String.raw`\s`));
@@ -51,8 +54,11 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   await expect(dialog(first)).toContainText("Оля не побачить цей збір ніде.");
   await expect(button(first, "Почати збір")).toBeDisabled();
   // the recipient is not somebody to invite
-  await expect(dialog(first).getByRole("checkbox")).toHaveCount(1);
-  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await picker(first, "Кого кличемо").click();
+  await expect(first.getByRole("checkbox")).toHaveCount(1);
+  await first.keyboard.press("Escape");
+  await expect(first.getByRole("checkbox")).toHaveCount(0);
+  await pickNames(first, "Кого кличемо", "Ірина");
   await expectNoViolations(first);
   await picture(first, "pool-start");
   await button(first, "Почати збір").click();
@@ -66,7 +72,7 @@ test("friends chip in for a wish, and the recipient sees nothing (US5)", async (
   // whoever was invited pledges right under the wish
   await openList(second);
   await button(second, /Разом.*Камера/).click();
-  await button(second, sum("^1 000 ₴")).click();
+  await chip(second, sum("^1 000 ₴")).click();
   await expectNoViolations(second);
   await picture(second, "pool-pledge");
   await button(second, sum("^Додати 1 000 ₴")).click();
@@ -166,11 +172,19 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
   await first
     .getByLabel("Група")
     .selectOption({ label: "Без групи (гості не зможуть брати участь)" });
-  await expect(dialog(first).getByRole("checkbox")).toHaveCount(1);
+  await picker(first, "Кого кличемо").click();
+  await expect(first.getByRole("checkbox")).toHaveCount(1);
+  await button(first, "Готово").click();
+  await expect(first.getByRole("checkbox")).toHaveCount(0);
   await first.getByLabel("Група").selectOption({ label: "🏡 Сім’я" });
-  await dialog(first)
-    .getByRole("checkbox", { name: /Дід Василь/ })
-    .check();
+  await picker(first, "Кого кличемо").click();
+  const guest = first.getByRole("checkbox", { name: /Дід Василь/ });
+  await expect(guest).toContainText("Гість: тільки в межах «Сім’я»");
+  await guest.check();
+  await expectNoViolations(first);
+  await picture(first, "people-choice");
+  await button(first, "Готово").click();
+  await expect(picker(first, "Кого кличемо")).toContainText("Дід Василь");
   await first.getByLabel("Скільки треба").fill("3000");
   await button(first, "Почати збір").click();
   await expect(heading(first, "Камера")).toBeVisible();
@@ -178,7 +192,7 @@ test("someone outside a pool sees only that the wish is taken, until it is cance
   await openList(second);
   const tile = button(second, /Купують разом.*Камера/);
   await expect(tile).toBeVisible();
-  await button(second, "Разом").click();
+  await chip(second, "Разом").click();
   await expect(button(second, /Плед/)).toHaveCount(0);
   await expectNoViolations(second);
   await picture(second, "pool-outside-list");
@@ -239,7 +253,7 @@ test("a present that is on no list is collected for too, and passes on", async (
   await button(first, "Зібрати разом на інше").click();
   await first.getByLabel("Що даруємо").fill("Квиток на концерт");
   await first.getByLabel("Скільки треба").fill("сто");
-  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await pickNames(first, "Кого кличемо", "Ірина");
   await button(first, "Почати збір").click();
   await expect(first.getByText("Напиши суму числом, більшу за нуль.")).toBeVisible();
   await first.getByLabel("Скільки треба").fill("3000");
@@ -272,7 +286,7 @@ test("a part of the wish goes while a pool is being started: it is said, and wha
   await button(first, "Скинутися разом").click();
   await first.getByLabel("Скільки треба").fill("900");
   await expect(first.getByText("Познач хоча б одну людину.")).toBeVisible();
-  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await pickNames(first, "Кого кличемо", "Ірина");
 
   await openList(second);
   await button(second, /Келихи/).click();
@@ -299,7 +313,7 @@ test("a pledge under the wish to a pool that has just been bought is refused alo
   await button(first, /Камера/).click();
   await button(first, "Скинутися разом").click();
   await first.getByLabel("Скільки треба").fill("300");
-  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await pickNames(first, "Кого кличемо", "Ірина");
   await button(first, "Почати збір").click();
   await expect(heading(first, "Камера")).toBeVisible();
 
@@ -324,7 +338,7 @@ test("a pledge by someone who was removed meanwhile says that the pool is closed
   await button(first, /Намет/).click();
   await button(first, "Скинутися разом").click();
   await first.getByLabel("Скільки треба").fill("300");
-  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await pickNames(first, "Кого кличемо", "Ірина");
   await button(first, "Почати збір").click();
   await expect(heading(first, "Намет")).toBeVisible();
 

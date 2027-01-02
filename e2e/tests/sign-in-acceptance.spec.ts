@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
+import { codeField, confirm, emailCode, newEmail, register, seeded, signIn } from "./account.js";
 import { localSupabase } from "./local-supabase.js";
 import { homeTitle } from "./home-title.js";
 
@@ -72,7 +72,7 @@ test.describe("US1.2: register, confirm by code, sign in, reset", () => {
     await page.waitForTimeout(1100);
     const sentBefore = Date.now();
     await page.getByRole("button", { name: "Надіслати код" }).click();
-    await page.getByLabel("Код").fill(await emailCode(email, sentBefore));
+    await codeField(page).fill(await emailCode(email, sentBefore));
     await page.getByLabel("Новий пароль").fill("third-password-3");
     await page.getByRole("button", { name: "Зберегти пароль" }).click();
     await expect(heading(page, homeTitle.uk)).toBeVisible();

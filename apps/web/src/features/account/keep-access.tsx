@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
 import { Captcha } from "../auth/captcha.js";
 import { Field, primaryButton, quietButton } from "../auth/field.js";
+import { CodeField } from "../ui/code-field.js";
 import { googleReturn, useUpgrade } from "./use-upgrade.js";
 
 type Upgrade = ReturnType<typeof useUpgrade>;
@@ -82,14 +83,7 @@ function Fields({ upgrade }: { upgrade: Upgrade }) {
         {!upgrade.verified && (
           <>
             <p className="break-words text-muted">{t("auth.codeSent", { email: values.email })}</p>
-            <Field
-              label={t("auth.code")}
-              required
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={values.code}
-              onChange={(event) => change("code", event.target.value)}
-            />
+            <CodeField value={values.code} onChange={(code) => change("code", code)} />
           </>
         )}
         {upgrade.askPassword && newPassword}

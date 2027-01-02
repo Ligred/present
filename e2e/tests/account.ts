@@ -54,7 +54,10 @@ export async function register(page: Page, email: string, password: string, name
   await expect(page.getByRole("heading", { name: "Код із листа" })).toBeVisible();
 }
 
+/** The boxes of the emailed code are one field. */
+export const codeField = (page: Page) => page.getByLabel("Код", { exact: true });
+
 export async function confirm(page: Page, code: string) {
-  await page.getByLabel("Код").fill(code);
+  await codeField(page).fill(code);
   await page.getByRole("button", { name: "Підтвердити" }).click();
 }

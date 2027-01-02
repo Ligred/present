@@ -16,7 +16,7 @@ test("back from a group just joined is not the used invite, and the owner takes 
   await befriend(owner, friend, "Андрій");
 
   await button(friend, "Запросити").click();
-  await friend.getByRole("checkbox", { name: "Тільки для однієї людини" }).check();
+  await friend.getByRole("switch", { name: "Тільки для однієї людини" }).check();
   await button(friend, "Створити посилання").click();
   await expect(button(friend, "Відкликати")).toHaveCount(1);
   await button(friend, "Закрити").click();

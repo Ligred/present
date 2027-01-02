@@ -4,9 +4,11 @@ import { supabase } from "../../auth/supabase.js";
 import {
   errorKey,
   isTaken,
+  isWholeCode,
   loadPending,
   needsCaptcha,
   savePending,
+  showsCodeHint,
   type FormStep,
   type Step,
   type Values,
@@ -153,7 +155,10 @@ export function useAuthFlow(onSignedIn: () => void) {
     void resend(token, ["over_email_send_rate_limit"]);
   };
 
-  const canSubmit = !busy && (!needsCaptcha(step) || captcha !== "");
+  const canSubmit =
+    !busy &&
+    (!needsCaptcha(step) || captcha !== "") &&
+    (!showsCodeHint(step) || isWholeCode(values.code));
 
   async function submit() {
     if (step === "welcome" || busy) return;

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fieldClass } from "../auth/field.js";
+import { fieldClass, labelClass } from "../auth/field.js";
 
 /** A choice of one from a list that the browser shows its own way. */
 export function Select({
@@ -15,7 +15,7 @@ export function Select({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-small font-bold">{label}</span>
+      <span className={labelClass}>{label}</span>
       <select
         className={fieldClass}
         value={value}

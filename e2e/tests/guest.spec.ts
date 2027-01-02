@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { confirm, emailCode, newEmail, register, signIn } from "./account.js";
+import { codeField, confirm, emailCode, newEmail, register, signIn } from "./account.js";
 import { picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
@@ -8,7 +8,6 @@ test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 const password = "a-password-123";
 const heading = (page: Page, name: string) => page.getByRole("heading", { level: 1, name });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const codeField = (page: Page) => page.getByLabel("Код", { exact: true });
 
 async function fresh(browser: Browser) {
   const context = await browser.newContext({

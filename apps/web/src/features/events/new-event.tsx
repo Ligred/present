@@ -11,7 +11,7 @@ import { Screen } from "../shell/screen.js";
 import { Choice } from "../ui/choice.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
-import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
+import { PeopleField, shownAmong } from "../ui/people-choice.js";
 import { Select } from "../ui/select.js";
 import { EventFields, useEventFields } from "./event-fields.js";
 
@@ -63,6 +63,7 @@ function useEventPeople(type: Type) {
       setTicked(undefined);
     },
     choice: {
+      groupId,
       candidates,
       error: people.error,
       retry: () => void people.refetch(),
@@ -96,7 +97,6 @@ function NewEventForm({ me }: { me: Me }) {
     >
       <Choice
         legend={t("event.kind")}
-        name="event-type"
         options={[
           { value: "secret_santa", label: secretSanta, hint: t("event.santaHint") },
           { value: "occasion", label: t("event.occasion"), hint: t("event.occasionHint") },
@@ -120,7 +120,7 @@ function NewEventForm({ me }: { me: Me }) {
       {!santa && (
         <Honoree me={me} people={who.known ?? []} value={honoreeId} onChange={who.setPerson} />
       )}
-      <PeopleChoice
+      <PeopleField
         {...choice}
         hint={t(groupId ? "pool.onlyGroup" : "pool.onlyYours")}
         nobody={t(groupId ? "pool.nobodyInGroup" : "pool.nobody")}

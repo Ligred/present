@@ -29,13 +29,15 @@ export const dayInWords = (day: string, language: string, now = new Date()): str
     ...(otherYear(day, now) && { year: "numeric" }),
   })(day, language);
 
+export const dayWithYear = format({ day: "numeric", month: "long", year: "numeric" });
 export const fullDay = format({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
+/** A month such as 2026-12 by itself: "Грудень 2026". */
+export const monthInWords = (month: string, language: string): string => {
+  const name = format({ month: "long" })(`${month}-01`, language);
+  return `${name.charAt(0).toLocaleUpperCase(language)}${name.slice(1)} ${month.slice(0, 4)}`;
+};
 export const dayNumber = format({ day: "numeric" });
 export const shortMonth = format({ month: "short" });
-
-/** Whether a finished date field can be read: a year that is still being typed cannot. */
-export const isDay = (text: string): boolean =>
-  /^\d{4}-\d\d-\d\d$/.test(text) && !Number.isNaN(asDate(text).getTime());
 
 /** Whether an event belongs with the past ones: a cancelled one too, once its day has gone. */
 export const isBehind = (

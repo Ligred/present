@@ -72,7 +72,7 @@ test("a group is created, joined by link, seen by both and left", async ({ page,
   await button(friend, "Запросити").click();
   await expect(dialog(friend).getByText(/Діє до/)).toBeVisible();
   await expect(button(friend, "Відкликати")).toHaveCount(0);
-  await friend.getByRole("checkbox", { name: "Тільки для однієї людини" }).check();
+  await friend.getByRole("switch", { name: "Тільки для однієї людини" }).check();
   await button(friend, "Створити посилання").click();
   const once = await friend.getByLabel("Посилання").inputValue();
   await expect(button(friend, "Відкликати")).toHaveCount(1);

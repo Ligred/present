@@ -44,6 +44,13 @@ export const en: Translation = {
     loading: "Loading",
     retry: "Try again",
     all: "All",
+    done: "Done",
+    find: "Find",
+    notFound: "Nothing found.",
+    less: "Less",
+    more: "More",
+    choosePeople: "Choose people",
+    andMore: "{{names}} and {{total}} more",
   },
   errors: {
     asleep: "The server is waking up. Wait a few seconds and try again.",
@@ -109,6 +116,7 @@ export const en: Translation = {
       title: "Remove from the group: {{name}}?",
       body: "{{name}} will lose access. Events of this group that they organize are cancelled.",
     },
+    guestWithin: "Guest: only within “{{group}}”",
   },
   list: {
     new: "New list",
@@ -571,6 +579,11 @@ export const en: Translation = {
     poolsGoOn: "Any pools for it go on.",
     onlyHere: "Only people of this event from your groups are here.",
     nobodyHere: "There is nobody in this event to invite.",
+    chooseDay: "Choose a day",
+    noDay: "Choose a day.",
+    pastDays: "Past days cannot be chosen.",
+    monthBefore: "Previous month",
+    monthAfter: "Next month",
   },
   santa: {
     notYet: "There has been no draw yet. The organizer draws when everyone has answered.",

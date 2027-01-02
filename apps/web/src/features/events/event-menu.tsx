@@ -116,6 +116,7 @@ export function InviteMore({ event, close }: { event: EventDetails; close: () =>
     >
       <PeopleChoice
         candidates={candidates}
+        groupId={group?.id ?? null}
         error={people.error}
         retry={() => void people.refetch()}
         hint={t(group ? "pool.onlyGroup" : "pool.onlyYours")}

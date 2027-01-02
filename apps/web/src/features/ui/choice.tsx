@@ -1,36 +1,43 @@
+import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
+import { useId } from "react";
+import { Icon } from "../shell/icons.js";
+import { pickedRow } from "./pick.js";
+import { RowWords } from "./row-words.js";
+
+/** One of a few, each in a row of its own. */
 export function Choice<Value extends string>({
   legend,
-  name,
   options,
   value,
   onChange,
 }: {
   legend: string;
-  name: string;
   options: readonly { value: Value; label: string; hint?: string }[];
   value: Value;
   onChange: (value: Value) => void;
 }) {
+  const id = useId();
+
   return (
-    <fieldset className="mb-6">
-      <legend className="mb-2 font-extrabold">{legend}</legend>
-      <div className="rounded-card bg-soft px-4">
+    <div className="mb-6">
+      <p id={id} className="mb-2 font-extrabold">
+        {legend}
+      </p>
+      <RadioGroup
+        aria-labelledby={id}
+        className="flex flex-col gap-2"
+        value={value}
+        onValueChange={(next) => next && onChange(next)}
+      >
         {options.map((option) => (
-          <label key={option.value} className="flex min-h-12 items-center justify-between gap-3">
-            <span className="py-2">
-              {option.label}
-              {option.hint && <span className="block text-small text-muted">{option.hint}</span>}
-            </span>
-            <input
-              type="radio"
-              name={name}
-              className="size-5 shrink-0 accent-ink"
-              checked={option.value === value}
-              onChange={() => onChange(option.value)}
-            />
-          </label>
+          <Radio key={option.value} value={option.value} className={pickedRow}>
+            <RowWords label={option.label} hint={option.hint} />
+            <RadioIndicator>
+              <Icon name="check" />
+            </RadioIndicator>
+          </Radio>
         ))}
-      </div>
-    </fieldset>
+      </RadioGroup>
+    </div>
   );
 }

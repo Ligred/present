@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   addWish,
   button,
+  chip,
   closeSheet,
   dialog,
   expectNoViolations,
@@ -31,7 +32,7 @@ test("a gift is taken, bought and let go, and the owner sees nothing", async ({
   await expectNoViolations(first);
   await picture(first, "claim-free");
   await dialog(first)
-    .getByRole("checkbox", { name: /Показати моє ім’я/ })
+    .getByRole("switch", { name: /Показати моє ім’я/ })
     .check();
   await button(first, "Подарую це").click();
   await expect(dialog(first)).toContainText("Ти це даруєш. Оля не бачить.");
@@ -42,10 +43,10 @@ test("a gift is taken, bought and let go, and the owner sees nothing", async ({
 
   await openList(second);
   await expect(button(second, /Вже дарують: Андрій.*Плед/)).toBeVisible();
-  await button(second, "Вільні").click();
+  await chip(second, "Вільні").click();
   await expect(button(second, /Плед/)).toHaveCount(0);
   await expect(button(second, /Книжка/)).toBeVisible();
-  await button(second, "Усе").click();
+  await chip(second, "Усе").click();
   await expectNoViolations(second);
   await picture(second, "claim-taken-list");
   await button(second, /Плед/).click();
@@ -104,7 +105,7 @@ test("several pieces are shared, and the giver learns what became of them", asyn
   await second.getByLabel("Скільки візьму").fill("2");
   await first.getByLabel("Скільки візьму").fill("2");
   await dialog(first)
-    .getByRole("checkbox", { name: /Показати моє ім’я/ })
+    .getByRole("switch", { name: /Показати моє ім’я/ })
     .check();
   await button(first, "Подарую це").click();
   await expect(dialog(first)).toContainText("Ти це даруєш.");

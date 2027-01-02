@@ -8,9 +8,10 @@ import {
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Field, fieldClass, someText, TextArea } from "../auth/field.js";
-import { Choice } from "../ui/choice.js";
 import { Currency } from "../ui/currency.js";
+import { Segments } from "../ui/segments.js";
 import { SheetFooter } from "../ui/sheet-footer.js";
+import { Stepper } from "../ui/stepper.js";
 import { useUnsavedFields } from "../ui/use-unsaved.js";
 import { useAudienceWords } from "./audience-words.js";
 import {
@@ -93,7 +94,7 @@ export function ItemForm({
         onBlur={() => setPreview(webAddress(form.imageUrl))}
         {...field("imageUrl")}
       />
-      <div className="grid grid-cols-2 items-start gap-3">
+      <div className="grid grid-cols-[1fr_auto] items-start gap-3">
         <Field
           label={t("item.price")}
           inputMode="decimal"
@@ -102,24 +103,23 @@ export function ItemForm({
           error={fault("price")}
           {...field("price")}
         />
-        <Currency value={form.currency} onChange={(currency) => setForm({ ...form, currency })} />
+        <Stepper
+          label={t("item.quantity")}
+          value={Number(form.quantity)}
+          max={maxQuantity}
+          onChange={(quantity) => setForm({ ...form, quantity: String(quantity) })}
+        />
       </div>
-      <Field
-        label={t("item.quantity")}
-        type="number"
-        min={1}
-        max={maxQuantity}
-        {...field("quantity")}
-      />
+      <Currency value={form.currency} onChange={(currency) => setForm({ ...form, currency })} />
       <TextArea
         label={t("item.note")}
         maxLength={noteMaxLength}
         placeholder={t("item.noteHint")}
         {...field("note")}
       />
-      <Choice
-        legend={t("item.priority")}
-        name="priority"
+      <Segments
+        inForm
+        label={t("item.priority")}
         options={wanted.map((value) => ({
           value,
           label: t(`item.wants.${value}`),

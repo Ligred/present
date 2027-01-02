@@ -7,6 +7,7 @@ import {
   heading,
   openList,
   party,
+  pickNames,
   picture,
 } from "./people.js";
 
@@ -25,7 +26,7 @@ async function startPool(organizer: Page, wish: RegExp, ...people: string[]) {
   await button(organizer, wish).click();
   await button(organizer, "Скинутися разом").click();
   await organizer.getByLabel("Скільки треба").fill("3000");
-  for (const name of people) await dialog(organizer).getByRole("checkbox", { name }).check();
+  await pickNames(organizer, "Кого кличемо", ...people);
   await button(organizer, "Почати збір").click();
   await expect(organizer).toHaveURL(/\/pools\/[\da-f-]+$/);
   return organizer.url();
@@ -41,7 +42,7 @@ test("someone was faster: no pool starts, and the wish shows as taken (FR-024)",
   await button(first, /Камера/).click();
   await button(first, "Скинутися разом").click();
   await first.getByLabel("Скільки треба").fill("3000");
-  await dialog(first).getByRole("checkbox", { name: "Ірина" }).check();
+  await pickNames(first, "Кого кличемо", "Ірина");
 
   await openList(second);
   await button(second, /Камера/).click();

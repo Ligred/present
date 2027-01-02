@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useMe } from "../../api/me.js";
 import { supabase } from "../../auth/supabase.js";
-import { errorKey } from "../auth/flow.js";
+import { errorKey, isWholeCode } from "../auth/flow.js";
 import { forgetGuest, rememberGuest } from "./merge.js";
 
 /** Where Google leads back to; the merge goes on from there. */
@@ -148,6 +148,9 @@ export function useUpgrade() {
     error,
     attempt,
     setCaptcha,
-    canSubmit: !busy && (step !== "exists" || captcha !== ""),
+    canSubmit:
+      !busy &&
+      (step !== "exists" || captcha !== "") &&
+      (step !== "code" || verified || isWholeCode(values.code)),
   };
 }

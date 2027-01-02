@@ -41,7 +41,7 @@ Start here instead of searching the repository.
 | `apps/api/src/no-store.ts`, `database/unreachable.ts` | headers of every answer; a database that does not answer is `503 DATABASE_UNAVAILABLE` |
 | `apps/web/src/api` | queries and changes; `change` re-reads every screen after a change; `query-client` notices a sleeping database and asks until it wakes; answers are read with `readAnswer`, which drops fields that an installed, older app does not know |
 | `apps/web/src/update.ts` | when a new version takes over an app that is open: never over a form, a sheet or a change being sent |
-| `apps/web/src/features/<feature>` | screens; `home` only puts together what the other screens read; `ui` holds shared parts (a long form in a `Sheet` has its button in `SheetFooter` and tells it what is unsaved with `use-unsaved`), `shell` the frame, tab bar, offline, "waking up" and a guest in no group |
+| `apps/web/src/features/<feature>` | screens; `home` only puts together what the other screens read; `ui` holds shared parts (a long form in a `Sheet` has its button in `SheetFooter` and tells it what is unsaved with `use-unsaved`; a value chosen in a sheet of its own, such as a day or people, is a `PickField`), `shell` the frame, tab bar, offline, "waking up" and a guest in no group |
 | `scripts` | `.env` and demo data for the local stack (README); encrypted backup, restore and the drill that proves it ([docs/BACKUP.md](docs/BACKUP.md)); `lighthouse`: speed of Home and axe on every screen ([docs/RELEASE_CHECK.md](docs/RELEASE_CHECK.md)) |
 | `apps/*/test`, `apps/api/test/integration` | unit tests; tests on Postgres through `startApi` |
 | `e2e/tests` | one journey per story; pictures for the product check in `test-results/screens` |
