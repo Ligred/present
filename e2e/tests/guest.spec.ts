@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { confirm, emailCode, newEmail, register, signIn } from "./account.js";
+import { picture } from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -172,4 +173,38 @@ test("a guest deletes the account and is gone from the group", async ({ browser 
   await owner.reload();
   await expect(heading(owner, "🏡 Сім’я")).toBeVisible();
   await expect(mine(owner)).toHaveCount(0);
+});
+
+test("a guest who does not fit into the account waits, and moves later (#31)", async ({
+  browser,
+}) => {
+  const { link } = await invitation(browser);
+  const other = await fresh(browser);
+  await other.goto("/");
+  const email = await signUp(other, "Андрій");
+  const guest = await fresh(browser);
+  await joinAsGuest(guest, link);
+
+  const moving = "**/api/me/merge-guest";
+  await guest.route(moving, (route) =>
+    route.fulfill({ status: 409, json: { code: "LIST_LIMIT", message: "Too many lists" } }),
+  );
+  await guest.goto("/profile");
+  await guest.getByLabel("Пошта").fill(email);
+  await guest.getByLabel("Новий пароль").fill(password);
+  await button(guest, "Надіслати код").click();
+  await guest.getByLabel("Пароль", { exact: true }).fill(password);
+  await button(guest, "Увійти й перенести").click();
+  await expect(guest.getByText("ще не перейшли сюди", { exact: false })).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByRole("alert")).toContainText("Можна мати 50 списків.");
+  await picture(guest, "guest-not-moved");
+
+  await guest.unroute(moving);
+  const moved = guest.waitForResponse(moving);
+  await button(guest, "Спробувати ще раз").click();
+  expect((await moved).status()).toBe(204);
+  await expect(guest.getByRole("alert")).toHaveCount(0);
+  await guest.goto("/people");
+  await expect(guest.getByRole("link", { name: /Сім’я/ })).toBeVisible();
 });

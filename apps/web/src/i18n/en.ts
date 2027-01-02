@@ -264,6 +264,8 @@ export const en: Translation = {
     existsHint:
       "Sign in to it and the guest’s groups, lists and gifts move there. The guest is deleted.",
     merge: "Sign in and move",
+    notMoved:
+      "What you had as a guest has not moved here yet. Until it does, do not sign out or close this tab.",
     mergeGoogle: "Sign in with Google and move",
     delete: "Delete account",
     deleteWarning:

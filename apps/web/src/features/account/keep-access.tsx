@@ -3,8 +3,7 @@ import { useTranslation } from "react-i18next";
 import { supabase } from "../../auth/supabase.js";
 import { Captcha } from "../auth/captcha.js";
 import { Field, primaryButton, quietButton } from "../auth/field.js";
-import { rememberGuest } from "./merge.js";
-import { useUpgrade } from "./use-upgrade.js";
+import { googleReturn, useUpgrade } from "./use-upgrade.js";
 
 type Upgrade = ReturnType<typeof useUpgrade>;
 
@@ -55,7 +54,9 @@ export function KeepAccess() {
           title.current?.focus();
         }}
       />
-      {upgrade.step !== "code" && import.meta.env.VITE_GOOGLE_SIGN_IN === "true" && <Google />}
+      {upgrade.step !== "code" && import.meta.env.VITE_GOOGLE_SIGN_IN === "true" && (
+        <Google upgrade={upgrade} />
+      )}
     </section>
   );
 }
@@ -164,26 +165,28 @@ function Exists({ upgrade }: { upgrade: Upgrade }) {
   );
 }
 
-function Google() {
+function Google({ upgrade }: { upgrade: Upgrade }) {
   const { t } = useTranslation();
-  const options = { redirectTo: `${window.location.origin}/profile` };
 
   return (
     <>
       <button
         type="button"
         className={quietButton}
-        onClick={() => void supabase.auth.linkIdentity({ provider: "google", options })}
+        onClick={() =>
+          void supabase.auth.linkIdentity({
+            provider: "google",
+            options: { redirectTo: googleReturn() },
+          })
+        }
       >
         {t("account.google")}
       </button>
       <button
         type="button"
         className={quietButton}
-        onClick={async () => {
-          await rememberGuest();
-          await supabase.auth.signInWithOAuth({ provider: "google", options });
-        }}
+        disabled={upgrade.busy}
+        onClick={() => void upgrade.signInWithGoogle()}
       >
         {t("account.mergeGoogle")}
       </button>

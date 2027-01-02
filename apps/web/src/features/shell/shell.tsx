@@ -14,15 +14,29 @@ export function Shell() {
   const asleep = useIsAsleep();
   // the first request creates the profile
   useMe();
-  const merge = usePendingMerge();
 
   return (
     <div className="min-h-dvh md:pl-20 lg:pl-58">
       <main className="mx-auto max-w-[1320px] px-4 pt-6 pb-28 md:pb-8">
-        <Failure error={merge.error} />
+        <PendingMerge />
         <Content online={online} asleep={asleep} />
       </main>
       <TabBar />
+    </div>
+  );
+}
+
+/** What keeps the things of a guest from their account (US8.6). */
+function PendingMerge() {
+  const { t } = useTranslation();
+  const { error, isWaiting, tryAgain } = usePendingMerge();
+  if (!error) return null;
+  if (!isWaiting) return <Failure error={error} />;
+
+  return (
+    <div className="mb-6">
+      <p>{t("account.notMoved")}</p>
+      <Failure error={error} onRetry={tryAgain} />
     </div>
   );
 }
