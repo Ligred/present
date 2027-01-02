@@ -28,6 +28,7 @@ it("keeps the form after the code is accepted, until the password is saved (#36)
   expect(show()).toBe("sign-in form");
   pending.step = "welcome";
   expect(show()).toBe("list");
+  vi.stubEnv("VITE_GOOGLE_SIGN_IN", "true");
   // where the form says what went wrong at Google (#51)
   location.state = { googleFault: "cancelled" };
   expect(show()).toBe("sign-in form");
