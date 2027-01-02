@@ -45,7 +45,17 @@ describe("a shown price", () => {
   it("has no empty fraction and keeps a real one", () => {
     expect(plain(formatPrice({ minor: 1_299_900, currency: "UAH" }, "uk"))).toBe("12 999 ₴");
     expect(plain(formatPrice({ minor: 129_950, currency: "UAH" }, "uk"))).toBe("1 299,50 ₴");
-    expect(formatPrice({ minor: 1500, currency: "JPY" }, "en")).toBe("¥1,500");
+    expect(plain(formatPrice({ minor: 1500, currency: "JPY" }, "en"))).toBe("JPY 1,500");
+  });
+
+  it("names a dollar or a crown that shares its sign with another (#41)", () => {
+    const shown = (currency: string, language: string) =>
+      plain(formatPrice({ minor: 10_000, currency }, language));
+    for (const currency of ["CAD", "AUD", "SEK", "NOK"]) {
+      for (const language of ["uk", "en"]) expect(shown(currency, language)).toContain(currency);
+    }
+    expect([shown("USD", "en"), shown("USD", "uk")]).toEqual(["$100", "100 $"]);
+    expect([shown("PLN", "uk"), shown("GBP", "uk")]).toEqual(["100 zł", "100 £"]);
   });
 });
 
@@ -54,5 +64,6 @@ describe("the sign of a currency", () => {
     expect(currencySign("UAH", "uk")).toBe("₴");
     expect(currencySign("USD", "uk")).toBe("$");
     expect(currencySign("EUR", "en")).toBe("€");
+    expect(currencySign("CAD", "uk")).toBe("CAD");
   });
 });

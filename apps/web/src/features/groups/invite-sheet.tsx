@@ -4,10 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useCreateInvite, useInvites } from "../../api/groups.js";
 import { useAction } from "../../api/change.js";
 import { useMe } from "../../api/me.js";
-import { Field, primaryButton, quietButton } from "../auth/field.js";
+import { primaryButton } from "../auth/field.js";
 import { row } from "../ui/buttons.js";
 import { Confirm } from "../ui/confirm.js";
 import { Failure } from "../ui/failure.js";
+import { LinkToCopy } from "../ui/link-to-copy.js";
 import { Sheet } from "../ui/sheet.js";
 import { Tick } from "../ui/tick.js";
 
@@ -34,13 +35,16 @@ const linkFor = (token: string) => `${window.location.origin}/invite#${token}`;
 function NewLink({ groupId }: { groupId: string }) {
   const { t } = useTranslation();
   const create = useCreateInvite(groupId);
+  const invites = useInvites(groupId);
   const [forOne, setForOne] = useState(false);
+  // the links were read again before this one came, so one that is not among them is dead
+  const isDead = invites.isSuccess && !invites.data.some((invite) => invite.id === create.data?.id);
 
   return (
     <>
       <p className="mb-3 text-muted">{t("invite.expires")}</p>
-      {create.data ? (
-        <Link url={linkFor(create.data.token)} />
+      {create.data && !isDead ? (
+        <LinkToCopy url={linkFor(create.data.token)} />
       ) : (
         <>
           <div className="mb-3 rounded-card bg-soft px-4">
@@ -63,38 +67,6 @@ function NewLink({ groupId }: { groupId: string }) {
       )}
       <Failure error={create.error} />
     </>
-  );
-}
-
-function Link({ url }: { url: string }) {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-
-  return (
-    <div className="space-y-2">
-      <Field label={t("invite.link")} value={url} readOnly />
-      <button
-        type="button"
-        className={primaryButton}
-        onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(true))}
-      >
-        {t("invite.copy")}
-      </button>
-      {/* the phone's own list of chats, where the browser has one */}
-      {"share" in navigator && (
-        <button
-          type="button"
-          className={quietButton}
-          // closing that list without a choice is no failure
-          onClick={() => void navigator.share({ url }).catch(() => undefined)}
-        >
-          {t("invite.share")}
-        </button>
-      )}
-      <p role="status" className="text-ok-text">
-        {copied && t("invite.copied")}
-      </p>
-    </div>
   );
 }
 

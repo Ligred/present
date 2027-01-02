@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { confirm, emailCode, newEmail, register, signIn } from "./account.js";
 import {
   addWish,
   befriend,
@@ -64,6 +65,25 @@ test("name, birthday, theme and language are kept, and others see the new name",
   await friend.goto("/people");
   await expect(friend.getByRole("link", { name: /Ольга.*3 січня/ })).toBeVisible();
   await expect(friend.locator(`main img[src="${photo}"]`)).toBeVisible();
+});
+
+test("the chosen language follows the account to another browser", async ({ page, browser }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await register(page, email, "a-password-123", "Оля");
+  await confirm(page, await emailCode(email));
+  await expect(page.getByLabel("Код", { exact: true })).toHaveCount(0);
+  await page.goto("/profile");
+  const saved = page.waitForResponse((response) => response.request().method() === "PATCH");
+  await page.getByRole("radio", { name: "English" }).check();
+  expect((await saved).ok()).toBe(true);
+
+  const phone = await visitor(browser);
+  await phone.goto("/profile");
+  await signIn(phone, email, "a-password-123");
+  await expect(heading(phone, "Profile")).toBeVisible();
+  await expect(phone.getByRole("radio", { name: "English" })).toBeChecked();
+  await expect(phone.locator("html")).toHaveAttribute("lang", "en");
 });
 
 test("a deleted account takes its lists with it, and does not sign in again (FR-012)", async ({

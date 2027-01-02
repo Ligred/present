@@ -45,6 +45,7 @@ export const en: Translation = {
   },
   errors: {
     asleep: "The server is waking up. Wait a few seconds and try again.",
+    unanswered: "No answer came. The change may have been made: check before you try again.",
     generic: "Something went wrong. Try again.",
     tooMany: "Too many attempts. Wait a little.",
     groupLimit: "You have reached the group limit.",
@@ -202,6 +203,13 @@ export const en: Translation = {
       price: "Write the price as a number, for example 1299.50.",
     },
   },
+  link: {
+    label: "Link",
+    copy: "Copy",
+    copied: "Copied",
+    byHand: "Not copied. The link is selected: press and hold it to copy.",
+    share: "Share",
+  },
   share: {
     trigger: "Share",
     title: "Link to the list",
@@ -210,9 +218,6 @@ export const en: Translation = {
       "Then everyone who has the link can read it, even without signing in. Whoever saw the list before sees it again only after opening the link. Whoever took a gift but has not bought it yet has to take it again. Unfinished pools for wishes on this list are cancelled.",
     open: "Make it available",
     hint: "Whoever has the link can read. To take a gift, they need to sign in.",
-    link: "Link",
-    copy: "Copy",
-    copied: "Copied",
     reset: "Reset link",
     resetQuestion:
       "Reset the link? The old one stops working and the access it gave ends. Whoever took a gift but has not bought it yet has to take it again. Unfinished pools for wishes on this list are cancelled.",
@@ -231,10 +236,6 @@ export const en: Translation = {
     title: "Invite to the group",
     expires: "The link works for 7 days.",
     create: "Create link",
-    link: "Link",
-    copy: "Copy",
-    copied: "Copied",
-    share: "Share",
     forOne: "For one person only",
     forOneHint: "It works once.",
     active: "Active invitations",

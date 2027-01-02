@@ -11,6 +11,7 @@ import { Offline } from "./offline.js";
 import { Screen } from "./screen.js";
 import { TabBar } from "./tab-bar.js";
 import { useOnline } from "./use-online.js";
+import { Covered } from "./use-page.js";
 import { Waking } from "./waking.js";
 
 /** `needsGroup`: the page shows nothing to a guest in no group, and does not say why itself. */
@@ -71,12 +72,15 @@ function Content({
   asleep: boolean;
   children: ReactNode;
 }) {
+  const isCovered = !online || asleep;
   return (
     <>
       {!online && <Offline />}
       {online && asleep && <Waking />}
       {/* hidden and not taken away, so a half-written wish is still there afterwards */}
-      <div hidden={!online || asleep}>{children}</div>
+      <div hidden={isCovered}>
+        <Covered value={isCovered}>{children}</Covered>
+      </div>
     </>
   );
 }

@@ -7,6 +7,7 @@ import {
   useMatches,
   useRouter,
 } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { returnPath } from "./auth/return-path.js";
 import { hasSession } from "./auth/supabase.js";
 import { AuthScreen } from "./features/auth/auth-screen.js";
@@ -23,6 +24,7 @@ import { ProfileScreen } from "./features/profile/profile-screen.js";
 import { NotFound } from "./features/shell/not-found.js";
 import { OpenPage } from "./features/shell/offline.js";
 import { Shell } from "./features/shell/shell.js";
+import { usePage } from "./features/shell/use-page.js";
 import { CreateScreen } from "./features/wishlists/create-screen.js";
 import { ListScreen } from "./features/wishlists/list-screen.js";
 import { ListsScreen } from "./features/wishlists/lists-screen.js";
@@ -30,6 +32,16 @@ import { PersonLists } from "./features/wishlists/person-lists.js";
 import { SharedScreen } from "./features/wishlists/shared-screen.js";
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: () => <NotFound /> });
+
+/** Names the tab for a page outside the shell, which has a heading of its own. */
+const named = (
+  title: "auth.signIn.title" | "join.title" | "shared.title",
+  Page: () => React.ReactNode,
+) =>
+  function Named() {
+    usePage(useTranslation().t(title));
+    return <Page />;
+  };
 
 const openRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -45,7 +57,7 @@ const welcomeRoute = createRoute({
   beforeLoad: async ({ search }) => {
     if (await hasSession()) throw redirect({ href: returnPath(search.return) });
   },
-  component: Welcome,
+  component: named("auth.signIn.title", Welcome),
 });
 
 function Welcome() {
@@ -114,14 +126,14 @@ const appRoutes = appRoute.addChildren([
 const inviteRoute = createRoute({
   getParentRoute: () => openRoute,
   path: "/invite",
-  component: InviteScreen,
+  component: named("join.title", InviteScreen),
 });
 
 // open to everyone too: a share link is read signed out
 const sharedRoute = createRoute({
   getParentRoute: () => openRoute,
   path: "/shared",
-  component: SharedScreen,
+  component: named("shared.title", SharedScreen),
 });
 
 const routeTree = rootRoute.addChildren([

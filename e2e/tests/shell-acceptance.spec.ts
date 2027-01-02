@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Response } from "@playwright/test";
+import { english, keepAccountLanguage } from "./account.js";
 import { homeTitle } from "./home-title.js";
 
 const screens = [
@@ -122,7 +123,7 @@ test.describe("offline", () => {
 });
 
 test.describe("offline in English", () => {
-  test.use({ locale: "en-US" });
+  test.use({ locale: "en-US", storageState: english.state });
 
   test("the offline state is translated", async ({ page, context }) => {
     await controlledByServiceWorker(page);
@@ -235,7 +236,9 @@ test.describe("themes", () => {
 });
 
 test.describe("languages", () => {
-  test.use({ locale: "en-US" });
+  test.use({ locale: "en-US", storageState: english.state });
+
+  test.beforeEach(({ page }) => keepAccountLanguage(page));
 
   test("Ukrainian chosen in an English browser applies at once and survives a reload", async ({
     page,
@@ -270,7 +273,7 @@ test.describe("languages", () => {
 });
 
 test.describe("navigation in English", () => {
-  test.use({ locale: "en-US" });
+  test.use({ locale: "en-US", storageState: english.state });
 
   test("every tab reaches its screen", async ({ page }) => {
     await page.goto("/");

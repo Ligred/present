@@ -1,4 +1,5 @@
 import { createItemSchema, type CreateItem, type Item, type LinkPreview } from "@present/contracts";
+import { readableHost } from "./host-name.js";
 import { parsePrice, typedPrice } from "./money.js";
 
 /** The names of priorities 1, 2 and 3. */
@@ -44,11 +45,16 @@ export const toForm = (item: Item): ItemForm => ({
   priority: wantedAs(item.priority) ?? emptyItem.priority,
 });
 
-/** People copy addresses without the scheme; `host:8080` has a port, not a scheme. */
+/**
+ * People copy addresses without the scheme; `host:8080` has a port, not a scheme. A word with no
+ * dot in it is no address, and it stays as it is to be refused.
+ */
 export function typedAddress(text: string): string | null {
   const value = text.trim();
   if (!value) return null;
-  return /^[a-z][a-z\d+.-]*:(?!\d)/i.test(value) ? value : `https://${value}`;
+  const isWhole = /^[a-z][a-z\d+.-]*:(?!\d)/i.test(value);
+  const hasDot = /^(?:\/\/)?[^/?#]*[^/?#.]\.[^/?#.]/.test(value);
+  return isWhole || !hasDot ? value : `https://${value}`;
 }
 
 const isWebAddress = (value: string | null) =>
@@ -120,4 +126,4 @@ export function toItem(form: ItemForm): { item: CreateItem } | { faults: FaultyF
 }
 
 /** The shop as people call it. */
-export const shopName = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+export const shopName = (url: string) => readableHost(new URL(url).hostname.replace(/^www\./, ""));

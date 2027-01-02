@@ -18,7 +18,7 @@ export const OptionalSession = () => SetMetadata(IS_OPTIONAL, true);
 export const AllowGrouplessGuest = () => SetMetadata(ALLOWS_GROUPLESS_GUEST, true);
 
 export interface AuthenticatedRequest {
-  headers: { authorization?: string };
+  headers: { authorization?: string; "accept-language"?: string };
   me?: Me;
 }
 

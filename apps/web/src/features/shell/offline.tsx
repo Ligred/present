@@ -2,6 +2,7 @@ import { Outlet } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Screen } from "./screen.js";
 import { useOnline } from "./use-online.js";
+import { Covered } from "./use-page.js";
 
 export function Offline() {
   const { t } = useTranslation();
@@ -26,7 +27,9 @@ export function OpenPage() {
       )}
       {/* hidden and not taken away, so what was being typed is still there afterwards */}
       <div hidden={!online}>
-        <Outlet />
+        <Covered value={!online}>
+          <Outlet />
+        </Covered>
       </div>
     </>
   );
