@@ -68,8 +68,8 @@ test("a group is created, joined by link, seen by both and left", async ({ page,
 
   const friend = await visitor(browser);
   await friend.goto(link);
-  await expect(friend.getByText("Тебе запрошують у групу «Сім’я».")).toBeVisible();
-  await button(friend, "Увійти або зареєструватися").click();
+  await expect(friend.getByText("Оля кличе до групи «Сім’я»")).toBeVisible();
+  await button(friend, "Увійти або зареєструватись").click();
   await signUp(friend, "Андрій");
   // back at the invitation, and the token never left the fragment
   await expect(friend).toHaveURL(link);
@@ -93,13 +93,13 @@ test("a group is created, joined by link, seen by both and left", async ({ page,
   await expect(revoking(friend)).toHaveCount(1);
   const third = await visitor(browser);
   await third.goto(once);
-  await button(third, "Продовжити як гість").click();
+  await button(third, "Зайти як гість").click();
   await third.getByLabel("Ім’я").fill("Дід Василь");
   await button(third, "Приєднатися").click();
   await expect(heading(third, "🏡 Сім’я")).toBeVisible();
   const late = await visitor(browser);
   await late.goto(once);
-  await expect(late.getByText("Запрошення не діє")).toBeVisible();
+  await expect(late.getByText("Запрошення вже не діє")).toBeVisible();
 
   await friend.goto("/people");
   await expect(friend.getByRole("listitem").filter({ hasText: "Оля" })).toContainText("Сім’я");
@@ -162,7 +162,7 @@ test("the owner changes a role and removes a member, with a question first", asy
 test("a dead invitation says so", async ({ page }) => {
   await page.goto("/invite#no-such-token");
 
-  await expect(page.getByText("Запрошення не діє")).toBeVisible();
+  await expect(page.getByText("Запрошення вже не діє")).toBeVisible();
 });
 
 test("a link that cannot be copied is selected, and a revoked one is not offered any more", async ({

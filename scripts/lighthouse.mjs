@@ -1,8 +1,8 @@
-// The release check of SC-005 on the local stack: Lighthouse on Home, signed in, on a phone, and
-// axe on every screen in both themes, there and in a window. The web app is served the way Vercel serves it: compressed, on
-// one origin with the API, with the headers of vercel.json, whose policy may stop nothing. Needs
-// `supabase start` and `vp run api#db:migrate`, best on an empty database: it fills it with the
-// demo data.
+// The release check of SC-005 on the local stack: Lighthouse on the welcome screen and on Home,
+// signed in, on a phone, and axe on every screen in both themes, there and in a window. The web app
+// is served the way Vercel serves it: compressed, on one origin with the API, with the headers of
+// vercel.json, whose policy may stop nothing. Needs `supabase start` and `vp run api#db:migrate`,
+// best on an empty database: it fills it with the demo data.
 import AxeBuilder from "@axe-core/playwright";
 import { chromium, devices } from "@playwright/test";
 import lighthouse from "lighthouse";
@@ -46,6 +46,7 @@ const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
   ".png": "image/png",
+  ".svg": "image/svg+xml",
   ".webmanifest": "application/manifest+json",
   ".woff2": "font/woff2",
 };
@@ -65,7 +66,7 @@ const files = new Map();
 
 function readFile(name, type) {
   const body = readFileSync(join(dist, name));
-  if (!/text|json/.test(type)) return { body, headers: { "content-type": type } };
+  if (!/text|json|svg/.test(type)) return { body, headers: { "content-type": type } };
   return {
     body: gzipSync(body),
     headers: { "content-type": type, "content-encoding": "gzip" },
@@ -208,40 +209,38 @@ async function checkScreens(page) {
 
 const middle = (values) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 
-/**
- * The middle one of several runs, because one run on a shared machine says little. Each is a first
- * visit: Lighthouse empties the caches, and only the session stays.
- */
-async function measureHome() {
+/** One first visit: Lighthouse empties the caches, and only the session stays. */
+async function visit(path, name, run) {
+  const { lhr, report } = await lighthouse(`${site}${path}`, {
+    port: debugPort,
+    output: "html",
+    onlyCategories: ["performance", "accessibility", "best-practices"],
+  });
+  if (lhr.runtimeError) throw new Error(lhr.runtimeError.message);
+  if (new URL(lhr.finalDisplayedUrl).pathname !== path) throw new Error(`${name} was not shown`);
+  writeFileSync(`${out}/${name.toLowerCase()}-${run}.html`, report);
+  return lhr;
+}
+
+/** The middle one of several runs, because one run on a shared machine says little. */
+async function measure(path, name) {
   const results = [];
-  for (let run = 0; run < runs; run += 1) {
-    const { lhr, report } = await lighthouse(`${site}/`, {
-      port: debugPort,
-      output: "html",
-      onlyCategories: ["performance", "accessibility", "best-practices"],
-    });
-    if (lhr.runtimeError) throw new Error(lhr.runtimeError.message);
-    if (new URL(lhr.finalDisplayedUrl).pathname !== "/") throw new Error("Home was not shown");
-    writeFileSync(`${out}/home-${run + 1}.html`, report);
-    results.push(lhr);
-  }
-  const score = (name) =>
-    middle(results.map((lhr) => Math.round(lhr.categories[name].score * 100)));
-  const seconds = (id) =>
-    (middle(results.map((lhr) => lhr.audits[id].numericValue)) / 1000).toFixed(1);
-  return {
-    performance: score("performance"),
-    accessibility: score("accessibility"),
-    bestPractices: score("best-practices"),
-    firstPaint: seconds("first-contentful-paint"),
-    largestPaint: seconds("largest-contentful-paint"),
-    blocked: Math.round(
-      middle(results.map((lhr) => lhr.audits["total-blocking-time"].numericValue)),
-    ),
-    shift: middle(results.map((lhr) => lhr.audits["cumulative-layout-shift"].numericValue)).toFixed(
-      3,
-    ),
-  };
+  for (let run = 1; run <= runs; run += 1) results.push(await visit(path, name, run));
+  const score = (category) =>
+    middle(results.map((lhr) => Math.round(lhr.categories[category].score * 100)));
+  const audit = (id) => middle(results.map((lhr) => lhr.audits[id].numericValue));
+  const seconds = (id) => (audit(id) / 1000).toFixed(1);
+  say(
+    `${name} on a phone (Lighthouse, middle of ${runs}): performance ${score("performance")}, ` +
+      `accessibility ${score("accessibility")}, best practices ${score("best-practices")}; ` +
+      `first paint ${seconds("first-contentful-paint")} s, ` +
+      `largest ${seconds("largest-contentful-paint")} s, ` +
+      `blocked ${Math.round(audit("total-blocking-time"))} ms, ` +
+      `layout shift ${audit("cumulative-layout-shift").toFixed(3)}`,
+  );
+  const slow = Object.entries(least).filter(([category, value]) => score(category) < value);
+  for (const [category, value] of slow) say(`${category} of ${name} is under ${value}`);
+  return slow.length === 0;
 }
 
 const say = (line) => {
@@ -273,26 +272,19 @@ try {
   await browser.route("https://picsum.photos/**", (route) => route.fulfill(photo));
   const stopped = await watchPolicy(browser);
   const [page] = browser.pages();
+  const isWelcomeFast = await measure("/welcome", "Welcome");
   await signIn(page);
 
   const { screens, faults } = await checkScreens(page);
   await page.goto("about:blank");
-  const home = await measureHome();
+  const isHomeFast = await measure("/", "Home");
 
-  say(
-    `Home on a phone (Lighthouse, middle of ${runs}): performance ${home.performance}, ` +
-      `accessibility ${home.accessibility}, best practices ${home.bestPractices}; first paint ` +
-      `${home.firstPaint} s, largest ${home.largestPaint} s, blocked ${home.blocked} ms, ` +
-      `layout shift ${home.shift}`,
-  );
   say(
     `axe: ${screens} screens at ${sizes.map(({ width }) => width).join(" and ")} px in the light ` +
       `and dark theme, ${faults.length} faults`,
   );
   for (const fault of faults) say(fault);
-  const slow = Object.entries(least).filter(([name, value]) => home[name] < value);
-  for (const [name, value] of slow) say(`${name} is under ${value}`);
-  if (faults.length > 0 || stopped.size > 0 || slow.length > 0) process.exitCode = 1;
+  if (faults.length > 0 || stopped.size > 0 || !isWelcomeFast || !isHomeFast) process.exitCode = 1;
 } finally {
   await browser?.close();
   web.close();

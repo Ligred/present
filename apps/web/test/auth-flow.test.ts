@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { fieldOf } from "../src/features/auth/flow.js";
 import { useAuthFlow } from "../src/features/auth/use-auth-flow.js";
 
 // The hook is the real one, run by a React of a few lines.
 
 const react = vi.hoisted(() => ({ kept: [] as unknown[], next: 0 }));
-const auth = vi.hoisted(() => ({ signUp: vi.fn(), resend: vi.fn() }));
+const auth = vi.hoisted(() => ({
+  signUp: vi.fn(),
+  resend: vi.fn(),
+  signInWithPassword: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
+  verifyOtp: vi.fn(),
+}));
 
 vi.mock("react", async (original) => ({
   ...(await original<object>()),
@@ -86,4 +93,53 @@ it("sends one new code at a time (#40)", async () => {
   expect(flow().canSubmit).toBe(false);
   flow().change("code", "481902");
   expect(flow().canSubmit).toBe(true);
+});
+
+describe("what was refused (#21)", () => {
+  it("is about a field, and is taken back once something else is typed", async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: { code: "invalid_credentials" } });
+    flow().go("signIn");
+    await flow().submit();
+    expect(fieldOf(flow().error)).toBe("password");
+    flow().change("email", email);
+    expect(flow().error).toBeUndefined();
+  });
+
+  it("leaves a word about the whole form while the person types", async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: { code: "over_request_rate_limit" } });
+    flow().go("signIn");
+    await flow().submit();
+    flow().change("email", email);
+    expect(flow().error).toBe("auth.errors.tooMany");
+    expect(fieldOf(flow().error)).toBeUndefined();
+  });
+
+  it("a code is followed by an empty field and a new letter, also for a new password", async () => {
+    auth.resetPasswordForEmail.mockResolvedValue({ error: null });
+    auth.verifyOtp.mockResolvedValue({ error: { code: "otp_expired" } });
+    flow().go("forgot");
+    flow().change("email", email);
+    await flow().submit();
+    flow().change("code", "481902");
+    await flow().submit();
+    expect(flow()).toMatchObject({ step: "reset", error: "auth.errors.code" });
+
+    flow().onCaptcha("token");
+    expect(await flow().sendNewCode()).toBe(true);
+    expect(auth.resetPasswordForEmail).toHaveBeenLastCalledWith(email, { captchaToken: "token" });
+    expect(auth.resend).not.toHaveBeenCalled();
+    expect(flow()).toMatchObject({ step: "reset", error: undefined, values: { code: "" } });
+  });
+});
+
+it("leads back to where registering was chosen, and from a code to signing in (#21)", async () => {
+  flow().go("register");
+  expect(flow().before).toBe("welcome");
+  flow().go("welcome");
+  flow().go("signIn");
+  expect(flow().before).toBe("welcome");
+  flow().go("register");
+  expect(flow().before).toBe("signIn");
+  flow().go("confirm");
+  expect(flow().before).toBe("signIn");
 });

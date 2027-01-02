@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirm, emailCode, newEmail, register } from "./account.js";
+import { confirm, emailCode, newEmail, register, signOut } from "./account.js";
 import {
   addWish,
   befriend,
@@ -156,6 +156,8 @@ test("a list that was just made says what to do next, once (#20)", async ({ page
   await button(page, /^Бажання/).click();
   await button(page, "Додати вручну").click();
   await expect(picker(page, "Список")).toContainText("Для дому");
+  // the sheet that led here has gone
+  await expect(dialog(page)).toHaveCount(1);
   await expect(dialog(page)).toContainText("Останній, куди додавали");
   await pickList(page, "Для кухні");
   await expect(dialog(page)).not.toContainText("Останній, куди додавали");
@@ -167,9 +169,7 @@ test("a list that was just made says what to do next, once (#20)", async ({ page
   // whoever signs in here next is not offered it
   const kept = () => page.evaluate(() => localStorage.getItem("present.lastList"));
   expect(await kept()).not.toBeNull();
-  await page.goto("/profile");
-  await button(page, "Вийти").click();
-  await expect(button(page, "Увійти з поштою")).toBeVisible();
+  await signOut(page);
   expect(await kept()).toBeNull();
 });
 
@@ -268,8 +268,7 @@ test("a share link is read signed out, survives sign-in and dies on reset", asyn
   await expect(heading(reader, "Щоб узяти подарунок", 3)).toBeVisible();
   await bothThemes(reader, "shared-wish");
   await button(reader, "Увійти з поштою").click();
-  await expect(heading(reader, "Вхід")).toBeVisible();
-  await button(reader, "Назад").click();
+  await expect(heading(reader, "З поверненням")).toBeVisible();
   await button(reader, "Назад").click();
   await expect(heading(reader, "Список: Оля")).toBeVisible();
   await button(reader, "Увійти").click();
@@ -318,7 +317,7 @@ test("a password that was not saved on the way to a shared list says so (#36)", 
   );
   await confirm(reader, await emailCode(email));
   await expect(reader.getByRole("alert")).toHaveText("Щось пішло не так. Спробуй ще раз.");
-  await expect(heading(reader, "Код із листа")).toBeVisible();
+  await expect(heading(reader, "Перевір пошту")).toBeVisible();
 
   await reader.unroute(saving);
   await button(reader, "Підтвердити").click();

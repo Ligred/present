@@ -4,10 +4,12 @@ import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { SharedScreen } from "../src/features/wishlists/shared-screen.js";
 
 const pending = vi.hoisted(() => ({ step: "reset" }));
+const location = vi.hoisted(() => ({ hash: "share-token", state: {} }));
 
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<object>()),
-  useLocation: () => "share-token",
+  useLocation: ({ select }: { select: (from: object) => unknown }) => select(location),
+  useRouter: () => ({ history: {} }),
   Navigate: () => "list",
 }));
 vi.mock("../src/auth/use-session.js", () => ({ useSession: () => true }));
@@ -26,4 +28,8 @@ it("keeps the form after the code is accepted, until the password is saved (#36)
   expect(show()).toBe("sign-in form");
   pending.step = "welcome";
   expect(show()).toBe("list");
+  vi.stubEnv("VITE_GOOGLE_SIGN_IN", "true");
+  // where the form says what went wrong at Google (#51)
+  location.state = { googleFault: "cancelled" };
+  expect(show()).toBe("sign-in form");
 });

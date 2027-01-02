@@ -23,7 +23,7 @@ export function AmountField({
   label,
 }: {
   amount: ReturnType<typeof useAmount>;
-  /** Said instead of the currency's sign, where the currency is chosen beside it. */
+  /** Where the currency is chosen beside it, or there is another way to give a sum. */
   label?: string;
 }) {
   const { t, i18n } = useTranslation();

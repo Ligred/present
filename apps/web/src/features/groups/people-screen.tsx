@@ -23,7 +23,6 @@ export function PeopleScreen() {
   const { t } = useTranslation();
   const me = useMe();
   const groups = useGroups();
-  const people = usePeople();
   const mayCreate = me.data && !me.data.isGuest;
 
   return (

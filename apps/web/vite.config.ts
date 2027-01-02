@@ -28,7 +28,7 @@ export default defineConfig({
       // the app shell only: there is no runtime caching, so API responses are never stored (FR-042)
       workbox: {
         clientsClaim: true,
-        globPatterns: ["**/*.{js,css,html,png,woff2}"],
+        globPatterns: ["**/*.{js,css,html,png,svg,woff2}"],
         navigateFallbackDenylist: [/^\/api(\/|$)/],
       },
     }),

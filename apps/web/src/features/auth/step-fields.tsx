@@ -2,70 +2,57 @@ import type { InputHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
 import { CodeField } from "../ui/code-field.js";
 import { Field, someText } from "./field.js";
-import type { FormStep, Values } from "./flow.js";
+import { fieldOf, type ErrorKey, type FormStep, type Values } from "./flow.js";
 
-const fields: Record<FormStep, (keyof Values)[]> = {
-  signIn: ["email", "password"],
-  register: ["name", "email", "password"],
-  confirm: ["code"],
-  forgot: ["email"],
-  reset: ["code", "password"],
-};
-
-const labels = {
-  name: "auth.name",
-  email: "auth.email",
-  password: "auth.password",
-} as const;
-
-const newPassword = { type: "password", autoComplete: "new-password", minLength: 8 };
-
-type TextValue = Exclude<keyof Values, "code">;
-
-const inputs: Record<TextValue, InputHTMLAttributes<HTMLInputElement>> = {
+const inputs: Record<Exclude<keyof Values, "code">, InputHTMLAttributes<HTMLInputElement>> = {
   name: { autoComplete: "name", maxLength: 80, pattern: someText },
   email: { type: "email", autoComplete: "email" },
   password: { type: "password", autoComplete: "current-password" },
 };
+const newPassword = { type: "password", autoComplete: "new-password", minLength: 8 };
+
+const labels = { name: "auth.yourName", email: "auth.email", password: "auth.password" } as const;
 
 export function StepFields({
   step,
+  fields,
   values,
   onChange,
-  askPassword,
+  error,
 }: {
   step: FormStep;
+  fields: (keyof Values)[];
   values: Values;
   onChange: (name: keyof Values, value: string) => void;
-  askPassword: boolean;
+  /** What is wrong with one of them. */
+  error?: ErrorKey | undefined;
 }) {
   const { t } = useTranslation();
 
-  const shown: (keyof Values)[] =
-    step === "confirm" && askPassword ? [...fields.confirm, "password"] : fields[step];
-
-  return shown.map((name) => {
+  return fields.map((name) => {
+    const fault = error && fieldOf(error) === name ? t(error) : undefined;
     if (name === "code") {
       return (
-        <CodeField key={name} value={values.code} onChange={(code) => onChange("code", code)} />
+        <CodeField
+          key={name}
+          value={values.code}
+          onChange={(code) => onChange("code", code)}
+          error={fault}
+        />
       );
     }
-    const { label, ...input } = describe(step, name);
+    // a password that is being chosen is named and checked differently from one being entered
+    const isNew = name === "password" && step !== "signIn";
     return (
       <Field
         key={name}
-        label={t(label)}
-        {...input}
+        label={t(isNew && step === "reset" ? "auth.newPassword" : labels[name])}
+        {...(isNew ? newPassword : inputs[name])}
+        hint={isNew ? t("auth.passwordHint") : undefined}
+        error={fault}
         value={values[name]}
         onChange={(event) => onChange(name, event.target.value)}
       />
     );
   });
-}
-
-/** A password that is being chosen is named and checked differently from one being entered. */
-function describe(step: FormStep, name: TextValue) {
-  if (name !== "password" || step === "signIn") return { label: labels[name], ...inputs[name] };
-  const label = step === "reset" ? ("auth.newPassword" as const) : labels.password;
-  return { label, ...newPassword };
 }

@@ -23,16 +23,16 @@ The brief: the owner's brief: a wishlist app like Giftster but more advanced and
 
 As a visitor I sign in with Google or with email and password, or enter an invite as a guest, and can install the app on my phone.
 
-1. **Given** a visitor, **when** they sign in with Google, **then** a profile is created from their name and photo and they land on Home.
+1. **Given** a visitor, **when** they sign in with Google, **then** a profile is created from their name and photo and they land on Home. Until Google is switched on, the app shows no button and no word about it. Whoever cancels at Google, or is refused, is told so on the page they left, and nothing has changed.
 2. **Given** a visitor, **when** they register with name, email and password, **then** they confirm the email with a 6-digit code and can then sign in. A forgotten password is reset with a code sent by email.
-3. **Given** a signed-in user on a phone, **when** they choose "Install" (or follow the iOS "Add to Home Screen" hint), **then** the app opens standalone with its own icon.
+3. **Given** a signed-in user on a phone, **when** they choose "Install" in the profile (in Safari on an iPhone or an iPad: follow its three steps), **then** the app opens standalone with its own icon. Where the app is installed already, or the browser cannot do it, nothing is offered.
 4. **Given** a signed-out visitor who opens an invite or share link, **when** they sign in, **then** they return to that link (only same-origin return paths are accepted).
 5. **Given** a user or a guest, **when** they add a birthday (day and month, no year) to their profile, or clear it, **then** their connections see the date next to them, and the days left (in the list of all people only once there are 60 or fewer), and nobody else does.
 
 ### US2 (P1) Groups
 
 1. **Given** a user, **when** they create a group (a name and one of five ready icons), **then** they are its owner.
-2. **Given** any registered member, **when** they create an invite link, **then** anyone who opens it can join with Google, by registering or signing in with email, or as a guest, until it expires (default 7 days), reaches its use limit, or is revoked.
+2. **Given** any registered member, **when** they create an invite link, **then** anyone who opens it can join with Google, by registering or signing in with email, or as a guest, until it expires (default 7 days), reaches its use limit, or is revoked. Before they join, anyone with the link learns the group's name and the name and photo of who invites, unless that person has left the group or deleted the account; nothing about the other members. Someone who is in the group already is led to it instead.
 3. **Given** an owner, **when** they remove a member or change a role, **then** access changes on the next request.
 4. **Given** a member of several groups, **then** Home and People show each group separately and each person once.
 5. **Given** a member, **then** People shows a group with how many are in it, their own role, the faces of up to three others and the photos of the three newest wishes that the others have opened to them. What is taken changes nothing in that, and their own lists are left out (FR-002).
@@ -40,13 +40,14 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 
 ### US8 (P1) Join as a guest
 
-1. **Given** a visitor with a valid invite, **when** they choose "Continue as guest" and type a name, **then** they join that group without email or password.
+1. **Given** a visitor with a valid invite, **when** they choose "Enter as a guest" and type a name, **then** they join that group without email or password.
 2. **Given** a guest, **then** they see only the groups they were invited to, the members of those groups, and what belongs to those groups: lists shared with them, and events and gift pools bound to them, subject to the surprise rules. They see no group administration.
 3. **Given** a guest, **then** they can claim, pledge, answer and take part in events, and keep wishlists of their own that are private, shared with their groups, or shared with chosen members of those groups.
 4. **Given** a guest, **then** they cannot create groups, events or gift pools, invite people, hold the admin or owner role, use the "anyone with the link" visibility or share links, or use link preview. Members see them marked "guest".
 5. **Given** a guest, **when** they add Google or email and password, **then** the same account becomes a full one and keeps everything.
 6. **Given** a guest whose Google account or email already belongs to another account, **when** they sign in to that account and confirm, **then** the guest's memberships, lists, reservations, pledges and event places move to it in one step and the guest account is deleted. No invite is needed. If both hold a claim or pledge on the same thing, the account's own is kept, except that money a pool's organizer already has is never lost: it counts instead of a pledge that was not handed over, and two received amounts are added; if both are in one drawn event, it asks for a redraw. A failed sign-in changes nothing.
-7. **Given** a guest, **then** the app says that access lives only in this browser and offers to create an account. The step with the code from the letter shows the address, survives a reload, and offers a new code and another address.
+7. **Given** a guest, **then** the app says that access lives only in this browser and offers to create an account. The sheet for it opens at the same step after a reload; the step with the code from the letter shows the address and offers a new code and another address.
+8. **Given** a guest, **then** their menu has three tabs: Home, what they are giving, and their lists, and no create button. Wishes and lists are made on the screen of the lists; people, groups and events are reached from Home.
 
 ### US3 (P1) Wishlists, items and visibility
 
@@ -69,22 +70,22 @@ A listed person must still be a connection, and a listed group counts only while
 
 1. **Given** a reader who is not the owner, **when** they claim an item, **then** other readers see only that it is taken, and the owner sees nothing. A claimer may choose to show their name (off by default); it is shown only to readers who share a group with them, and never to participants of a drawn Secret Santa on the giftee's lists. On the list of someone in a drawn Secret Santa, everyone who was invited to that event sees no giver's name at all, and nobody sees the name of a giver who was invited to it, whether or not they were drawn. This holds also after someone leaves or the event is cancelled, for whatever was claimed up to its day.
 2. **Given** an item with quantity 1 already claimed, **when** a second person claims it (also at the same moment), **then** exactly one claim succeeds and the other is told it is taken.
-3. **Given** a claimer, **then** "My gifts" lists their claims and pledges and they can mark them bought or cancel.
+3. **Given** a claimer, **then** "My gifts" lists their claims and pledges and they can mark them bought or cancel. A gift for a connection with a birthday says by when it is needed: the next one, in red in the last seven days until it is bought. What is not bought yet comes first, the soonest first; for anyone without a date there is none, and nothing in its place.
 4. **Given** the owner removes a claimed item, **then** claimers still see it in "My gifts", marked "no longer on the list".
 
 ### US5 (P2) Group gifts
 
 1. **Given** a connection of a recipient, **when** they start a gift pool with a target amount and invited people, **then** invitees can see it and pledge. A pool may be bound to a group (required if a guest takes part, FR-015). A pool on a wishlist item takes its recipient from the item's list owner, and the organizer and every invitee must be able to read that item. A free-text pool names a recipient who is the organizer's connection, and invitees must be the organizer's connections. A pool may belong to an event; its members are still the only people who see it. Everyone invited is the organizer's connection, and a pool bound to a group has its recipient in that group. To choose, the organizer is told which of their connections can read the item.
-2. **Given** a pool, **then** participants see each pledge, the total and what is left; the recipient sees nothing about it anywhere. Pledges may exceed the target. An amount that the organizer has received is not changed until they take that mark back; the organizer's own they change themselves.
+2. **Given** a pool, **then** participants see who organizes it, the faces of up to three who are in it now, each pledge, the total and what is left; the recipient sees nothing about it anywhere. Pledges may exceed the target. An amount that the organizer has received is not changed until they take that mark back; the organizer's own they change themselves.
 3. **Given** the organizer, **when** they mark a pledge as received, or set the pool to bought or cancelled, **then** participants see that state. "Bought" can be taken back, unless the recipient has deleted their account since; a cancelled pool stays cancelled. A member who loses access to the item or leaves is marked "left": they no longer see the pool, and their pledge leaves the total but stays visible to the organizer. Asked back, they start without a pledge, unless the organizer has their money.
-4. **Given** a pool on a wishlist item, **then** the pool takes the whole item, other readers see "being bought together" and cannot claim it. A pool cannot start while a claim exists. Only cancelling a pool frees the item.
+4. **Given** a pool on a wishlist item, **then** the pool takes the whole item, other readers see "being bought together" and cannot claim it. Who is in it, and how many, is told to nobody outside it: their answer stays the same whoever joins or leaves. A pool cannot start while a claim exists. Only cancelling a pool frees the item.
 
 ### US6 (P2) Events and Secret Santa
 
 1. **Given** a user, **when** they create an event (title, date, optional group (required if a guest takes part), optional budget, optional person it is for), **then** invited people (the organizer's connections) see it and can accept or decline; the organizer can remove a participant, and a participant who stops being a connection stays listed. Pools can be started inside an event for its person; that person never sees them.
    - The person it is for sees the event and who comes, but neither its budget nor any pool, and is never invited. It may be the organizer.
    - An event of a group is for its members only: whoever leaves the group is out of it. An event whose organizer is out of it, or deletes their account, is cancelled. When the group is deleted, its events go on without a group and without guests; a guest whom such an event is for stays named in it.
-   - The kind of event, its group and its person stay as they were created; name, date and budget can change. A pool in an event is for its person, in the group of the event, and is started by someone in the event.
+   - The kind of event, its group and its person stay as they were created; name, date and budget can change. A pool in an event is for its person, in the group of the event, and is started by someone in the event. It is for a wish on one of the person's lists that the starter can read, only one that nobody gives even in part, or for something else; those who cannot read the wish are not offered as people to invite.
 2. **Given** a Secret Santa with at least 3 accepted participants, **when** the organizer draws, **then** everyone gets exactly one giftee, nobody gets themselves, and exclusions are respected. Every possible draw is as likely as any other, and nothing of an earlier draw matters. Only among more than 16 people with large excluded circles can draws be very slightly uneven.
 3. **Given** a draw, **then** each participant sees only their own giftee. No screen or API response shows anyone else's pairing, the organizer included.
 4. **Given** exclusions that make a draw impossible, **then** the organizer is told so and nothing changes. The same when they leave someone a single possible giftee: the organizer, who wrote them, would know that pair. In a small circle someone can still work out other pairs from their own giftee: always among three, whenever exclusions leave someone only two people to give to, and rarely among seven or more with many exclusions. That is allowed; the organizer is warned before the draw in the first two cases.
@@ -108,7 +109,7 @@ See [#59](https://github.com/Ligred/present/issues/59). Questions to a list owne
 Home answers "what comes next, and what do I still have to do". It shows, to someone who is in it anyway, and each person once:
 
 1. The nearest birthday among the reader's connections when it is at most 60 days away: whose, when, how many wishes their first readable list with something on it has and how many are still free, with up to three pictures. It leads to that list.
-2. "You are giving": up to six of the reader's own claims and open pools, not bought ones first; a wish that its owner took back says so. Bought gifts that left their list are in the past and not here.
+2. "You are giving": up to six of the reader's own claims and open pools, not bought ones first and among them the soonest needed, with the day (US4.3); a wish that its owner took back says so. Bought gifts that left their list are in the past and not here.
 3. The three nearest events; up to six groups; four more people, the nearest birthday first.
 4. For someone who has nobody here yet: how to start (a group, then an invite to it, and a first wish). A guest without a group is told to ask for a new invite. A guest sees the same Home without anything to create groups with, and the reminder of US8.7.
 
@@ -123,7 +124,7 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 - **FR-004** Signed-out readers of a link MUST NOT receive any claim or pool state.
 - **FR-005** Losing access releases the user's "reserved" claims; "bought" claims stay in the claimer's "My gifts" with title only: the title of that moment, whatever the owner writes later. Getting the access back does not bring a released claim back. A claim on something the owner removed is not released, because the access was not lost. Triggers: visibility change, a person or group removed from the audience, leaving or removal from a group, group deletion, share link reset.
 - **FR-008** When a pool organizer leaves, deletes their account or loses access (the FR-005 triggers), an open pool passes to the longest-standing active member, or is cancelled if there is none. A bought pool passes on too, but stays bought. A recipient who deletes their account cancels an open pool. Access to a pool means: being in its group, if it has one, and being able to read its item; for a free-text pool, being a connection of the recipient (the organizer always) or of the organizer. An item that its owner removed closes to nobody.
-- **FR-006** Invite and share tokens MUST be at least 128 random bits and revocable. Invite tokens are stored hashed. Share tokens are stored hashed for lookup and encrypted (app key) so the owner can copy the link again; "reset link" is a separate action that removes access granted through the old one. Removing a member revokes the group's active invites. Tokens travel in the URL fragment and request bodies, never in API paths.
+- **FR-006** Invite and share tokens MUST be at least 128 random bits and revocable. Invite tokens are stored hashed. Share tokens are stored hashed for lookup and encrypted (app key) so the owner can copy the link again; "reset link" is a separate action that removes access granted through the old one. Removing a member revokes the group's active invites. Tokens travel in the URL fragment and request bodies, never in API paths, nor in the address that Google and the sign-in server lead back to.
 
 ### Accounts and groups
 
@@ -163,7 +164,7 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 - **SC-002** An automated test calls every route (enumerated from the router) as list owner and as pool recipient, reads and writes, before and after claims and pledges, and finds identical status, headers (except date and request id) and bodies.
 - **SC-003** An access matrix test covers every visibility against owner, listed person, group member, former member, connection outside the audience, guest of the group, guest of another group, stranger, link holder and signed-out visitor, and the same for pools and events.
 - **SC-004** 50 parallel claims on a quantity-1 item produce exactly 1 success.
-- **SC-005** Lighthouse mobile on Home: performance and accessibility at least 90.
+- **SC-005** Lighthouse mobile on the welcome screen and on Home: performance and accessibility at least 90.
 - **SC-006** Running cost 0 USD per month at family scale (under 100 users).
 
 ## Edge cases
@@ -180,13 +181,15 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 
 - **Events and draws:** a draw that would tell the organizer a pair for certain is refused; a change of who takes part or of exclusions asks for a redraw and never tells whether the pairs respect it (US6).
 - **Home** uses only reads that other screens have, so it can tell nobody more than they do.
+- **Entry:** what was refused is said under its field, which gets the keyboard; a refused code is followed by a new one. Back from a code leads to signing in, because the form before it would send another letter at once.
 - **Link preview:** a paste fills the form at once and never changes what was typed; an unclear price (`1,299`) is left empty.
 - **Errors:** a refusal (4xx) is not asked again by itself.
 - **Offline:** the tab bar stays live; leaving a page gives up what was typed in it, as it does online.
 - **Back:** a list chosen on somebody's page takes the place of the last one in the history.
 - **Group icons:** the app offers ready ones; the API takes any short text, so older icons stay.
+- **Leaving:** signing out asks first, and tells a guest that it is for good.
 - **Tab bar:** its glass is denser than in the design (0.92 light, 0.88 dark), so that its labels keep a contrast of 4.5.
-- **Design against product:** where the canvas and this file differ, this file wins. An event's group and person stay as created, a guest has the same Home as everyone, an invite never shows the faces of members, and the app's longer warnings stay.
+- **Design against product:** where the canvas and this file differ, this file wins. An event's group and person stay as created, a guest has the same Home as everyone and a first tab called so, an invite never shows the faces of members, and the app's longer warnings stay.
 
 ## Assumptions
 

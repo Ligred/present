@@ -16,12 +16,19 @@ import { useOnline } from "./use-online.js";
 import { Covered } from "./use-page.js";
 import { Waking } from "./waking.js";
 
-/** `needsGroup`: the page shows nothing to a guest in no group, and does not say why itself. */
-export function Shell({ needsGroup = false }: { needsGroup?: boolean } = {}) {
+export function Shell({
+  needsGroup = false,
+  isAnonymous = false,
+}: {
+  /** The page shows nothing to a guest in no group, and does not say why itself. */
+  needsGroup?: boolean;
+  /** What the session says of a guest, until the server has answered. */
+  isAnonymous?: boolean;
+} = {}) {
   const online = useOnline();
   const asleep = useIsAsleep();
   // the first request creates the profile
-  useMe();
+  const me = useMe();
 
   return (
     <div className="min-h-dvh md:pl-20 lg:pl-58">
@@ -31,7 +38,7 @@ export function Shell({ needsGroup = false }: { needsGroup?: boolean } = {}) {
           <Page needsGroup={needsGroup} />
         </Content>
       </main>
-      <TabBar isCovered={!online || asleep} />
+      <TabBar isCovered={!online || asleep} isGuest={me.data?.isGuest ?? isAnonymous} />
     </div>
   );
 }

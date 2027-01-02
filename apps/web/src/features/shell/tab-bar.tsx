@@ -2,7 +2,6 @@ import { MenuTrigger } from "@ui-sdk/react/menu";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useIsGroupless } from "../../api/groups.js";
 import { useCreate } from "../create/use-create.js";
 import type { Action } from "../ui/action-face.js";
 import { DropMenu } from "../ui/action-menu.js";
@@ -19,18 +18,23 @@ const tabs = [
   { to: "/people", label: "nav.people", icon: "people" },
 ] as const;
 
+/** A guest makes only wishes and lists, on the screen of the lists; the rest leads on from Home. */
+const guestTabs = [
+  { to: "/", label: "nav.home", icon: "home" },
+  { to: "/gifting", label: "nav.guestGifting", icon: "gifting" },
+  { to: "/lists", label: "nav.guestLists", icon: "lists" },
+] as const;
+
 const roundButton =
   "flex size-13.5 items-center justify-center rounded-pill bg-ink text-bg shadow-fab *:transition-transform *:duration-250 *:ease-sheet active:*:rotate-90 disabled:opacity-40";
 const railButton =
   "mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-button bg-ink font-extrabold text-bg hover:bg-ink/85 disabled:opacity-40";
 
 /** A bar at the bottom of a phone; from 768 px on a rail of icons, and in a window one with words. */
-export function TabBar({ isCovered }: { isCovered: boolean }) {
+export function TabBar({ isCovered, isGuest }: { isCovered: boolean; isGuest: boolean }) {
   const { t } = useTranslation();
   const { actions, forms } = useCreate();
   const [open, setOpen] = useState(false);
-  // nothing can be made without an answer from the server, nor by a guest whose group is gone
-  const disabled = useIsGroupless() || isCovered;
   const label = t("add.title");
 
   return (
@@ -46,17 +50,18 @@ export function TabBar({ isCovered }: { isCovered: boolean }) {
           <span className="max-lg:hidden">{productName}</span>
         </p>
         <ul className="flex items-center justify-around px-1.5 py-2 md:flex-col md:items-stretch md:gap-1 md:px-3 md:py-4 lg:px-4">
-          {tabs.map((tab, index) => (
+          {(isGuest ? guestTabs : tabs).map((tab, index) => (
             <Fragment key={tab.to}>
               {/* in the middle of the bar, at the end of the rail: the keyboard goes as the eye does */}
-              {index === tabs.length / 2 && (
+              {!isGuest && index === tabs.length / 2 && (
                 <li className="md:hidden">
                   <button
                     type="button"
                     aria-label={label}
                     aria-haspopup="dialog"
                     className={roundButton}
-                    disabled={disabled}
+                    // nothing can be made without an answer from the server
+                    disabled={isCovered}
                     onClick={() => setOpen(true)}
                   >
                     <Icon name="add" />
@@ -75,12 +80,14 @@ export function TabBar({ isCovered }: { isCovered: boolean }) {
               </li>
             </Fragment>
           ))}
-          <li className="max-md:hidden">
-            <RailButton actions={actions} disabled={disabled} onPress={() => setOpen(true)}>
-              <Icon name="add" />
-              <span className="max-lg:sr-only">{label}</span>
-            </RailButton>
-          </li>
+          {!isGuest && (
+            <li className="max-md:hidden">
+              <RailButton actions={actions} disabled={isCovered} onPress={() => setOpen(true)}>
+                <Icon name="add" />
+                <span className="max-lg:sr-only">{label}</span>
+              </RailButton>
+            </li>
+          )}
         </ul>
       </nav>
       {/* hidden and not taken away, like the page, so a half-written wish is still there afterwards */}

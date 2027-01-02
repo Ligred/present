@@ -1,6 +1,15 @@
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 import { newEmail } from "./account.js";
-import { button, dialog, expectNoViolations, heading, picture, signUp, visitor } from "./people.js";
+import {
+  button,
+  dialog,
+  editProfile,
+  expectNoViolations,
+  heading,
+  picture,
+  signUp,
+  visitor,
+} from "./people.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
@@ -28,7 +37,7 @@ test("a name of only spaces does not pass any form (#38)", async ({ page, browse
   await button(page, "Створити акаунт").click();
   await page.getByLabel("Пошта").fill(newEmail());
   await page.getByLabel("Пароль").fill("a-password-123");
-  await expectRefused(page, "Ім’я", button(page, "Зареєструватися"));
+  await expectRefused(page, "Як тебе звати", button(page, "Отримати код"));
 
   await page.goto("/welcome");
   await signUp(page, "Оля");
@@ -41,13 +50,13 @@ test("a name of only spaces does not pass any form (#38)", async ({ page, browse
   await expect(heading(page, "🏡 Сім’я")).toBeVisible();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
-  const link = await dialog(page).getByLabel("Посилання").inputValue();
-  await page.goto("/profile");
+  const link = await dialog(page).getByLabel("Посилання", { exact: true }).inputValue();
+  await editProfile(page);
   await expectRefused(page, "Ім’я", button(page, "Зберегти"));
 
   const guest = await visitor(browser);
   await guest.goto(link);
-  await button(guest, "Продовжити як гість").click();
+  await button(guest, "Зайти як гість").click();
   await expect(button(guest, "Приєднатися")).toBeEnabled();
   await expectRefused(guest, "Ім’я", button(guest, "Приєднатися"));
 });

@@ -37,6 +37,8 @@ Open <http://localhost:5173> and choose "Увійти з поштою" ("Sign in
 | `bob@example.test` | Андрій: gives her a cup, runs a group gift and her birthday |
 | `carol@example.test` | Ірина: is invited to both events and has bought a gift |
 
+Signing in needs the internet, also here: the check against bots asks Cloudflare with its public test keys.
+
 To see two people at once, open the second one in a private window. For the size of a phone, use the device mode of the browser's developer tools. Codes sent by email are at <http://localhost:54324>.
 
 `pnpm db:stop` stops the database and keeps the data; `pnpm db:reset` empties it. After pulling new code, run `pnpm install` and `pnpm db:migrate` again.

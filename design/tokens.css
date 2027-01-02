@@ -71,6 +71,7 @@
   --animate-shake: shake 400ms;
   --animate-shimmer: shimmer 1.3s linear infinite;
   --animate-breathe: breathe 3s ease-in-out infinite;
+  --animate-drift: drift 14s ease-in-out infinite alternate;
   --animate-flip: flip 700ms var(--ease-spring) backwards;
   /* forwards too, because a piece ends unseen */
   --animate-confetti: confetti 1.5s var(--ease-sheet) both;
@@ -132,6 +133,11 @@
   @keyframes shimmer {
     to {
       transform: translateX(100%);
+    }
+  }
+  @keyframes drift {
+    to {
+      transform: scale(1.09);
     }
   }
   @keyframes breathe {

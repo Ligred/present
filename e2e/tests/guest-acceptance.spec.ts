@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { emailCode, newEmail } from "./account.js";
+import { accountSession, authServer, emailCode, newEmail, password, session } from "./account.js";
 import { localSupabase } from "./local-supabase.js";
 
 // T014 acceptance against the real auth server: a guest's own token is refused group creation,
@@ -9,47 +9,15 @@ import { localSupabase } from "./local-supabase.js";
 
 test.use({ locale: "uk-UA", storageState: { cookies: [], origins: [] } });
 
-const password = "a-password-123";
-// the token Cloudflare's always-pass test keys produce and accept
-const captchaToken = `${"X".repeat(4)}.DUMMY.TOKEN.${"X".repeat(4)}`;
-
 interface Person {
   id: string;
   token: string;
-}
-
-interface Session {
-  access_token: string;
-  refresh_token: string;
-  user: { id: string };
 }
 
 interface Member {
   displayName: string;
   role: string;
   isGuest: boolean;
-}
-
-/** A call to the local auth server, made the way the browser's client makes it. */
-function authServer(method: string, path: string, body: object, token?: string) {
-  const { url, publishableKey } = localSupabase();
-  return fetch(`${url}/auth/v1/${path}`, {
-    method,
-    headers: {
-      apikey: publishableKey,
-      "content-type": "application/json",
-      ...(token && { authorization: `Bearer ${token}` }),
-    },
-    // the client sends the CAPTCHA token with every POST; the server checks it where it applies
-    body: JSON.stringify(
-      method === "POST" ? { ...body, gotrue_meta_security: { captcha_token: captchaToken } } : body,
-    ),
-  });
-}
-
-async function session(response: Response): Promise<Session> {
-  expect(response.status).toBe(200);
-  return (await response.json()) as Session;
 }
 
 /** Whether the auth server still has the user, asked with the server-only key. */
@@ -61,15 +29,8 @@ async function authUserStatus(id: string) {
   return response.status;
 }
 
-/** A confirmed email account, signed in. */
 async function register(name: string) {
-  const email = newEmail();
-  const signedUp = await authServer("POST", "signup", { email, password, data: { name } });
-  expect(signedUp.status).toBe(200);
-  const code = await emailCode(email);
-  const signedIn = await session(
-    await authServer("POST", "verify", { type: "email", email, token: code }),
-  );
+  const { email, session: signedIn } = await accountSession(name);
   return { id: signedIn.user.id, token: signedIn.access_token, email };
 }
 
@@ -244,7 +205,7 @@ test("a guest sees the group and its people, and no administration", async ({ pa
   const invite = await newInvite(request, owner, id);
 
   await page.goto(`/invite#${invite.token}`);
-  await button(page, "Продовжити як гість").click();
+  await button(page, "Зайти як гість").click();
   await page.getByLabel("Ім’я").fill("Гість Петро");
   await button(page, "Приєднатися").click();
 

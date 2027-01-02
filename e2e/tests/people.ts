@@ -46,6 +46,26 @@ export const pickNames = (page: Page, field: "Кого кличемо" | "Хто
 export const pickList = (page: Page, title: string) =>
   pick(page, "Список", (sheet) => sheet.getByRole("radio", { name: title }).check());
 
+/** Opens what a row of the profile changes. */
+export const openSetting = (page: Page, row: string) => button(page, new RegExp(`^${row}`)).click();
+
+export async function editProfile(page: Page) {
+  await page.goto("/profile");
+  await openSetting(page, "Ім’я та фото");
+}
+
+/** One half of a birthday, in the profile. */
+export const birthday = (page: Page, part: "День" | "Місяць") =>
+  page.getByRole("combobox", { name: part, exact: true });
+
+/** Chooses a theme or a language on the profile, which applies at once. */
+export async function setPreference(page: Page, row: string, value: string) {
+  await openSetting(page, row);
+  await chip(page, value).check();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+}
+
 export async function signUp(page: Page, name: string) {
   const email = newEmail();
   await register(page, email, "a-password-123", name);
@@ -59,9 +79,9 @@ let visitors = 0;
  * Another person in their own browser profile and at their own address, because opening
  * invites is limited per address.
  */
-export async function visitor(browser: Browser) {
+export async function visitor(browser: Browser, locale = "uk-UA") {
   const context = await browser.newContext({
-    locale: "uk-UA",
+    locale,
     storageState: { cookies: [], origins: [] },
   });
   visitors += 1;
@@ -109,7 +129,7 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   await friend.goto(await page.getByLabel("Посилання", { exact: true }).inputValue());
-  await button(friend, "Увійти або зареєструватися").click();
+  await button(friend, "Увійти або зареєструватись").click();
   await signUp(friend, name);
   await button(friend, "Приєднатися").click();
   await expect(heading(friend, "🏡 Сім’я")).toBeVisible();
@@ -135,7 +155,7 @@ export async function party(owner: Page, browser: Browser) {
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
   await second.goto(await owner.getByLabel("Посилання", { exact: true }).inputValue());
-  await button(second, "Увійти або зареєструватися").click();
+  await button(second, "Увійти або зареєструватись").click();
   await signUp(second, "Ірина");
   await button(second, "Приєднатися").click();
   await expect(heading(second, "🏡 Сім’я")).toBeVisible();
@@ -143,14 +163,17 @@ export async function party(owner: Page, browser: Browser) {
   return { first, second };
 }
 
-/** A call to the API as whoever is signed in on the page. */
-export async function call(page: Page, method: string, path: string, data?: object) {
-  const token = await page.evaluate(() => {
+/** What proves who is signed in on the page. */
+export const accessToken = (page: Page) =>
+  page.evaluate(() => {
     const key = Object.keys(localStorage).find((name) => name.endsWith("-auth-token")) ?? "";
     return (JSON.parse(localStorage.getItem(key) ?? "{}") as { access_token?: string })
       .access_token;
   });
-  const headers = { authorization: `Bearer ${token}` };
+
+/** A call to the API as whoever is signed in on the page. */
+export async function call(page: Page, method: string, path: string, data?: object) {
+  const headers = { authorization: `Bearer ${await accessToken(page)}` };
   const answer = await page.request.fetch(`/api/${path}`, { method, headers, data });
   expect(answer.ok(), `${method} ${path}: ${await answer.text()}`).toBe(true);
   return JSON.parse((await answer.text()) || "{}") as { id: string; token: string };

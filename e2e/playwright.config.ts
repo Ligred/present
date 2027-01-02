@@ -4,6 +4,13 @@ import { localSupabase } from "./tests/local-supabase.js";
 const baseURL = "http://localhost:4173";
 const apiPort = "3199";
 const supabase = localSupabase();
+const web = {
+  API_PORT: apiPort,
+  VITE_SUPABASE_URL: supabase.url,
+  VITE_SUPABASE_PUBLISHABLE_KEY: supabase.publishableKey,
+  // Cloudflare's published always-pass test site key
+  VITE_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+};
 const wide = /\.desktop\.spec\.ts$/;
 const storageState = "e2e/test-results/signed-in.json";
 
@@ -62,13 +69,16 @@ export default defineConfig({
       command: "vp run web#build && vp run web#preview --port 4173 --strictPort",
       cwd: "..",
       url: baseURL,
-      env: {
-        API_PORT: apiPort,
-        VITE_SUPABASE_URL: supabase.url,
-        VITE_SUPABASE_PUBLISHABLE_KEY: supabase.publishableKey,
-        // Cloudflare's published always-pass test site key
-        VITE_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
-      },
+      env: web,
+      reuseExistingServer: false,
+    },
+    // the same app with Google switched on, for google.spec
+    {
+      command:
+        "vp run web#build --outDir dist-google && vp run web#preview --outDir dist-google --port 4174 --strictPort --bypass-lock",
+      cwd: "..",
+      url: "http://localhost:4174",
+      env: { ...web, VITE_GOOGLE_SIGN_IN: "true" },
       reuseExistingServer: false,
     },
   ],

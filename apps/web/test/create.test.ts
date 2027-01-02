@@ -50,7 +50,8 @@ it("everything can be made by an account, a wish and a list by a guest (#16)", (
   expect(offered()).toEqual([item, list]);
 });
 
-const bar = (isCovered = false) => renderToStaticMarkup(createElement(TabBar, { isCovered }));
+const bar = (isCovered = false, isGuest = false) =>
+  renderToStaticMarkup(createElement(TabBar, { isCovered, isGuest }));
 
 it("the create button is in the middle of the bar of a phone and last on the rail (#16)", () => {
   const html = bar();
@@ -69,10 +70,15 @@ it("the create button is in the middle of the bar of a phone and last on the rai
   expect(rail).toContain(`>${title}</span>`);
 });
 
-it("nothing can be made without a connection, nor by a guest whose group is gone", () => {
+it("nothing can be made without a connection", () => {
   const disabled = (html: string) => html.match(/ disabled=""/g)?.length ?? 0;
   expect(disabled(bar())).toBe(0);
   expect(disabled(bar(true))).toBe(2);
-  Object.assign(reads, { me: { isGuest: true }, groups: [] });
-  expect(disabled(bar())).toBe(2);
+});
+
+it("a guest has three tabs and nothing to make, with a connection or without (#25)", () => {
+  for (const isCovered of [false, true]) {
+    const html = bar(isCovered, true);
+    expect(stops(html)).toEqual(["link to /", "link to /gifting", "link to /lists"]);
+  }
 });

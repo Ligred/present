@@ -67,7 +67,7 @@ test("an existing account signs in from the invitation and joins; a member reope
 
   const friend = await fresh(browser);
   await friend.goto(link);
-  await button(friend, "Увійти або зареєструватися").click();
+  await button(friend, "Увійти або зареєструватись").click();
   await signIn(friend, email, password);
   await expect(friend).toHaveURL(link);
   await button(friend, "Приєднатися").click();
@@ -75,8 +75,13 @@ test("an existing account signs in from the invitation and joins; a member reope
   await expect(row(friend, "Андрій")).toContainText("Учасник");
 
   // members who open the link again only open the group, and use no place
-  await joinBy(friend, link, "Сім’я");
-  await joinBy(page, link, "Сім’я");
+  for (const member of [friend, page]) {
+    await member.goto(link);
+    await expect(heading(member, "Ти вже в групі «Сім’я»")).toBeVisible();
+    await expect(button(member, "Приєднатися")).toHaveCount(0);
+    await member.getByRole("link", { name: "Відкрити групу" }).click();
+    await expect(heading(member, "🏡 Сім’я")).toBeVisible();
+  }
   await expect(row(page, "Андрій")).toContainText("Учасник");
   await expect(page.getByText(/^Діє ще 7 днів, 1 вхід$/)).toBeVisible();
 });
@@ -92,8 +97,8 @@ test("a revoked invitation lets nobody in", async ({ page, browser }) => {
 
   const visitor = await fresh(browser);
   await visitor.goto(link);
-  await expect(visitor.getByText("Запрошення не діє")).toBeVisible();
-  await expect(button(visitor, "Продовжити як гість")).toHaveCount(0);
+  await expect(visitor.getByText("Запрошення вже не діє")).toBeVisible();
+  await expect(button(visitor, "Зайти як гість")).toHaveCount(0);
 });
 
 /** The role is chosen in a sheet of its own (#22). */

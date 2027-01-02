@@ -8,6 +8,7 @@ import {
   type ReaderWishlist,
 } from "@present/contracts";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { Database } from "../../src/database/database.js";
 import { startApi, type Person } from "./api-app.js";
 
 // cspell:ignore datname
@@ -281,6 +282,64 @@ describe("starting a pool (US5.1)", () => {
     ]);
     expect((await api.call("GET", `items/${wish}/pool-invitees`, mother)).status).toBe(404);
     expect((await api.call("GET", `items/${wish}/pool-invitees`, guest)).status).toBe(403);
+  });
+});
+
+describe("a pool among others (#23)", () => {
+  const faces = async (who: Person) =>
+    (await mine(who)).map((pool) => pool.faces.map((face) => face.displayName));
+
+  it("names who runs it and shows up to three faces, whoever came first", async () => {
+    const { taras, andrii, mother, poolId, groupId } = await pooled();
+    const ira = await api.person("Ірина");
+    await join(groupId, ira);
+    const invited = await api.call("POST", `pools/${poolId}/members`, taras, { people: [ira.id] });
+    expect(invited.status).toBe(201);
+
+    for (const who of [taras, andrii, mother, ira]) {
+      const [pool] = await mine(who);
+      expect(pool?.organizer).toEqual({
+        userId: taras.id,
+        displayName: "Тарас",
+        avatarUrl: null,
+      });
+      expect(pool?.faces.map((face) => face.userId).toSorted()).toEqual(
+        ids(taras, andrii, mother).toSorted(),
+      );
+    }
+  });
+
+  it("shows nobody who has left it, and who runs it after them", async () => {
+    const { taras, andrii, mother, poolId, listId } = await pooled();
+    await pledged(andrii, poolId, 170000);
+    await receive(taras, poolId, andrii);
+    expect((await leave(andrii, poolId)).status).toBe(204);
+    expect((await faces(taras)).map((names) => names.toSorted())).toEqual([["Мама", "Тарас"]]);
+
+    expect((await leave(taras, poolId)).status).toBe(204);
+    const [pool] = await mine(mother);
+    expect(pool).toMatchObject({ organizing: true, organizer: { userId: mother.id } });
+    expect(pool?.faces.map((face) => face.userId)).toEqual([mother.id]);
+    expect((await seen(mother, listId))?.pool?.mine?.faces).toEqual(pool?.faces);
+    // who has left is told no more than a stranger to it
+    expect((await seen(andrii, listId))?.pool).toEqual({ mine: null });
+  });
+
+  it("is read in as many queries for many pools and people as for one", async () => {
+    const { olya, taras, andrii, mother } = await pooled();
+    const queries = vi.spyOn(api.app.get(Database).db.$client, "unsafe");
+    const count = async () => {
+      queries.mockClear();
+      await mine(taras);
+      return queries.mock.calls.length;
+    };
+    const one = await count();
+    for (const title of ["Квиток", "Торт", "Кулі"]) {
+      await started(taras, { recipientId: olya.id, title, people: ids(andrii, mother) });
+    }
+    expect(await mine(taras)).toHaveLength(4);
+    expect(await count()).toBe(one);
+    queries.mockRestore();
   });
 });
 

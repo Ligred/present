@@ -9,8 +9,10 @@ import {
 } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { returnPath } from "./auth/return-path.js";
-import { hasSession } from "./auth/supabase.js";
+import { hasSession, readSession } from "./auth/supabase.js";
 import { AuthScreen } from "./features/auth/auth-screen.js";
+import { loadPending, savePending } from "./features/auth/flow.js";
+import { comeBack, isFromGoogle } from "./features/auth/google.js";
 import { EventScreen } from "./features/events/event-screen.js";
 import { EventsScreen } from "./features/events/events-screen.js";
 import { NewEvent } from "./features/events/new-event.js";
@@ -26,19 +28,34 @@ import { NotFound } from "./features/shell/not-found.js";
 import { OpenPage } from "./features/shell/offline.js";
 import { Shell } from "./features/shell/shell.js";
 import { usePage } from "./features/shell/use-page.js";
+import { Loading } from "./features/ui/loading.js";
 import { CreateScreen } from "./features/create/create-screen.js";
 import { ListScreen } from "./features/wishlists/list-screen.js";
 import { ListsScreen } from "./features/wishlists/lists-screen.js";
 import { PersonLists } from "./features/wishlists/person-lists.js";
 import { SharedScreen } from "./features/wishlists/shared-screen.js";
 
-const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: () => <NotFound /> });
+const rootRoute = createRootRoute({
+  beforeLoad: async ({ location }) => {
+    if (isFromGoogle(location)) throw redirect({ ...(await comeBack(location)), replace: true });
+    // the code of a sign-in that was finished elsewhere, as in another tab, is not asked for any
+    // more; a guest may still be waiting for one
+    if (loadPending().step === "welcome") return;
+    const session = await readSession();
+    if (session && session !== "asleep" && !session.user.is_anonymous) savePending("welcome", "");
+  },
+  // for what keeps every screen waiting, such as the answer of Google
+  pendingComponent: () => (
+    <main className="mx-auto max-w-sm p-6">
+      <Loading shape="form" titled />
+    </main>
+  ),
+  component: Outlet,
+  notFoundComponent: () => <NotFound />,
+});
 
 /** Names the tab for a page outside the shell, which has a heading of its own. */
-const named = (
-  title: "auth.signIn.title" | "join.title" | "shared.title",
-  Page: () => React.ReactNode,
-) =>
+const named = (title: "auth.title" | "join.title" | "shared.title", Page: () => React.ReactNode) =>
   function Named() {
     usePage(useTranslation().t(title));
     return <Page />;
@@ -58,7 +75,7 @@ const welcomeRoute = createRoute({
   beforeLoad: async ({ search }) => {
     if (await hasSession()) throw redirect({ href: returnPath(search.return) });
   },
-  component: named("auth.signIn.title", Welcome),
+  component: named("auth.title", Welcome),
 });
 
 function Welcome() {
@@ -72,7 +89,10 @@ const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
   beforeLoad: async ({ location }) => {
-    if (await hasSession()) return;
+    const session = await readSession();
+    if (session) {
+      return { isAnonymous: session !== "asleep" && session.user.is_anonymous === true };
+    }
     const back = returnPath(location.href);
     throw redirect({ to: "/welcome", search: back === "/" ? {} : { return: back } });
   },
@@ -84,7 +104,8 @@ const openWithoutGroup = ["/", "/profile"];
 
 function App() {
   const path = useMatches({ select: (matches) => matches.at(-1)?.fullPath ?? "/" });
-  return <Shell needsGroup={!openWithoutGroup.includes(path)} />;
+  const { isAnonymous } = appRoute.useRouteContext();
+  return <Shell needsGroup={!openWithoutGroup.includes(path)} isAnonymous={isAnonymous} />;
 }
 
 const page = <Path extends string>(path: Path, component: () => React.ReactNode) =>

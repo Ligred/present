@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useList, useListsOf } from "../../api/wishlists.js";
 import { daysLeft, nextBirthday } from "../groups/birthday.js";
+import { useDayWords } from "../groups/person-line.js";
 import { Icon } from "../shell/icons.js";
 import { useToday } from "../shell/use-today.js";
 import { Avatar } from "../ui/avatar.js";
@@ -51,16 +52,6 @@ export function NextBirthday({ person }: { person: Person }) {
   );
 }
 
-function useDayWords() {
-  const { i18n } = useTranslation();
-  const format = new Intl.DateTimeFormat(i18n.language, {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
-  return (date: number) => format.format(date);
-}
-
 /** What waits on the list that the link opens. */
 function useWishes({ userId }: Person) {
   const { t } = useTranslation();
@@ -93,7 +84,7 @@ const picturesOf = (items: ReaderItem[]) =>
 function Collage({ covers }: { covers: string[] }) {
   return (
     <span
-      className={`absolute inset-0 grid gap-0.5 ${covers.length > 1 ? "grid-cols-[1.5fr_1fr]" : ""} ${covers.length > 2 ? "grid-rows-2" : ""}`}
+      className={`absolute inset-0 grid animate-drift gap-0.5 ${covers.length > 1 ? "grid-cols-[1.5fr_1fr]" : ""} ${covers.length > 2 ? "grid-rows-2" : ""}`}
     >
       {covers.map((url, index) => (
         <Photo

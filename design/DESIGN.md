@@ -17,6 +17,8 @@ The gifts are the interface. Screens are white (or near-black), buttons are ink,
 
 Badges and controls laid over a photo stay white with dark text in both themes. Each person's avatar has its own colour; it never spreads to the rest of the screen. Secret Santa is the one screen with a full colour ground (`#7a1f2b`, the same in both themes, while the bar and whatever opens over it keep the theme): it is the screen of whoever takes part in a drawn event. Its organizer draws on a white one and goes from there to their own card.
 
+The nine gifts of the entry screens ([apps/web/public/gifts](../apps/web/public/gifts)) are this project's own drawings; nothing in them comes from elsewhere.
+
 ## Type
 
 Manrope, self-hosted so the installed app works offline. Weights 500 to 800. Screen titles are 2rem, 800, tight tracking. Prices are 800.
@@ -100,7 +102,7 @@ Hover, only where there is a pointer: rows and pick rows tint `soft`, cards lift
 - Sheets, windows and dialogs take focus when they open, keep Tab inside, close on Esc and give focus back to the button that opened them. On Android the system Back button closes them too.
 - Safe area: the tab bar, sheets and toasts add `env(safe-area-inset-*)`; full height is `100dvh`.
 - Toasts sit under the header on a phone, so Back and the menu stay free.
-- A wish without a photo shows the `soft` placeholder with a gift icon and the name, in the tile, the wish window, list covers and pools.
+- A wish without a photo shows the `soft` placeholder with a gift icon and the name, in the tile, the wish window and list covers; a pool says “Без фото” there, because its name stands right under it.
 - Names of wishes, people and groups are cut after two lines.
 - Text never declines a person's name and never assumes gender: “Список: Оля”, “Отримувач: Андрій”, “Гроші передано”, “Поза збором”.
 - In a confirm dialog the two buttons say different things: “Залишити” beside “Відкликати”, “Скасувати подію” or “Скасувати збір”.
@@ -112,7 +114,7 @@ Hover, only where there is a pointer: rows and pick rows tint `soft`, cards lift
 
 - A link reader (signed in, no shared group) sees that one list only: no other lists, pools, giver names or birthday, and the only action is “Подарую це”. After signing in from a link they land back on it.
 - “Поділитися” on a list that is not public asks “Зробити список доступним за посиланням?” first.
-- A guest never leaves their group: every route to home, events, people or another group leads to the group home; “Я дарую” shows only gifts inside the group.
+- A guest has three tabs, Home, “Я дарую” and “Мої списки”, and the same Home as everyone; people, each of their groups and events are reached from it. They never meet a control that the server would refuse.
 - Someone not invited to a pool sees “Купують разом”, with no faces and no sums.
 - A person’s or group’s “⋯” opens the menu of exactly that person or group. An admin cannot change roles.
 

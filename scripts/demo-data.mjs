@@ -61,13 +61,13 @@ async function list(owner, title, wishes) {
   }
   return ids;
 }
-const [cup, camera, plaid] = await list(olya, "День народження", [
+const [cup, camera, plaid, game] = await list(olya, "День народження", [
   ["Чашка ручної роботи", "cup", 650],
   ["Камера миттєвого друку", "camera", 6500],
   ["Вовняний плед", "plaid", 1800],
   ["Настільна гра", "game", 1200],
 ]);
-await list(andrii, "Хочу", [
+const [sneakers] = await list(andrii, "Хочу", [
   ["Кросівки", "sneakers", 4200],
   ["Навушники", "headphones", 5400],
 ]);
@@ -80,11 +80,13 @@ const claim = (who, itemId, values) =>
   who.call("PUT", `items/${itemId}/claim`, { quantity: 1, showName: false, ...values });
 await claim(andrii, cup, { status: "reserved" });
 await claim(friend, plaid, { status: "bought" });
+await claim(olya, sneakers, { status: "reserved" });
 
 const pool = { target: uah(6500), groupId, people: [friend.id] };
 const { id: poolId } = await andrii.call("POST", "pools", { itemId: camera, ...pool });
 await andrii.call("PUT", `pools/${poolId}/pledge`, { amountMinor: 200_000 });
 await friend.call("PUT", `pools/${poolId}/pledge`, { amountMinor: 150_000 });
+await andrii.call("PUT", `pools/${poolId}/members/${friend.id}/received`, { received: true });
 
 const birthday = await andrii.call("POST", "events", {
   type: "occasion",
@@ -100,6 +102,14 @@ await andrii.call("POST", "pools", {
   title: "Квиток на концерт",
   eventId: birthday.id,
   ...pool,
+});
+// a wish from a list, which somebody else organizes
+await friend.call("POST", "pools", {
+  ...pool,
+  itemId: game,
+  target: uah(1200),
+  eventId: birthday.id,
+  people: [andrii.id],
 });
 const santa = await olya.call("POST", "events", {
   type: "secret_santa",

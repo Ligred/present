@@ -74,11 +74,12 @@ async function start(databasePort: number, authUrl?: string) {
   app.setGlobalPrefix("api");
   await app.listen(0, "127.0.0.1");
   const base = await app.getUrl();
+  // an empty one is somebody signed out, who sends none
   return async (bearer?: string, method = "GET", path = "me") => {
     const response = await fetch(`${base}/api/${path}`, {
       method,
       headers: {
-        authorization: `Bearer ${bearer ?? (await token(issuer))}`,
+        ...(bearer !== "" && { authorization: `Bearer ${bearer ?? (await token(issuer))}` }),
         "content-type": "application/json",
       },
       ...(method !== "GET" && { body: "{}" }),

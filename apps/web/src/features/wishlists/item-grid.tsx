@@ -1,8 +1,9 @@
-import type { Item } from "@present/contracts";
+import type { Item, PersonCard } from "@present/contracts";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "../shell/icons.js";
 import type { Face } from "../ui/avatar.js";
+import { Faces } from "../ui/faces.js";
 import { Rising } from "../ui/rising.js";
 import { Sheet } from "../ui/sheet.js";
 import { tilePhoto, tiles } from "../ui/tiles.js";
@@ -32,6 +33,8 @@ export function ItemGrid<Wish extends Item>({
 export interface TileMark {
   tone: "mine" | "taken" | "left";
   label: string;
+  /** Who buys it together with the reader. */
+  faces?: PersonCard[];
 }
 
 /** An owner is shown the wish alone: how it stands has no way in here (FR-002). */
@@ -58,6 +61,7 @@ export function Tile({ item, mark, own }: { item: Item } & Whose) {
           <Badge
             className={`top-2.5 ${mark.tone === "mine" ? "bg-ok text-white" : "bg-badge text-on-badge"}`}
             icon={mark.tone === "mine" ? "check" : undefined}
+            faces={mark.faces}
           >
             {mark.label}
           </Badge>
@@ -79,16 +83,24 @@ export function Tile({ item, mark, own }: { item: Item } & Whose) {
 const Badge = ({
   className,
   icon,
+  faces,
   children,
 }: {
   className: string;
   icon: IconName | undefined;
+  faces?: PersonCard[] | undefined;
   children: string;
 }) => (
   <span
     className={`absolute left-2.5 flex max-w-[calc(100%-1.25rem)] animate-pop items-center gap-1 rounded-button px-2.5 py-1 text-caption font-extrabold [&>svg]:size-3.5 ${className}`}
   >
     {icon && <Icon name={icon} />}
+    {/* the edge between two faces has the color of the badge */}
+    {faces && (
+      <span className="-ml-1 [--bg:white]">
+        <Faces people={faces} tiny />
+      </span>
+    )}
     <span className="line-clamp-2 min-w-0 break-words">{children}</span>
   </span>
 );

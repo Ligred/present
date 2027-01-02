@@ -1,12 +1,13 @@
 import type { Me } from "@present/contracts";
 import i18next from "i18next";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { initReactI18next } from "react-i18next";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { KeepAccess } from "../src/features/account/keep-access.js";
-import { forgetUpgrade, useUpgrade } from "../src/features/account/use-upgrade.js";
+import { forgetUpgrade, keepShown, useUpgrade } from "../src/features/account/use-upgrade.js";
 import { ProfileScreen } from "../src/features/profile/profile-screen.js";
+import type { Sheet } from "../src/features/ui/sheet.js";
 import { uk } from "../src/i18n/uk.js";
 
 // T065, US8.5-8.7: a guest saves their access. The hook is the real one, run by a React of a few
@@ -20,7 +21,7 @@ const auth = vi.hoisted(() => ({
   refreshSession: vi.fn(),
 }));
 const client = vi.hoisted(() => ({ invalidateQueries: vi.fn(), resetQueries: vi.fn() }));
-const account = vi.hoisted(() => ({ me: undefined as unknown }));
+const account = vi.hoisted(() => ({ me: undefined as unknown, googleFault: "" }));
 
 vi.mock("react", async (original) => ({
   ...(await original<object>()),
@@ -44,11 +45,18 @@ vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<object>()),
   useRouter: () => ({}),
   useCanGoBack: () => false,
+  useLocation: () => account.googleFault,
   Link: () => null,
 }));
 const toast = vi.hoisted(() => ({ say: vi.fn() }));
 vi.mock("../src/toast.js", async (original) => ({ ...(await original<object>()), ...toast }));
 vi.mock("../src/features/profile/install.js", () => ({ Install: () => null }));
+// without a page there is nowhere to draw what lies over it
+vi.mock("../src/features/ui/sheet.js", async (original) => ({
+  ...(await original<object>()),
+  Sheet: ({ open, children }: ComponentProps<typeof Sheet>) =>
+    open ? children(() => undefined) : null,
+}));
 vi.mock("../src/auth/supabase.js", () => ({ supabase: { auth }, readSession: async () => null }));
 
 const key = "present.upgrade";
@@ -76,6 +84,8 @@ const askCode = async () => {
   type({ email, password });
   await upgrade().submit();
 };
+/** The sheet was open at that step when the page was read anew. */
+const wasOpen = (at: string = email) => keepShown({ step: "code", email: at });
 
 beforeAll(async () => {
   await i18next.use(initReactI18next).init({
@@ -103,9 +113,9 @@ describe("the step with the code", () => {
   it("shows the address, survives a reload, and keeps the password nowhere (US8.7)", async () => {
     await askCode();
     expect(upgrade()).toMatchObject({ step: "code", askPassword: false, busy: false });
-    expect(screen()).toContain(email);
     expect([...stored]).toEqual([[key, email]]);
 
+    wasOpen();
     reload();
     expect(upgrade()).toMatchObject({ step: "code", askPassword: true, values: { email } });
     const html = screen();
@@ -143,12 +153,14 @@ describe("the step with the code", () => {
 
     auth.updateUser.mockResolvedValueOnce(no("over_email_send_rate_limit", 429));
     await upgrade().resend();
-    expect(upgrade()).toMatchObject({ error: "auth.errors.tooMany" });
-    expect(toast.say).not.toHaveBeenCalled();
+    expect(upgrade()).toMatchObject({ error: "auth.errors.tooMany", resent: false });
     await upgrade().resend();
-    expect(upgrade()).toMatchObject({ step: "code", error: undefined });
+    expect(upgrade()).toMatchObject({ step: "code", error: undefined, resent: true });
     expect(auth.updateUser).toHaveBeenLastCalledWith({ email });
-    expect(toast.say.mock.calls).toEqual([["resent"]]);
+    wasOpen();
+    // in the sheet itself, over which nothing else is said
+    expect(screen()).toContain(uk.toast.resent);
+    expect(toast.say).not.toHaveBeenCalled();
   });
 
   it("another address starts anew: no old code, no old address after a reload", async () => {
@@ -169,6 +181,7 @@ describe("the step with the code", () => {
     await upgrade().submit();
     expect(upgrade()).toMatchObject({ verified: true, askPassword: true });
     expect(upgrade().error).toBe("auth.errors.weakPassword");
+    wasOpen();
     const html = screen();
     expect(html).toContain(uk.account.newPassword);
     for (const text of [uk.auth.code, uk.auth.resend, uk.account.otherEmail])
@@ -222,6 +235,7 @@ describe("the step with the code", () => {
   it("shows a long or odd address as text", () => {
     const odd = `<img src=x>${"a".repeat(240)}@example.test`;
     stored.set(key, odd);
+    wasOpen(odd);
     const html = screen();
     expect(html).not.toContain("<img");
     expect(html).toMatch(/<p class="break-words[^>]*>[^<]*a{240}@example\.test/);
@@ -241,7 +255,7 @@ describe("an address that somebody took while the letter was on its way (US8.6)"
     await askCode();
     auth.updateUser.mockResolvedValue(no("email_exists"));
     await upgrade().resend();
-    expect(toast.say).not.toHaveBeenCalled();
+    expect(upgrade().resent).toBe(false);
   });
 
   it("the password of that account is not offered for a new one", async () => {
@@ -253,12 +267,74 @@ describe("an address that somebody took while the letter was on its way (US8.6)"
   });
 });
 
+describe("the sheet after a reload (#25)", () => {
+  const opens = (step: Parameters<typeof keepShown>[0]["step"]) => {
+    keepShown({ step, email });
+    reload();
+    return screen();
+  };
+
+  it("is closed for who had not opened it, and the banner leads to it", () => {
+    const html = screen();
+    expect(html).toContain(uk.account.guest);
+    expect(html).not.toContain(uk.account.keepHint);
+    // also for who closed it while a code is on its way
+    stored.set(key, email);
+    reload();
+    expect(upgrade().step).toBe("code");
+    expect(screen()).not.toContain(uk.auth.code);
+  });
+
+  it("is open at the same step", () => {
+    const ways = opens("ways");
+    expect(ways).toContain(uk.account.keepHint);
+    expect(ways).toContain(uk.account.byEmail);
+    // not switched on, so not offered (#51)
+    expect(ways).not.toContain("Google");
+
+    const byEmail = opens("email");
+    expect(byEmail).toContain(`value="${email}"`);
+    expect(byEmail).toContain(uk.account.sendCode);
+
+    const exists = opens("exists");
+    expect(exists).toContain(uk.account.exists);
+    expect(exists).toContain(uk.account.merge);
+    expect(upgrade()).toMatchObject({ step: "exists", values: { email, password: "" } });
+  });
+
+  it("explains that the account of Google is there already, and moves into it (US8.6)", () => {
+    vi.stubEnv("VITE_GOOGLE_SIGN_IN", "true");
+    account.googleFault = "taken";
+    const taken = opens("ways");
+    for (const text of [uk.account.exists, uk.account.existsHint, uk.account.mergeGoogle])
+      expect(taken).toContain(text);
+    // another one can still be added
+    expect(taken).toContain(uk.account.google);
+
+    account.googleFault = "cancelled";
+    for (const step of ["ways", "exists"] as const) {
+      const html = opens(step);
+      expect(html).toContain(uk.auth.googleFault.cancelled);
+      expect(html.includes(uk.account.exists)).toBe(step === "exists");
+    }
+    account.googleFault = "";
+    vi.unstubAllEnvs();
+  });
+
+  it("tells the next person nothing", () => {
+    keepShown({ step: "email", email });
+    forgetUpgrade();
+    expect(stored.size).toBe(0);
+  });
+});
+
 describe("another address, asked for before the server has answered", () => {
   it("a letter that is sent meanwhile does not bring the old step back", async () => {
     await askCode();
     let answer: (sent: typeof ok) => void = () => undefined;
     auth.updateUser.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const sending = upgrade().resend();
+    wasOpen();
     // only what can be pressed is pressed
     const isOpen = !/<button[^>]*disabled=""[^>]*>Інша пошта/.test(screen());
     if (isOpen) upgrade().changeEmail();
@@ -287,6 +363,7 @@ describe("the profile once the code is accepted but the password is not saved", 
     auth.updateUser.mockResolvedValue(no("weak_password"));
     type({ code: "123456" });
     await upgrade().submit();
+    wasOpen();
     reload();
     account.me = me;
     expect(screen(ProfileScreen)).toContain(uk.account.newPassword);

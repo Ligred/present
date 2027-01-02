@@ -3,14 +3,18 @@ import { confirm, emailCode, newEmail, register, signIn } from "./account.js";
 import {
   addWish,
   befriend,
+  birthday,
   button,
   dialog,
+  editProfile,
   expectNoViolations,
   expectTold,
   heading,
   newList,
   openList,
+  openSetting,
   picture,
+  setPreference,
   signUp,
   visitor,
 } from "./people.js";
@@ -29,18 +33,18 @@ test("name, birthday, theme and language are kept, and others see the new name",
   const friend = await visitor(browser);
   await befriend(page, friend, "Андрій");
 
-  await page.goto("/profile");
-  await page.getByLabel("Ім’я").fill("Ольга");
+  await editProfile(page);
+  await page.getByLabel("Ім’я", { exact: true }).fill("Ольга");
   // half a date, or one that no year has, is not lost without a word
-  await page.getByLabel("День", { exact: true }).selectOption("31");
+  await birthday(page, "День").selectOption("31");
   await button(page, "Зберегти").click();
   await expect(page.getByRole("alert")).toHaveText("Обери і день, і місяць.");
-  await page.getByLabel("Місяць").selectOption({ label: "лютий" });
+  await birthday(page, "Місяць").selectOption({ label: "лютий" });
   await button(page, "Зберегти").click();
   await expect(page.getByRole("alert")).toHaveText("Такої дати немає.");
   await expectNoViolations(page);
-  await page.getByLabel("День", { exact: true }).selectOption("3");
-  await page.getByLabel("Місяць").selectOption({ label: "січень" });
+  await birthday(page, "День").selectOption("3");
+  await birthday(page, "Місяць").selectOption({ label: "січень" });
   await page.getByLabel("Посилання на фото").fill("http://photo.example.test/me.png");
   await button(page, "Зберегти").click();
   await expect(
@@ -49,16 +53,17 @@ test("name, birthday, theme and language are kept, and others see the new name",
   await page.getByLabel("Посилання на фото").fill(photo);
   await button(page, "Зберегти").click();
   await expectTold(page, "Збережено");
-  await page.getByRole("radio", { name: "Темна" }).check();
+  await setPreference(page, "Тема", "Темна");
   await expectNoViolations(page);
   await picture(page, "settings-dark");
-  await page.getByRole("radio", { name: "English" }).check();
+  await setPreference(page, "Мова", "English");
   await expect(heading(page, "Profile")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByLabel("Name")).toHaveValue("Ольга");
-  await expect(page.getByLabel("Day", { exact: true })).toHaveValue("3");
-  await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+  await expect(button(page, /^Theme/)).toContainText("Dark");
+  await openSetting(page, "Name and photo");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Ольга");
+  await expect(page.getByRole("combobox", { name: "Day" })).toHaveValue("3");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await friend
     .context()
@@ -77,14 +82,14 @@ test("the chosen language follows the account to another browser", async ({ page
   await expect(page.getByLabel("Код", { exact: true })).toHaveCount(0);
   await page.goto("/profile");
   const saved = page.waitForResponse((response) => response.request().method() === "PATCH");
-  await page.getByRole("radio", { name: "English" }).check();
+  await setPreference(page, "Мова", "English");
   expect((await saved).ok()).toBe(true);
 
   const phone = await visitor(browser);
   await phone.goto("/profile");
   await signIn(phone, email, "a-password-123");
   await expect(heading(phone, "Profile")).toBeVisible();
-  await expect(phone.getByRole("radio", { name: "English" })).toBeChecked();
+  await expect(button(phone, /^Language/)).toContainText("English");
   await expect(phone.locator("html")).toHaveAttribute("lang", "en");
 });
 

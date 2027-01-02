@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ApiError } from "../src/api/client.js";
 import { forgetGuest, rememberGuest, usePendingMerge } from "../src/features/account/merge.js";
 import { useUpgrade } from "../src/features/account/use-upgrade.js";
+import { leaveForGoogle } from "../src/features/auth/google.js";
 
 // US8.6: a guest moves into an account. The remembered token is the only way back to what the
 // guest had, so it may go only when the move is over.
@@ -141,7 +142,7 @@ describe("a guest who cannot be remembered", () => {
     const error = { code: "over_request_rate_limit", status: 429 };
     auth.refreshSession.mockResolvedValue({ data: { session: null }, error });
     await useUpgrade().submit();
-    await useUpgrade().signInWithGoogle();
+    expect(await leaveForGoogle("move")).toBe(error);
     expect(auth.refreshSession).toHaveBeenCalledTimes(2);
     expect(auth.signInWithPassword).not.toHaveBeenCalled();
     expect(auth.signInWithOAuth).not.toHaveBeenCalled();

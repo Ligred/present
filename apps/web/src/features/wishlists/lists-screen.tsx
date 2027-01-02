@@ -2,6 +2,7 @@ import type { OwnWishlistSummary } from "@present/contracts";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useMe } from "../../api/me.js";
 import { useMyLists } from "../../api/wishlists.js";
 import { Screen } from "../shell/screen.js";
 import { linkButton, softButton } from "../ui/buttons.js";
@@ -10,20 +11,23 @@ import { Loading } from "../ui/loading.js";
 import { Rising } from "../ui/rising.js";
 import { useAudienceWords } from "./audience-words.js";
 import { EmptyList } from "./empty-list.js";
+import { NewItem } from "./new-item.js";
 import { NewList } from "./new-list.js";
 import { Photo } from "./photo.js";
 
 export function ListsScreen() {
   const { t } = useTranslation();
   const lists = useMyLists();
-  // both buttons open the same form, which stays when the first list comes from elsewhere
-  const [making, setMaking] = useState(false);
-  const make = (label: string, className: string) => (
+  // everyone else adds a wish with the create button (US8.8)
+  const isGuest = useMe().data?.isGuest;
+  // beside the buttons, so that a form stays when the first list comes from elsewhere
+  const [making, setMaking] = useState<"list" | "wish">();
+  const make = (what: "list" | "wish", label: string, className: string) => (
     <button
       type="button"
       aria-haspopup="dialog"
       className={className}
-      onClick={() => setMaking(true)}
+      onClick={() => setMaking(what)}
     >
       {label}
     </button>
@@ -34,13 +38,14 @@ export function ListsScreen() {
     <Screen
       title={t("lists.title")}
       width="page"
-      action={!isEmpty && make(t("list.new"), softButton)}
+      action={!isEmpty && make("list", t("list.new"), softButton)}
     >
       <Failure error={lists.error} onRetry={() => void lists.refetch()} />
       {lists.isPending && <Loading shape="cards" />}
       {isEmpty && (
         <EmptyList title={t("lists.empty")} body={t("lists.emptyHint")}>
-          {make(t("list.create"), linkButton)}
+          {isGuest && make("wish", t("item.addTo"), linkButton)}
+          {make("list", t("list.create"), isGuest ? softButton : linkButton)}
         </EmptyList>
       )}
       <Rising className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -50,7 +55,8 @@ export function ListsScreen() {
           </li>
         ))}
       </Rising>
-      <NewList open={making} onClosed={() => setMaking(false)} />
+      <NewList open={making === "list"} onClosed={() => setMaking(undefined)} />
+      <NewItem open={making === "wish"} onClosed={() => setMaking(undefined)} />
     </Screen>
   );
 }

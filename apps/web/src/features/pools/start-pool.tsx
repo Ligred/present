@@ -7,19 +7,21 @@ import { useStartPool } from "../../api/pools.js";
 import { Field, someText } from "../auth/field.js";
 import { softButton } from "../ui/buttons.js";
 import { Currency } from "../ui/currency.js";
+import { RowWords } from "../ui/row-words.js";
 import { SheetFooter } from "../ui/sheet-footer.js";
 import { Sheet } from "../ui/sheet.js";
 import { useUnsavedFields } from "../ui/use-unsaved.js";
 import { typedPrice } from "../wishlists/money.js";
+import { Photo } from "../wishlists/photo.js";
 import { AmountField, useAmount } from "./amount-field.js";
 import { PeopleField, shownAmong } from "../ui/people-choice.js";
 import { Select } from "../ui/select.js";
 import { hintFor, usePoolCandidates } from "./pool-people.js";
 
-type Wish = Pick<Item, "id" | "price" | "quantity">;
+type Wish = Pick<Item, "id" | "title" | "imageUrl" | "price" | "quantity">;
 
 /** An event of the recipient: its group is the pool's, and its people are who is asked. */
-interface PoolEvent {
+export interface PoolEvent {
   id: string;
   groupId: string | null;
   people: string[];
@@ -35,26 +37,20 @@ export function usePoolRecipient(userId: string) {
 }
 
 /** For something that is on no list (US5.1). */
-export function StartPool({ recipient, event }: { recipient: PersonCard; event?: PoolEvent }) {
+export function StartPool({ recipient }: { recipient: PersonCard }) {
   const { t } = useTranslation();
-  const name = t(event ? "pool.start" : "pool.startFree");
+  const name = t("pool.startFree");
 
   return (
     <Sheet trigger={name} className={softButton} title={name}>
-      {() => <StartFreePool recipient={recipient} event={event} />}
+      {() => <StartFreePool recipient={recipient} />}
     </Sheet>
   );
 }
 
-function StartFreePool({
-  recipient,
-  event,
-}: {
-  recipient: PersonCard;
-  event: PoolEvent | undefined;
-}) {
-  return <StartPoolForm recipient={recipient} event={event} start={useStartPool()} />;
-}
+const StartFreePool = ({ recipient }: { recipient: PersonCard }) => (
+  <StartPoolForm recipient={recipient} start={useStartPool()} />
+);
 
 /** In which group, and whom of it. */
 function useChoice(recipientId: string, itemId: string | undefined, event: PoolEvent | undefined) {
@@ -90,6 +86,8 @@ function useGroup(recipientId: string, within: Within) {
   if (group === undefined && first !== undefined) setGroup(first);
   return { groups, groupId: (group ?? groups[0]?.id) || null, setGroup };
 }
+
+const hintInEvent = (isWish: boolean) => (isWish ? "event.onlyReaders" : "event.onlyHere");
 
 /** What it is for, how much is needed and who is asked; then the pool opens. */
 export function StartPoolForm({
@@ -129,7 +127,12 @@ export function StartPoolForm({
         amount.submit(send);
       }}
     >
-      {!wish && (
+      {wish ? (
+        <div className="flex items-center gap-3 rounded-button bg-soft p-2.5">
+          <Photo url={wish.imageUrl} className="size-14 shrink-0 rounded-button" />
+          <RowWords label={wish.title} hint={t("gifting.for", { name: recipient.displayName })} />
+        </div>
+      ) : (
         <Field
           label={t("pool.what")}
           placeholder={t("pool.whatHint")}
@@ -153,7 +156,7 @@ export function StartPoolForm({
       )}
       <PeopleField
         {...choice}
-        hint={t(event ? "event.onlyHere" : hintFor(wish !== undefined, groupId))}
+        hint={t(event ? hintInEvent(wish !== undefined) : hintFor(wish !== undefined, groupId))}
         nobody={t(event ? "event.nobodyHere" : groupId ? "pool.nobodyInGroup" : "pool.nobody")}
       />
       <p className="rounded-button bg-soft p-4 break-words">

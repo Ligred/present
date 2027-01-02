@@ -9,7 +9,8 @@ import { say } from "../../toast.js";
 import { primaryButton, quietButton } from "../auth/field.js";
 import { NotFound } from "../shell/not-found.js";
 import { Screen } from "../shell/screen.js";
-import { softButton } from "../ui/buttons.js";
+import { Banner } from "../ui/banner.js";
+import { linkButton, softButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { Sheet } from "../ui/sheet.js";
@@ -38,6 +39,7 @@ export function PoolScreen() {
 
 /** One present that several people buy: how far it is, who gives what, and what to do next. */
 function OnePool({ pool, myId }: { pool: Pool; myId: string }) {
+  const { t } = useTranslation();
   const organizing = pool.organizer?.userId === myId;
   const open = pool.status === "open";
 
@@ -53,7 +55,11 @@ function OnePool({ pool, myId }: { pool: Pool; myId: string }) {
         </>
       }
     >
-      <Photo url={pool.imageUrl} className="mb-4 h-56 rounded-photo lg:h-75" />
+      <Photo
+        url={pool.imageUrl}
+        empty={t("pool.noPhoto")}
+        className="mb-4 h-57.5 rounded-card lg:h-75"
+      />
       <PoolWords pool={pool} organizing={organizing} />
       <PoolProgress pool={pool} />
       <PoolOver pool={pool} />
@@ -93,18 +99,14 @@ function PoolWords({ pool, organizing }: { pool: Pool; organizing: boolean }) {
 /** Always there, so that a screen reader hears it when the pool is over. */
 function PoolOver({ pool: { status, wish } }: { pool: Pool }) {
   const { t } = useTranslation();
-  const tone = status === "bought" ? "text-ok-text" : "";
+  const isBought = status === "bought";
 
   return (
-    <div role="status">
+    <div role="status" className={status === "open" ? "" : "mb-4"}>
       {status !== "open" && (
-        <p className={`mb-4 animate-pop rounded-button bg-soft p-4 font-bold ${tone}`}>
-          {t(
-            status === "cancelled" && wish?.state === "listed"
-              ? "pool.cancelledFree"
-              : `pool.over.${status}`,
-          )}
-        </p>
+        <Banner tone={isBought ? "ok" : "stop"} icon={isBought ? "check" : "close"}>
+          {t(!isBought && wish?.state === "listed" ? "pool.cancelledFree" : `pool.over.${status}`)}
+        </Banner>
       )}
     </div>
   );
@@ -131,10 +133,12 @@ function EventLink({ event }: Pick<Pool, "event">) {
 function WishLinks({ pool: { status, wish } }: { pool: Pool }) {
   const { t } = useTranslation();
   if (wish?.state !== "listed") return null;
+  // the wish is free again, so its list is where to go on
+  const toList = status === "cancelled" ? linkButton : textLink;
 
   return (
     <p className="mb-4 flex flex-wrap gap-x-5">
-      <Link to="/lists/$listId" params={{ listId: wish.listId }} className={textLink}>
+      <Link to="/lists/$listId" params={{ listId: wish.listId }} className={toList}>
         {t("pool.toList")}
       </Link>
       {wish.url && status !== "cancelled" && (

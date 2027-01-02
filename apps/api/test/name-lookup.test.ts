@@ -123,7 +123,8 @@ describe("looking up the address of a shop (FR-030)", () => {
     expect(passed()).toBeGreaterThan(4500);
     expect(passed()).toBeLessThan(6500);
 
-    // nothing goes on asking behind everyone's back
+    // nothing goes on asking behind everyone's back, once the last questions have arrived
+    await new Promise((resolve) => setTimeout(resolve, 250));
     const asked = questions();
     expect(asked).toBeGreaterThanOrEqual(lost.length * 2);
     await new Promise((resolve) => setTimeout(resolve, 2500));

@@ -37,10 +37,15 @@ export function useIsGroupless(): boolean {
   return isGuest && groups.data?.length === 0;
 }
 
-export const usePeople = () =>
+/**
+ * `retryOnMount` is false for a part of a screen that waits for them itself: one that comes after
+ * a refusal would ask again, the screen would wait again, and so on without end.
+ */
+export const usePeople = ({ retryOnMount = true }: { retryOnMount?: boolean } = {}) =>
   useQuery({
     queryKey: ["people"],
     queryFn: async () => readAnswer(personSchema.array(), await api("GET", "people")),
+    retryOnMount,
   });
 
 export const useGroup = (id: string) =>
@@ -57,12 +62,13 @@ export const useInvites = (groupId: string) =>
       readAnswer(inviteSchema.array(), await api("GET", `groups/${groupId}/invites`)),
   });
 
-export const useInvitePreview = (token: string) =>
+/** What an invite link leads to. It is read again for who signs in: they may be in the group. */
+export const useInvitePreview = (token: string, session: boolean | undefined, enabled: boolean) =>
   useQuery({
-    queryKey: ["invite", token],
+    queryKey: ["invite", token, session],
     queryFn: async () =>
       readAnswer(invitePreviewSchema, await api("POST", "invites/preview", { token })),
-    enabled: token !== "",
+    enabled: enabled && token !== "" && session !== undefined,
     ...untilAwake,
     // the server limits these calls per address, so one visit asks once
     staleTime: Infinity,

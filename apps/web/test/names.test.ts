@@ -34,7 +34,7 @@ describe("a name of only spaces (#38)", () => {
         step: "register",
         values,
         onChange: nothing,
-        askPassword: false,
+        fields: ["name"],
       }),
     ],
     ["joining as a guest", createElement(GuestEntry, { token: "t" })],
@@ -47,7 +47,7 @@ describe("a name of only spaces (#38)", () => {
         onSubmit: nothing,
       }),
     ],
-    ["the profile", createElement(Account, { me })],
+    ["the profile", createElement(Account, { me, onSaved: nothing })],
   ])("does not pass the form: %s", (_name, form) => {
     const pattern = /<input[^>]*? pattern="([^"]*)"/.exec(renderToStaticMarkup(form))?.[1];
     const isValid = (name: string) => new RegExp(`^(?:${pattern})$`, "v").test(name);

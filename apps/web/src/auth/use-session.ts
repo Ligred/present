@@ -13,3 +13,18 @@ export function useSession(): boolean | undefined {
 
   return session;
 }
+
+/** The address of the account that is signed in, once it is known; a guest has none. */
+export function useAccountEmail(): string | undefined {
+  const [email, setEmail] = useState<string>();
+
+  useEffect(() => {
+    // it says the session it has at once
+    const { data } = supabase.auth.onAuthStateChange((_event, session) =>
+      setEmail(session?.user.email),
+    );
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  return email;
+}

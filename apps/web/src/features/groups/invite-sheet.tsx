@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateInvite, useInvites } from "../../api/groups.js";
 import { primaryButton } from "../auth/field.js";
+import { isGoogleOn } from "../auth/google.js";
 import { Failure } from "../ui/failure.js";
 import { LinkToCopy } from "../ui/link-to-copy.js";
 import { Sheet } from "../ui/sheet.js";
@@ -35,7 +36,9 @@ function NewLink({ groupId }: { groupId: string }) {
 
   return (
     <>
-      <p className="mb-4 text-small text-muted">{t("invite.how")}</p>
+      <p className="mb-4 text-small text-muted">
+        {t(isGoogleOn() ? "invite.how" : "invite.howByEmail")}
+      </p>
       {create.data && !isDead ? (
         <LinkToCopy url={linkFor(create.data.token)} copy={t("invite.copy")} />
       ) : (

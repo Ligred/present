@@ -8,7 +8,7 @@ import {
 } from "@present/contracts";
 import { IdPipe, parseBody } from "../../http.js";
 import { clientAddress } from "../access/client-address.js";
-import { AllowGrouplessGuest, CurrentUser, Public } from "../auth/decorators.js";
+import { AllowGrouplessGuest, CurrentUser, OptionalSession } from "../auth/decorators.js";
 import { GroupPictures } from "./group-pictures.js";
 import { InvitesService } from "./invites.service.js";
 
@@ -37,10 +37,15 @@ export class InvitesController {
   }
 
   @Post("invites/preview")
-  @Public()
+  @OptionalSession()
   @HttpCode(200)
-  preview(@Body() body: unknown, @Req() request: Parameters<typeof clientAddress>[0]) {
+  preview(
+    @CurrentUser() me: Me | undefined,
+    @Body() body: unknown,
+    @Req() request: Parameters<typeof clientAddress>[0],
+  ) {
     return this.invites.preview(
+      me,
       parseBody(inviteTokenSchema, body).token,
       clientAddress(request, process.env),
     );
