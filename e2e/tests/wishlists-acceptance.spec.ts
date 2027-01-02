@@ -11,18 +11,24 @@ const button = (page: Page, name: string | RegExp) =>
 const dialog = (page: Page) => page.getByRole("dialog");
 const unique = (name: string) => `${name} ${Date.now()}`;
 
+const makeList = (page: Page) => button(page, /^(Новий|Створити) список$/).click();
+const wishByHand = async (page: Page) => {
+  await button(page, "Додати бажання").click();
+  await button(page, "Додати вручну").click();
+};
+
 async function newList(page: Page, title: string) {
   await page.goto("/lists");
-  await button(page, "Новий список").click();
+  await makeList(page);
   await page.getByLabel("Назва").fill(title);
   await button(page, "Далі: хто бачить").click();
   await dialog(page).getByRole("radio", { name: "Тільки я" }).check();
-  await button(page, "Створити список").click();
+  await dialog(page).getByRole("button", { name: "Створити список" }).click();
   await expect(button(page, "Бачу тільки я")).toBeVisible();
 }
 
 async function addWish(page: Page, title: string) {
-  await button(page, "Додати бажання").click();
+  await wishByHand(page);
   await page.getByLabel("Назва").fill(title);
   await button(page, "Додати в список").click();
   await expect(dialog(page)).toHaveCount(0);
@@ -55,7 +61,7 @@ test.describe("in Ukrainian", () => {
     await button(host, "Запросити").click();
     await button(host, "Створити посилання").click();
     const guest = await visitor(browser);
-    await guest.goto(await host.getByLabel("Посилання").inputValue());
+    await guest.goto(await host.getByLabel("Посилання", { exact: true }).inputValue());
     await button(guest, "Зайти як гість").click();
     await guest.getByLabel("Ім’я").fill("Гість Петро");
     await button(guest, "Приєднатися").click();
@@ -64,15 +70,15 @@ test.describe("in Ukrainian", () => {
     const choices = dialog(guest).getByRole("radio");
     const link = dialog(guest).getByRole("radio", { name: "Усі, хто має посилання" });
     await guest.goto("/lists");
-    await button(guest, "Новий список").click();
+    await makeList(guest);
     await guest.getByLabel("Назва").fill("Гостьовий");
     await button(guest, "Далі: хто бачить").click();
     await expect(choices).toHaveCount(3);
     await expect(link).toHaveCount(0);
-    await button(guest, "Створити список").click();
+    await dialog(guest).getByRole("button", { name: "Створити список" }).click();
 
     await expect(heading(guest, "Гостьовий")).toBeVisible();
-    await expect(button(guest, "Поділитися")).toHaveCount(0);
+    await expect(button(guest, /Поділитися/)).toHaveCount(0);
     await button(guest, "Бачать усі мої групи").click();
     await expect(choices).toHaveCount(3);
     await expect(link).toHaveCount(0);
@@ -161,7 +167,7 @@ test.describe("in Ukrainian", () => {
         route.fulfill({ status: 500, json: { statusCode: 500, message: "Internal server error" } }),
       );
 
-      await button(page, "Додати бажання").click();
+      await wishByHand(page);
       await page.getByLabel("Назва").fill("Плед");
       await button(page, "Додати в список").click();
       await expect(dialog(page).getByRole("alert")).toBeVisible();
@@ -191,16 +197,21 @@ test.describe("in English", () => {
     const cyrillic = /[\u0400-\u04FF]/;
     await page.goto("/lists");
     await expect(heading(page, "My lists")).toBeVisible();
-    await button(page, "New list").click();
+    await button(page, /^(New|Create) list$/).click();
     await page.getByLabel("Name").fill(title);
     await button(page, "Next: who sees it").click();
     await expect(dialog(page)).toContainText("Anyone can read it without signing in");
     await expect(dialog(page)).not.toContainText(cyrillic);
     await dialog(page).getByRole("radio", { name: "Only me" }).check();
-    await button(page, "Create list").click();
+    await dialog(page).getByRole("button", { name: "Create list" }).click();
+    await expect(page.getByText("The list is ready.", { exact: false })).toBeVisible();
+    await page.reload();
     await expect(heading(page, "Nothing here yet", 2)).toBeVisible();
 
     await button(page, "Add a wish").click();
+    await expect(dialog(page)).not.toContainText(cyrillic);
+    await button(page, "Add by hand").click();
+    await expect(dialog(page)).not.toContainText(cyrillic);
     await page.getByLabel("Name").fill("Headphones");
     await page.getByLabel("Price").fill("1299.50");
     await page.getByRole("radio", { name: "A lot" }).check();

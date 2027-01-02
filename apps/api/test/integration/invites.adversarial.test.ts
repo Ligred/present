@@ -157,11 +157,12 @@ describe("someone else's invites (FR-011)", () => {
     expect((await preview(created.token)).status).toBe(200);
   });
 
-  it("lets any registered member list the invites", async () => {
+  it("lets any registered member list their own invites and no others (#22)", async () => {
     const { id, owner } = await family();
     const member = await api.person("Member");
     await join(id, member);
-    const created = await invite(id, owner);
+    await invite(id, owner);
+    const created = await invite(id, member);
 
     const { status, body } = await api.call("GET", `groups/${id}/invites`, member);
 

@@ -8,8 +8,10 @@ import { useSession } from "../../auth/use-session.js";
 import { AuthScreen } from "../auth/auth-screen.js";
 import { primaryButton } from "../auth/field.js";
 import { loadPending } from "../auth/flow.js";
+import { GoogleButton, isGoogleOn } from "../auth/google-button.js";
 import { StatusScreen } from "../shell/status-screen.js";
-import { linkButton } from "../ui/buttons.js";
+import { Avatar } from "../ui/avatar.js";
+import { linkButton, wideSoftButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { EmptyList } from "./empty-list.js";
@@ -66,41 +68,75 @@ function VisitorList({
   onSignIn: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
-  const signIn = onSignIn ? (
-    <>
-      <p className="mb-3 text-muted">{t("shared.signInHint")}</p>
-      <button type="button" className={primaryButton} onClick={onSignIn}>
-        {t("shared.signIn")}
+
+  return (
+    <Page>
+      <div className="mb-6 flex flex-col items-center gap-3 text-center">
+        <Avatar person={list.owner} className="size-21 text-heading" />
+        <h1 className="max-w-full text-heading font-extrabold tracking-tight break-words">
+          {t("list.of", { name: list.owner.displayName })}
+        </h1>
+        <p className="text-small text-muted">
+          {t(onSignIn ? "shared.byLinkSignIn" : "shared.byLink")}
+        </p>
+      </div>
+      <h2 className="text-title font-extrabold break-words">{list.title}</h2>
+      {list.description && (
+        <p className="mt-1 break-words whitespace-pre-line text-muted">{list.description}</p>
+      )}
+      <div className="my-6">
+        {list.items.length ? (
+          <ReaderItems items={list.items} owner={list.owner}>
+            {() => <ToTake onSignIn={onSignIn} />}
+          </ReaderItems>
+        ) : (
+          <EmptyList title={t("list.noWishes")} body={t("list.noWishesHint")} />
+        )}
+      </div>
+      <div className="mx-auto max-w-80 text-center">
+        {onSignIn ? (
+          <button type="button" className={primaryButton} onClick={onSignIn}>
+            {t("shared.signIn")}
+          </button>
+        ) : (
+          <NeedAccount />
+        )}
+      </div>
+    </Page>
+  );
+}
+
+/** Under a wish, in place of what someone with an account can do. */
+function ToTake({ onSignIn }: { onSignIn: (() => void) | undefined }) {
+  const { t } = useTranslation();
+  if (!onSignIn) return <NeedAccount />;
+
+  return (
+    <div className="space-y-2.5">
+      <h3 className="text-lead font-extrabold">{t("shared.toTake")}</h3>
+      <p className="text-small text-muted">{t("shared.comeBack")}</p>
+      <GoogleButton className={primaryButton} />
+      <button
+        type="button"
+        className={isGoogleOn() ? wideSoftButton : primaryButton}
+        onClick={onSignIn}
+      >
+        {t("auth.withEmail")}
       </button>
-    </>
-  ) : (
+    </div>
+  );
+}
+
+function NeedAccount() {
+  const { t } = useTranslation();
+
+  return (
     <>
       <p className="mb-3 text-muted">{t("shared.needAccount")}</p>
       <Link to="/profile" className={linkButton}>
         {t("account.keep")}
       </Link>
     </>
-  );
-
-  return (
-    <Page>
-      <h1 className="text-heading font-extrabold tracking-tight break-words">
-        {t("list.of", { name: list.owner.displayName })}
-      </h1>
-      <p className="text-small text-muted">{t("shared.byLink")}</p>
-      <h2 className="mt-4 text-title font-extrabold break-words">{list.title}</h2>
-      {list.description && (
-        <p className="mt-1 break-words whitespace-pre-line text-muted">{list.description}</p>
-      )}
-      <div className="my-6">
-        {list.items.length ? (
-          <ReaderItems items={list.items}>{() => signIn}</ReaderItems>
-        ) : (
-          <EmptyList title={t("list.noWishes")} body={t("list.noWishesHint")} />
-        )}
-      </div>
-      <div className="mx-auto max-w-sm text-center">{signIn}</div>
-    </Page>
   );
 }
 

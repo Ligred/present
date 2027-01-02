@@ -1,10 +1,7 @@
 import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { softButton } from "../ui/buttons.js";
 
 export const primaryButton =
   "min-h-12 w-full rounded-button bg-ink px-5 font-extrabold text-bg hover:bg-ink/85 disabled:opacity-60";
-/** Beside a primary one that is more likely. */
-export const secondButton = `w-full py-3 ${softButton}`;
 export const quietButton = "min-h-11 w-full rounded-button px-5 font-bold";
 /** A `pattern` that asks for more than spaces. */
 export const someText = String.raw`.*\S.*`;

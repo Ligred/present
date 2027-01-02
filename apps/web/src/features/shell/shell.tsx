@@ -1,5 +1,5 @@
 import { Outlet } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsGroupless } from "../../api/groups.js";
 import { useMe } from "../../api/me.js";
@@ -8,6 +8,7 @@ import { usePendingMerge } from "../account/merge.js";
 import { GuestNotice } from "../account/notices.js";
 import { softButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
+import { OverPage } from "../ui/sheet.js";
 import { Offline } from "./offline.js";
 import { Screen } from "./screen.js";
 import { TabBar } from "./tab-bar.js";
@@ -84,13 +85,18 @@ function Content({
   children: ReactNode;
 }) {
   const isCovered = !online || asleep;
+  const [overPage, setOverPage] = useState<HTMLElement | null>(null);
+
   return (
     <>
       {!online && <Offline />}
       {online && asleep && <Waking />}
       {/* hidden and not taken away, so a half-written wish is still there afterwards */}
       <div hidden={isCovered}>
-        <Covered value={isCovered}>{children}</Covered>
+        <OverPage value={overPage}>
+          <Covered value={isCovered}>{children}</Covered>
+        </OverPage>
+        <div ref={setOverPage} />
       </div>
     </>
   );

@@ -272,7 +272,7 @@ for (const words of languages) {
       await dialog(owner).getByRole("button", { name: "Створити групу" }).click();
       await button(owner, "Запросити").click();
       await button(owner, "Створити посилання").click();
-      const link = await owner.getByLabel("Посилання").inputValue();
+      const link = await owner.getByLabel("Посилання", { exact: true }).inputValue();
 
       const friend = await visitor(browser, words.locale);
       await friend.goto(link);

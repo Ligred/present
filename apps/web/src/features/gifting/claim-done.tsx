@@ -7,13 +7,16 @@ import { Confetti } from "../ui/confetti.js";
 export const sayReleased = (claim: Claim | null, isWished = true) =>
   say(isWished && !claim?.overbooked ? "released" : "removed");
 
-/** What has just come of a press, in the sheet that stays open; always there, so that it is heard. */
+/**
+ * What has just come of a press, for who cannot see the sheet change; always there, so that it is
+ * heard. The sheet stays open and shows how the gift stands now.
+ */
 export function ClaimDone({ done }: { done: Claim["status"] | undefined }) {
   const { t } = useTranslation();
 
   return (
     <>
-      <p role="status" className="font-bold text-ok-text not-empty:mb-3">
+      <p role="status" className="sr-only">
         {done && t(`claim.done.${done}`)}
       </p>
       {done === "reserved" && <Confetti />}

@@ -1,8 +1,11 @@
 import type { Item } from "@present/contracts";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Sheet } from "../ui/sheet.js";
+import { Icon, type IconName } from "../shell/icons.js";
+import type { Face } from "../ui/avatar.js";
 import { Rising } from "../ui/rising.js";
+import { Sheet } from "../ui/sheet.js";
+import { tilePhoto, tiles } from "../ui/tiles.js";
 import { ItemDetails, PriceText } from "./item-details.js";
 import { wantedAs } from "./item-values.js";
 import { Photo } from "./photo.js";
@@ -15,7 +18,7 @@ export function ItemGrid<Wish extends Item>({
   children: (item: Wish) => ReactNode;
 }) {
   return (
-    <Rising className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 min-[90rem]:grid-cols-6">
+    <Rising className={tiles}>
       {items.map((item) => (
         <li key={item.id} className="min-w-0">
           {children(item)}
@@ -25,48 +28,44 @@ export function ItemGrid<Wish extends Item>({
   );
 }
 
-export const tileClass = "group/tile block w-full text-left";
-
 /** What a reader sees on a tile that is not simply free. */
 export interface TileMark {
   tone: "mine" | "taken" | "left";
   label: string;
 }
 
-const photoTone = {
-  mine: "ring-3 ring-ok ring-offset-2 ring-offset-bg",
-  taken: "opacity-60 grayscale",
-  left: "",
-};
+/** An owner is shown the wish alone: how it stands has no way in here (FR-002). */
+type Whose =
+  | { own: true; owner?: never; mark?: never }
+  | { own?: false; owner?: Face; mark?: TileMark | undefined };
 
-export function Tile({
-  item,
-  mark,
-  own = false,
-}: {
-  item: Item;
-  mark?: TileMark | undefined;
-  own?: boolean;
-}) {
+const unavailable = "grayscale";
+
+export function Tile({ item, mark, own }: { item: Item } & Whose) {
   const { t } = useTranslation();
-  const wanted =
-    wantedAs(item.priority) === "high"
-      ? t(own ? "item.wanted.high" : "item.theyWant.high")
-      : undefined;
-  // whose it is matters more than how much it is wanted
-  const badge = mark?.label ?? wanted;
 
   return (
     <>
       <span className="relative block">
         <Photo
           url={item.imageUrl}
-          className={`aspect-square rounded-photo *:transition-transform *:duration-500 *:ease-sheet group-hover/tile:*:scale-105 ${mark ? photoTone[mark.tone] : ""}`}
+          className={`${tilePhoto} *:transition-transform *:duration-500 *:ease-sheet group-hover/tile:*:scale-105 ${mark?.tone === "taken" ? `opacity-60 ${unavailable}` : ""}`}
         />
-        {badge && (
-          <span className="absolute bottom-2 left-2 line-clamp-2 max-w-[calc(100%-1rem)] animate-pop rounded-button bg-badge px-2.5 py-1 text-caption font-extrabold break-words text-on-badge">
-            {badge}
-          </span>
+        {mark?.tone === "mine" && (
+          <span className="absolute inset-0 rounded-photo inset-ring-3 inset-ring-ok" />
+        )}
+        {mark && (
+          <Badge
+            className={`top-2.5 ${mark.tone === "mine" ? "bg-ok text-white" : "bg-badge text-on-badge"}`}
+            icon={mark.tone === "mine" ? "check" : undefined}
+          >
+            {mark.label}
+          </Badge>
+        )}
+        {wantedAs(item.priority) === "high" && (
+          <Badge className="bottom-2.5 bg-badge text-on-badge" icon="star">
+            {t(own ? "item.wanted.high" : "item.theyWant.high")}
+          </Badge>
         )}
       </span>
       <span className="mt-2 line-clamp-2 text-small font-semibold break-words">{item.title}</span>
@@ -77,32 +76,75 @@ export function Tile({
   );
 }
 
-/** The wishes of someone else: a tile opens the details, and what can be done under them. */
-export function ReaderItems<Wish extends Item>({
+const Badge = ({
+  className,
+  icon,
+  children,
+}: {
+  className: string;
+  icon: IconName | undefined;
+  children: string;
+}) => (
+  <span
+    className={`absolute left-2.5 flex max-w-[calc(100%-1.25rem)] animate-pop items-center gap-1 rounded-button px-2.5 py-1 text-caption font-extrabold [&>svg]:size-3.5 ${className}`}
+  >
+    {icon && <Icon name={icon} />}
+    <span className="line-clamp-2 min-w-0 break-words">{children}</span>
+  </span>
+);
+
+/** A tile that opens the wish: its photo, its facts and, under them, what can be done with it. */
+export function WishSheet({
+  item,
+  children,
+  ...whose
+}: { item: Item; children: (close: () => void) => ReactNode } & Whose &
+  // a wish of nobody would be told as one's own
+  ({ own: true } | { owner: Face })) {
+  const { owner, mark } = whose;
+
+  return (
+    <Sheet
+      trigger={<Tile item={item} {...whose} />}
+      className="group/tile block w-full text-left"
+      title={item.title}
+      size="wish"
+      photo={
+        <Photo
+          big
+          url={item.imageUrl}
+          name={item.title}
+          className={`size-full [&>img]:animate-settle ${mark?.tone === "taken" ? unavailable : ""}`}
+        />
+      }
+    >
+      {(close) => (
+        <>
+          <ItemDetails item={item} {...(owner && { owner })} />
+          {children(close)}
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+/** The wishes of someone else. */
+export const ReaderItems = <Wish extends Item>({
   items,
+  owner,
   mark,
   children,
 }: {
   items: Wish[];
+  owner: Face;
   mark?: (item: Wish) => TileMark | undefined;
   children: (item: Wish, close: () => void) => ReactNode;
-}) {
-  return (
-    <ItemGrid items={items}>
-      {(item) => (
-        <Sheet
-          trigger={<Tile item={item} mark={mark?.(item)} />}
-          className={tileClass}
-          title={item.title}
-        >
-          {(close) => (
-            <>
-              <ItemDetails item={item} />
-              {children(item, close)}
-            </>
-          )}
-        </Sheet>
-      )}
-    </ItemGrid>
-  );
-}
+}) => (
+  <ItemGrid items={items}>
+    {(item) => (
+      <WishSheet item={item} owner={owner} mark={mark?.(item)}>
+        {(close) => children(item, close)}
+      </WishSheet>
+    )}
+  </ItemGrid>
+);

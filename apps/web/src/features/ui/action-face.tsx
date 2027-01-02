@@ -20,12 +20,16 @@ export interface Action {
   said?: Said;
 }
 
+/** A page outside of the app, opened from a row in a sheet. */
+export type Outside = Pick<Action, "icon" | "label" | "hint"> & { href: string };
+
 export const actionRow = "flex min-h-15 w-full items-center gap-3 rounded-button text-left";
 
 /** What a row of a menu looks like; what went wrong with it is said in its place. */
-export function ActionFace({ action, error }: { action: Action; error?: unknown }) {
+export function ActionFace({ action, error }: { action: Action | Outside; error?: unknown }) {
   const { t } = useTranslation();
-  const { icon, label, hint, danger } = action;
+  const { icon, label, hint } = action;
+  const danger = "danger" in action && action.danger;
 
   return (
     <span className={`flex min-w-0 flex-1 items-center gap-3 ${danger ? "text-hot" : ""}`}>

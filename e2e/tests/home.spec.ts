@@ -112,7 +112,7 @@ test("a guest’s home has their group and no way to make another", async ({ pag
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
   const guest = await visitor(browser);
-  await guest.goto(await page.getByLabel("Посилання").inputValue());
+  await guest.goto(await page.getByLabel("Посилання", { exact: true }).inputValue());
   await button(guest, "Зайти як гість").click();
   await guest.getByLabel("Ім’я").fill("Дід Василь");
   await button(guest, "Приєднатися").click();

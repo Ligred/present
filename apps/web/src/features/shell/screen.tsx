@@ -1,5 +1,6 @@
-import type { ComponentProps, ReactNode } from "react";
-import { Avatar } from "../ui/avatar.js";
+import type { ReactNode } from "react";
+import type { Face } from "../ui/avatar.js";
+import { FaceHeader } from "../ui/face-header.js";
 import { BackLink, type Back } from "./back-link.js";
 import { Columns } from "./columns.js";
 import { usePage } from "./use-page.js";
@@ -18,6 +19,7 @@ const widths = {
 export function Screen({
   title,
   face,
+  about,
   action,
   back,
   width = "column",
@@ -26,7 +28,9 @@ export function Screen({
 }: {
   title: string;
   /** Whose screen it is. */
-  face?: ComponentProps<typeof Avatar>["person"] | undefined;
+  face?: Face | undefined;
+  /** A line about them, under the title. */
+  about?: ReactNode;
   action?: ReactNode;
   /** The screen above this one, for a screen that is not a tab. */
   back?: Back;
@@ -47,8 +51,14 @@ export function Screen({
   );
   const main = (
     <>
-      {face && <Avatar person={face} className="mb-3 size-20 text-heading" />}
-      {back && <div className="mb-4">{name}</div>}
+      {face ? (
+        <FaceHeader face={face}>
+          {back && name}
+          {about}
+        </FaceHeader>
+      ) : (
+        back && <div className="mb-4">{name}</div>
+      )}
       {children}
     </>
   );

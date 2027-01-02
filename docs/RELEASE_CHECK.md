@@ -31,6 +31,13 @@ Ask somebody who has never seen the app. Give them a phone with the preview open
 | The first wish is in it | |
 | The link is in a chat: **the clock stops** | |
 
+Any way counts. The two shortest ones take these taps, so that it is clear where somebody went round:
+
+- **The list first, 11:** Списки, Створити список, its name, Далі: хто бачить, Створити список, Додати бажання, the link field (a pasted link is read at once) or “Додати вручну” (the name then waits for the keyboard), Додати в список, the share icon, Зробити доступним, Скопіювати.
+- **The wish first, 6:** Додати бажання on Home, the link field or “Додати вручну”, Додати в список, the share icon, Зробити доступним, Скопіювати. The list “Мої бажання” makes itself.
+
+Right after a list is made its screen also has “Поділитися списком”.
+
 It passes when three people out of three need less than 2:00. Write down where each of them stopped to think. If waiting for the letter alone takes over half a minute, note that time apart: it is the mail server, not the app.
 
 ### On real phones (FR-040)

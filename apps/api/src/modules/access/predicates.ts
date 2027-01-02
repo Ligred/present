@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql, type Column, type SQL } from "drizzle-orm";
 import { eventParticipants, events } from "../events/events.schema.js";
 import { claims, giftPools } from "../gifting/gifting.schema.js";
+import { groupInvites } from "../groups/groups.schema.js";
 import { profiles } from "../users/users.schema.js";
 import { items, wishlists } from "../wishlists/wishlists.schema.js";
 
@@ -31,6 +32,12 @@ export const connectedTo = (userId: Reader["id"], otherId: Column): SQL =>
     join group_members as theirs on theirs.group_id = mine.group_id
     where mine.user_id = ${userId} and theirs.user_id = ${otherId}
       and theirs.user_id <> mine.user_id)`;
+
+/** Who sees an invite: a member their own, whoever runs the group all of them (FR-011). */
+export const canReadInvite = (userId: string): SQL =>
+  sql`exists (select 1 from group_members as mine
+    where mine.group_id = ${groupInvites.groupId} and mine.user_id = ${userId}
+      and (mine.role <> 'member' or ${groupInvites.createdBy} = ${userId}))`;
 
 /** Named by the owner, while still a connection. */
 const listedPerson = (userId: Reader["id"]): SQL =>

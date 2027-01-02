@@ -142,6 +142,8 @@ test.describe("shell in Ukrainian", () => {
     await page.goto("/lists");
     await button(page, "Створити").click();
     await button(page, /^Бажання/).click();
+    await page.getByLabel("Посилання з магазину").fill("shop.example.test/cup");
+    await button(page, "Додати вручну").click();
     await page.getByLabel("Назва").fill("Синя чашка");
     await context.setOffline(true);
     await expect(heading(page, "Немає зв’язку")).toBeVisible();
@@ -149,6 +151,7 @@ test.describe("shell in Ukrainian", () => {
     await expect(page.locator("nav button:visible")).toBeDisabled();
     await context.setOffline(false);
     await expect(page.getByLabel("Назва")).toHaveValue("Синя чашка");
+    await expect(page.getByLabel("Посилання на товар")).toHaveValue("shop.example.test/cup");
   });
 
   test("on a narrow phone nothing scrolls sideways or ends under the bar (#16)", async ({
@@ -248,7 +251,7 @@ test.describe("installable and offline", () => {
       for (const path of ["/shared#x", "/welcome", "/invite#x"]) {
         await page.goto(path);
         await expect(heading(page, "Немає зв’язку")).toBeVisible();
-        await expect(page.getByText("Завантажуємо")).toHaveCount(0);
+        await expect(page.getByText("Завантажуємо")).toBeHidden();
       }
       await picture(page, "invite-offline");
       await context.setOffline(false);

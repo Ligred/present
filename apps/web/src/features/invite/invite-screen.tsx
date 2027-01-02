@@ -7,12 +7,12 @@ import { useMe } from "../../api/me.js";
 import { useAccountEmail, useSession } from "../../auth/use-session.js";
 import { AuthScreen } from "../auth/auth-screen.js";
 import { FormPage, HeroPage, StepTitle } from "../auth/entry-page.js";
-import { primaryButton, quietButton, secondButton } from "../auth/field.js";
+import { primaryButton, quietButton } from "../auth/field.js";
 import { loadPending } from "../auth/flow.js";
 import { GoogleButton, isGoogleOn } from "../auth/google-button.js";
 import { StatusScreen } from "../shell/status-screen.js";
 import { Avatar } from "../ui/avatar.js";
-import { linkButton } from "../ui/buttons.js";
+import { linkButton, wideSoftButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Loading } from "../ui/loading.js";
 import { GuestEntry } from "./guest-entry.js";
@@ -101,7 +101,7 @@ function Visitor({
       <GoogleButton className={primaryButton} />
       <button
         type="button"
-        className={isGoogleOn() ? secondButton : primaryButton}
+        className={isGoogleOn() ? wideSoftButton : primaryButton}
         onClick={onSignIn}
       >
         {t("join.signIn")}

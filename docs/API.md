@@ -11,10 +11,10 @@ Errors: `{ "code": "ITEM_ALREADY_CLAIMED", "message": "..." }`; the client trans
 | GET, PATCH, DELETE /me | profile, account deletion; guests included |
 | POST /me/merge-guest | called with the account's token, the guest token in the body; moves everything and deletes the guest (US8.6) |
 | GET /people | connections, each once, with shared groups |
-| GET, POST /groups; GET, PATCH, DELETE /groups/:id | |
+| GET, POST /groups; GET, PATCH, DELETE /groups/:id | in the list each group has `faces` of others in it and `covers`, photos of the newest wishes that the caller may read |
 | PATCH, DELETE /groups/:id/members/:userId | role, removal or leaving |
 | POST /groups/:id/transfer | new owner |
-| GET, POST /groups/:id/invites; DELETE /invites/:id | registered members; delete by creator or admin |
+| GET, POST /groups/:id/invites; DELETE /invites/:id | registered members; a plain member reads only their own; delete by creator or admin |
 | POST /invites/preview (public) | token in the body; the group's name and `inviter`, their name and photo, null once that account is gone or has left the group; a member, signed in, also gets `groupId`; `404` `INVITE_INVALID` for every link that does not work |
 | POST /invites/accept | token in the body; a guest sends a name |
 | GET, POST /wishlists; GET, PATCH, DELETE /wishlists/:id | owner response, or reader response with what is taken or bought together and an audience that names only the reader's own groups |

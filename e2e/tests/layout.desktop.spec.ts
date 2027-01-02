@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   button,
+  call,
   chip,
   closeSheet,
   dialog,
@@ -89,7 +90,7 @@ test.describe("with data of its own", () => {
 
     await create(page).click();
     await menu.getByRole("menuitem", { name: /^Бажання/ }).click();
-    await expect(page.getByLabel("Назва")).toBeVisible();
+    await expect(page.getByLabel("Посилання з магазину")).toBeVisible();
     await closeSheet(page);
     await expect(create(page)).toBeFocused();
 
@@ -98,7 +99,7 @@ test.describe("with data of its own", () => {
     await menu.getByRole("menuitem", { name: /^Список/ }).click();
     await page.getByLabel("Назва").fill("Для дому");
     await button(page, "Далі: хто бачить").click();
-    await button(page, "Створити список").click();
+    await dialog(page).getByRole("button", { name: "Створити список" }).click();
     await expect(heading(page, "Для дому")).toBeFocused();
     await expect(dialog(page)).toHaveCount(0);
     await create(page).click();
@@ -187,7 +188,7 @@ test("nothing lies under the notch of a phone held sideways (#47)", async ({ pag
   }
 });
 
-const twoColumns = ["home", "group", "pool", "event", "event-new", "people"];
+const twoColumns = ["home", "group", "pool", "event", "santa", "event-new", "people"];
 
 /** Which column each thing that takes the keyboard is in, in its order, under the header. */
 const columnsOf = (page: Page) =>
@@ -203,19 +204,6 @@ const columnsOf = (page: Page) =>
         .join("")
     );
   });
-
-/** A call to the API as whoever is signed in on the page. */
-async function call(page: Page, method: string, path: string, data?: object) {
-  const token = await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((name) => name.endsWith("-auth-token")) ?? "";
-    return (JSON.parse(localStorage.getItem(key) ?? "{}") as { access_token?: string })
-      .access_token;
-  });
-  const headers = { authorization: `Bearer ${token}` };
-  const answer = await page.request.fetch(`/api/${path}`, { method, headers, data });
-  expect(answer.ok(), `${method} ${path}: ${await answer.text()}`).toBe(true);
-  return JSON.parse((await answer.text()) || "{}") as { id: string; token: string };
-}
 
 /** Something on every screen: a friend with a birthday soon, lists, a gift, a pool, two events. */
 async function furnish(owner: Page, browser: Parameters<typeof visitor>[0]) {
@@ -265,7 +253,16 @@ async function furnish(owner: Page, browser: Parameters<typeof visitor>[0]) {
     title: "День народження",
     honoreeId: friendId,
   });
-  await call(owner, "POST", "events", { ...event, type: "secret_santa", title: "Новий рік" });
+  const santa = await call(owner, "POST", "events", {
+    ...event,
+    people: [friendId, otherId],
+    type: "secret_santa",
+    title: "Новий рік",
+  });
+  for (const person of [friend, other]) {
+    await call(person, "PUT", `events/${santa.id}/rsvp`, { answer: "yes" });
+  }
+  await call(owner, "POST", `events/${santa.id}/draw`, { again: false });
 
   return {
     home: "/",
@@ -279,6 +276,8 @@ async function furnish(owner: Page, browser: Parameters<typeof visitor>[0]) {
     events: "/events",
     "event-new": "/events/new",
     event: `/events/${party.id}`,
+    santa: `/events/${santa.id}`,
+    "santa-card": `/events/${santa.id}?view=card`,
     people: "/people",
     group: `/groups/${groupId}`,
     profile: "/profile",

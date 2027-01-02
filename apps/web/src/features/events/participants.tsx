@@ -9,15 +9,26 @@ import { Sheet } from "../ui/sheet.js";
 import { useFocusAfterRemoval } from "../ui/use-focus-after-removal.js";
 import { Rising } from "../ui/rising.js";
 import { InviteMore } from "./event-menu.js";
+import { Tag } from "./tag.js";
 
 type Participant = EventDetails["participants"][number];
 
-/** Who is invited and what they said (US6.1). */
-export function Participants({ event, myId }: { event: EventDetails; myId: string }) {
+/** Who is invited and what they said (US6.1), and last who has not said anything. */
+export function Participants({
+  event,
+  myId,
+  mayChange = false,
+}: {
+  event: EventDetails;
+  myId: string;
+  mayChange?: boolean;
+}) {
   const { t } = useTranslation();
-  const { participants, organizing } = event;
+  const isSilent = (person: Participant) => person.answer === "invited";
+  const participants = event.participants.toSorted(
+    (one, other) => Number(isSilent(one)) - Number(isSilent(other)),
+  );
   const list = useFocusAfterRemoval<HTMLUListElement>(participants.length);
-  const mayChange = organizing && event.state === "open";
   const kind = event.santa ? "santa" : "occasion";
 
   return (
@@ -35,18 +46,14 @@ export function Participants({ event, myId }: { event: EventDetails; myId: strin
                 {person.userId === myId
                   ? t("pool.you", { name: person.displayName })
                   : person.displayName}
-                {person.isGuest && (
-                  <span className="ml-2 rounded-pill bg-soft px-2 text-small">
-                    {t("group.guest")}
-                  </span>
-                )}
               </span>
-              <span
-                className={`block text-small ${person.answer === "yes" ? "text-ok-text" : "text-muted"}`}
-              >
-                {t(`event.said.${kind}.${person.answer}`)}
-              </span>
+              {person.isGuest && (
+                <span className="block text-small text-muted">{t("group.guest")}</span>
+              )}
             </span>
+            <Tag tone={person.answer === "yes" ? "ok" : "plain"}>
+              {t(`event.said.${kind}.${person.answer}`)}
+            </Tag>
             {mayChange && person.userId !== myId && <TakeOut event={event} person={person} />}
           </li>
         ))}

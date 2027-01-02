@@ -81,6 +81,34 @@ describe("creating invites (FR-006)", () => {
   });
 });
 
+describe("whose invites somebody sees (FR-011)", () => {
+  it("shows a member their own, and whoever runs the group all of them with their makers", async () => {
+    const { id, owner } = await family();
+    const [member, admin] = [await api.person("Member"), await api.person("Admin")];
+    for (const who of [member, admin]) await accept(who, (await invite(id, owner)).token);
+    await api.call("PATCH", `groups/${id}/members/${admin.id}`, owner, { role: "admin" });
+    await api.sql`update group_invites set revoked_at = now() where group_id = ${id}`;
+    for (const who of [owner, member, admin]) await invite(id, who);
+    const makers = async (who: Person) => {
+      const { status, body } = await api.call("GET", `groups/${id}/invites`, who);
+      expect(status).toBe(200);
+      return inviteSchema
+        .array()
+        .parse(body)
+        .map((each) => each.createdBy);
+    };
+
+    expect(await makers(member)).toEqual([member.id]);
+    for (const who of [owner, admin]) {
+      expect(await makers(who)).toEqual([owner.id, member.id, admin.id]);
+    }
+
+    // and from the next request on when the role is gone
+    await api.call("PATCH", `groups/${id}/members/${admin.id}`, owner, { role: "member" });
+    expect(await makers(admin)).toEqual([admin.id]);
+  });
+});
+
 describe("accepting (US2.2)", () => {
   it("joins as a member and counts the use once", async () => {
     const { id, owner } = await family();

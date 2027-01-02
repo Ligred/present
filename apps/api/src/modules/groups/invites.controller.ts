@@ -3,17 +3,22 @@ import {
   acceptInviteSchema,
   createInviteSchema,
   inviteTokenSchema,
+  type GroupSummary,
   type Me,
 } from "@present/contracts";
 import { IdPipe, parseBody } from "../../http.js";
 import { clientAddress } from "../access/client-address.js";
 import { AllowGrouplessGuest, CurrentUser, OptionalSession } from "../auth/decorators.js";
+import { GroupPictures } from "./group-pictures.js";
 import { InvitesService } from "./invites.service.js";
 
 /** Tokens travel only in request bodies, never in a path (FR-006). */
 @Controller()
 export class InvitesController {
-  constructor(private readonly invites: InvitesService) {}
+  constructor(
+    private readonly invites: InvitesService,
+    private readonly pictures: GroupPictures,
+  ) {}
 
   @Get("groups/:id/invites")
   list(@CurrentUser() me: Me, @Param("id", IdPipe) id: string) {
@@ -49,7 +54,8 @@ export class InvitesController {
   @Post("invites/accept")
   @AllowGrouplessGuest()
   @HttpCode(200)
-  accept(@CurrentUser() me: Me, @Body() body: unknown) {
-    return this.invites.accept(me, parseBody(acceptInviteSchema, body));
+  async accept(@CurrentUser() me: Me, @Body() body: unknown): Promise<GroupSummary> {
+    const group = await this.invites.accept(me, parseBody(acceptInviteSchema, body));
+    return { ...group, ...(await this.pictures.seenBy(me))(group.id) };
   }
 }

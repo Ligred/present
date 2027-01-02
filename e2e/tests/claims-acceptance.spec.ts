@@ -106,7 +106,7 @@ test("by link, only an account learns what is taken, and a name only who knows t
   await expect(button(stranger, /Плед/)).toBeVisible();
   await expect(stranger.getByText(/дарують/)).toHaveCount(0);
   await button(stranger, /Плед/).click();
-  await expect(dialog(stranger)).toContainText("Увійди, щоб узяти подарунок.");
+  await expect(dialog(stranger)).toContainText("Увійди, і ми повернемо тебе до цього списку.");
   await expect(dialog(stranger)).not.toContainText("дарують");
   await button(stranger, "Закрити").click();
   await expect(dialog(stranger)).toHaveCount(0);

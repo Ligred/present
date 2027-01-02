@@ -50,7 +50,9 @@ test("someone was faster: no pool starts, and the wish shows as taken (FR-024)",
   await expect(dialog(second)).toContainText("Ти це даруєш.");
 
   await button(first, "Почати збір").click();
-  await expect(dialog(first)).toContainText(/Вже дарують/);
+  await expect(dialog(first).getByRole("alert")).toHaveText(
+    "Щойно це взяв хтось інший. Обери інший подарунок.",
+  );
   await expect(button(first, "Почати збір")).toHaveCount(0);
   await first.goto("/gifting?tab=together");
   await expect(heading(first, "Спільних подарунків ще немає", 2)).toBeVisible();

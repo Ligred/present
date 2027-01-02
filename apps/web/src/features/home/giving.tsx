@@ -16,13 +16,28 @@ const card = "block w-full min-w-0 text-left";
 const isBought = (gift: Gift) => gift.claim.status === "bought";
 
 /** What the person is giving, alone and with others: what still has to be bought comes first. */
-export function Giving({ gifts, pools }: { gifts: Gift[]; pools: PoolSummary[] }) {
+export function Giving({
+  gifts,
+  pools,
+  isFresh,
+}: {
+  gifts: Gift[];
+  pools: PoolSummary[];
+  /** They have been read for this visit and are not what is remembered of the last one. */
+  isFresh: boolean;
+}) {
   const { t } = useTranslation();
   const [gone, setGone] = useState(false);
   const own = gifts.filter((gift) => !isGiven(gift));
   const open = pools.filter((pool) => pool.status === "open");
   // one that is bought here stays in its place until the next visit, with its sheet open
-  const [before] = useState(() => new Set(own.filter(isBought).map((gift) => gift.itemId)));
+  const boughtNow = () => new Set(own.filter(isBought).map((gift) => gift.itemId));
+  const [before, setBefore] = useState(boughtNow);
+  const [isSettled, setSettled] = useState(isFresh);
+  if (isFresh && !isSettled) {
+    setSettled(true);
+    setBefore(boughtNow());
+  }
   if (own.length + open.length === 0 && !gone) return null;
 
   const cards = [

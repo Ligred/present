@@ -16,9 +16,8 @@ const grounds = [
   "#495057",
 ];
 
-/** Always the same one for the same person. */
-const groundOf = (userId: string) =>
-  grounds[Number.parseInt(userId.slice(-4), 16) % grounds.length];
+/** Always the same one for the same person, and one for all of whom only the name is known. */
+const groundOf = (userId = "0") => grounds[Number.parseInt(userId.slice(-4), 16) % grounds.length];
 
 /** What a reader takes for one character, so an emoji or an accent stays whole. */
 const firstLetter = (name: string) => {
@@ -26,13 +25,17 @@ const firstLetter = (name: string) => {
   return first?.segment.toUpperCase();
 };
 
+/** Whoever reads a list by its link is not told the id of its owner. */
+export type Face = Pick<PersonCard, "displayName" | "avatarUrl"> &
+  Partial<Pick<PersonCard, "userId">>;
+
 /** A face, or the first letter where there is no picture. The name always stands beside it. */
 export function Avatar({
   person,
   className,
   onBroken,
 }: {
-  person: Pick<PersonCard, "userId" | "displayName" | "avatarUrl">;
+  person: Face;
   className: string;
   /** For who can put another picture there. */
   onBroken?: (url: string) => void;

@@ -2,7 +2,7 @@ import { useContext, useId, type ReactNode, type Ref } from "react";
 import { fieldClass } from "../auth/field.js";
 import { Icon } from "../shell/icons.js";
 import { SheetDone } from "./sheet-footer.js";
-import { Above, Sheet } from "./sheet.js";
+import { Above, OverPage, Sheet } from "./sheet.js";
 
 /** A field of a form whose value is chosen in a sheet of its own, which leads back to the form. */
 export function PickField({
@@ -23,12 +23,13 @@ export function PickField({
   children: ReactNode;
 }) {
   const errorId = useId();
+  const inPage = useContext(OverPage);
   // on a page it also has to leave the form, or Enter on one of its rows would send that
-  const above = useContext(Above) ?? document.body;
+  const above = useContext(Above) ?? inPage ?? document.body;
 
   return (
     // one thing for the space between fields, whatever a sheet puts here while it is open
-    <div>
+    <div className={error && "animate-shake"}>
       <Above value={above}>
         <Sheet
           triggerRef={buttonRef}

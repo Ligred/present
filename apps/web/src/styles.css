@@ -49,6 +49,38 @@ body {
   }
 }
 
+/*
+ * Two columns in which tall and short tiles take turns. The rows in between are as high as a tall
+ * tile is taller, so the tile under a short one starts there, and the order in the page stays the
+ * order of the list: left, right, left, right.
+ */
+@utility by-turns {
+  @media (width < 48rem) {
+    grid-auto-flow: dense;
+    grid-auto-rows: auto 2rem auto;
+    margin-bottom: -1.25rem;
+
+    & > * {
+      --tile: 12.5rem;
+      padding-bottom: 1.25rem;
+    }
+
+    & > :nth-child(odd) {
+      grid-column: 1;
+    }
+
+    & > :nth-child(even) {
+      grid-column: 2;
+    }
+
+    & > :nth-child(4n + 1),
+    & > :nth-child(4n) {
+      --tile: 14.5rem;
+      grid-row: span 2;
+    }
+  }
+}
+
 /* A light that passes over something that is not there yet. */
 @utility shimmer {
   position: relative;
@@ -84,12 +116,19 @@ body {
 }
 
 /*
- * What lies over the page: lighter than it in the dark theme, with the fills in it, and with text
- * that is not like the text around the button that opened it.
+ * What lies over the page: lighter than it in the dark theme, with the fills in it, with the colors
+ * of the theme whatever the page has, and with text that is not like the text around the button
+ * that opened it.
  */
 @utility raised {
   --bg: var(--raised);
   --soft: var(--raised-soft);
+  --line: var(--own-line);
+  --ink: var(--own-ink);
+  --muted: var(--own-muted);
+  --ok-text: var(--own-ok-text);
+  --hot: var(--own-hot);
+  --focus: var(--own-focus);
   background-color: var(--bg);
   color: var(--ink);
   font-size: 1rem;

@@ -1,5 +1,7 @@
 import type { Item } from "@present/contracts";
 import { useTranslation } from "react-i18next";
+import { Icon } from "../shell/icons.js";
+import { Avatar, type Face } from "../ui/avatar.js";
 import { shopName, wantedAs } from "./item-values.js";
 import { formatPrice } from "./money.js";
 import { Photo } from "./photo.js";
@@ -9,26 +11,42 @@ export function PriceText({ item }: { item: Pick<Item, "price"> }) {
   return item.price && formatPrice(item.price, i18n.language);
 }
 
-/** Everything a reader needs to pick the right thing in the shop; the owner sees it as their own. */
-export function ItemDetails({ item, own = false }: { item: Item; own?: boolean }) {
-  const { t } = useTranslation();
-  const priority = wantedAs(item.priority);
-
+/**
+ * What stands under the name of a wish: everything a reader needs to pick the right thing in the
+ * shop. Without an owner it is the reader's own.
+ */
+export function ItemDetails({ item, owner }: { item: Item; owner?: Face }) {
   return (
     <div className="mb-4 space-y-3">
-      <Photo url={item.imageUrl} className="h-56 rounded-photo [&>img]:animate-settle" />
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Price item={item} />
-        {priority && (
-          <span className="rounded-pill bg-soft px-3 py-1 text-small font-bold">
-            {t(`item.${own ? "wanted" : "theyWant"}.${priority}`)}
-          </span>
-        )}
-        {item.quantity > 1 && <span>{t("item.pieces", { count: item.quantity })}</span>}
-      </p>
-      {item.note && <p className="break-words whitespace-pre-line text-muted">{item.note}</p>}
-      <ShopLink url={item.url} />
+      <Tags item={item} own={!owner} />
+      {/* for one's own there is a row that leads to the shop */}
+      <PriceLine price={item.price} url={owner ? item.url : null} />
+      {item.note && (
+        <div className="flex gap-2.5 text-small font-semibold text-muted">
+          {owner && <Avatar person={owner} className="size-7 text-label" />}
+          <p className="min-w-0 pt-1 break-words whitespace-pre-line">{item.note}</p>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** What is out of the ordinary: wanted more or less than the rest, or more than one. */
+function Tags({ item, own }: { item: Item; own: boolean }) {
+  const { t } = useTranslation();
+  const wanted = wantedAs(item.priority);
+  const isUsual = !wanted || wanted === "normal";
+  if (isUsual && item.quantity === 1) return null;
+
+  return (
+    <p className="flex flex-wrap gap-2 text-caption font-bold *:rounded-pill *:bg-soft *:px-2.5 *:py-1">
+      {!isUsual && (
+        <span className={wanted === "high" ? "text-hot" : ""}>
+          {t(`item.${own ? "wanted" : "theyWant"}.${wanted}`)}
+        </span>
+      )}
+      {item.quantity > 1 && <span>{t("item.pieces", { count: item.quantity })}</span>}
+    </p>
   );
 }
 
@@ -37,32 +55,36 @@ export function ItemFacts({ item }: { item: Pick<Item, "imageUrl" | "price" | "u
   return (
     <div className="mb-2 space-y-3">
       <Photo url={item.imageUrl} className="h-56 rounded-photo [&>img]:animate-settle" />
-      {item.price && (
-        <p>
-          <Price item={item} />
-        </p>
-      )}
-      <ShopLink url={item.url} />
+      <PriceLine price={item.price} url={item.url} />
     </div>
   );
 }
 
-const Price = ({ item }: { item: Pick<Item, "price"> }) => (
-  <strong className="text-lead font-extrabold">
-    <PriceText item={item} />
-  </strong>
-);
-
-function ShopLink({ url }: { url: string | null }) {
+/** What it costs, and the shop on the other side. */
+function PriceLine({ price, url }: Pick<Item, "price" | "url">) {
   const { t } = useTranslation();
-  return url ? (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex min-h-11 items-center font-bold break-all underline underline-offset-4"
-    >
-      {t("item.openShop", { shop: shopName(url) })}
-    </a>
-  ) : null;
+  if (!price && !url) return null;
+  const shop = url && shopName(url);
+
+  return (
+    <div className="flex items-center justify-between gap-4">
+      {price && (
+        <strong className="shrink-0 text-sheet font-extrabold">
+          <PriceText item={{ price }} />
+        </strong>
+      )}
+      {url && (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t("item.openShop", { shop })}
+          className="flex min-h-11 min-w-0 items-center gap-1.5 text-small font-extrabold underline underline-offset-3 [&>svg]:size-5"
+        >
+          <span className="min-w-0 break-all">{shop}</span>
+          <Icon name="external" />
+        </a>
+      )}
+    </div>
+  );
 }

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { initReactI18next } from "react-i18next";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useGiverWords } from "../src/features/gifting/claim-panel.js";
-import { useInviteWords } from "../src/features/groups/invite-sheet.js";
+import { useInviteWords } from "../src/features/groups/group-invites.js";
 import { PoolRow } from "../src/features/pools/pools-list.js";
 import { useAudienceWords } from "../src/features/wishlists/audience-words.js";
 import { Tile } from "../src/features/wishlists/item-grid.js";
@@ -30,7 +30,10 @@ beforeEach(() => void i18next.changeLanguage("uk"));
 
 /** What a component shows, without its markup. */
 const text = (component: () => ReactNode) =>
-  renderToStaticMarkup(createElement(component)).replace(/<[^>]+>/g, "");
+  Array.from(
+    renderToStaticMarkup(createElement(component)).matchAll(/(?:^|>)([^<]*)/g),
+    ([, words]) => words,
+  ).join("");
 const inEnglish = async (component: () => ReactNode) => {
   await i18next.changeLanguage("en");
   return text(component);

@@ -1,12 +1,15 @@
-import type { PersonCard, ReaderItem } from "@present/contracts";
+import type { Claim, PersonCard, ReaderItem } from "@present/contracts";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { lastError } from "../../api/change.js";
+import { ApiError } from "../../api/client.js";
 import { useClaim } from "../../api/gifts.js";
 import { usePledge, useStartPool } from "../../api/pools.js";
-import { quietButton } from "../auth/field.js";
+import { primaryButton, quietButton } from "../auth/field.js";
 import { StartPoolForm, usePoolRecipient } from "../pools/start-pool.js";
 import { canPledge, TogetherPanel } from "../pools/together-panel.js";
+import { Banner } from "../ui/banner.js";
+import { wideSoftButton } from "../ui/buttons.js";
 import { Failure } from "../ui/failure.js";
 import { Step } from "../wishlists/step.js";
 import { ClaimDone, sayReleased } from "./claim-done.js";
@@ -24,8 +27,6 @@ export function ClaimPanel({
   onGone: (gone: boolean) => void;
   close: () => void;
 }) {
-  const words = useGiverWords();
-  const { left } = item;
   const { claim, change, done, ...actions } = useClaim(item.id, item.mine, onGone, () => {
     close();
     sayReleased(item.mine);
@@ -33,41 +34,102 @@ export function ClaimPanel({
   const pledge = usePledge(item.pool?.mine?.id);
   const state = stateOf(item, claim !== null);
   // a pool takes the whole wish, so nobody may have taken a part of it
-  const asking = useAsking(owner, state === "free" && left === item.quantity, onGone);
+  const asking = useAsking(owner, state === "free" && item.left === item.quantity, onGone);
   const pledging = item.pool?.mine ? canPledge(item.pool.mine) : false;
   const panel = useFocusOnChange(asking.open ? "asking" : pledging ? "pledging" : state);
   // a form that is still open says itself what went wrong
   const unsaid = [change, !asking.open && asking.start, !pledging && pledge];
   const error = lastError(...unsaid.filter((each) => each !== false));
+  const isLate = error instanceof ApiError && error.status === 409 && isOutOfReach(item);
 
   return (
     <>
       {/* above the state: when someone else was faster, the state below changes with it */}
-      <Failure error={error} gone={error === pledge.error ? "pool.gone" : undefined} />
+      {!isLate && <Failure error={error} gone={error === pledge.error ? "pool.gone" : undefined} />}
       <ClaimDone done={done} />
       <div ref={panel} tabIndex={-1} className="outline-none">
-        {item.pool && <TogetherPanel pool={item.pool} save={pledge} />}
-        {(state === "free" || state === "mine") && <Others item={item} />}
-        {item.mine && claim && (
-          <MyClaim
-            claim={claim}
-            wanted={item.quantity}
-            max={item.mine.quantity + left}
-            owner={owner.displayName}
-            {...actions}
-          />
-        )}
-        {state === "free" && !asking.open && (
-          <TakeForm wanted={item.quantity} left={left} owner={owner.displayName} {...actions} />
-        )}
-        <Together item={item} {...asking} />
-        {state === "taken" && (
-          <p className="mb-2 rounded-button bg-soft p-4 text-center font-bold break-words">
-            {words(item)}
-          </p>
+        {isLate ? (
+          <Late together={item.pool !== null} back={close} />
+        ) : (
+          <>
+            {item.pool && <TogetherPanel pool={item.pool} save={pledge} />}
+            {state === "taken" && <Taken item={item} />}
+            {claim && <Mine item={item} owner={owner} claim={claim} {...actions} />}
+            {state === "free" && <Free item={item} owner={owner} asking={asking} {...actions} />}
+          </>
         )}
       </div>
     </>
+  );
+}
+
+type Actions = Pick<ReturnType<typeof useClaim>, "busy" | "save">;
+type Whose = Actions & { item: ReaderItem; owner: PersonCard };
+
+function Mine({ item, owner, claim, ...actions }: Whose & { claim: Claim }) {
+  return (
+    <>
+      <Others item={item} />
+      <MyClaim
+        claim={claim}
+        wanted={item.quantity}
+        max={(item.mine?.quantity ?? 0) + item.left}
+        owner={owner.displayName}
+        {...actions}
+      />
+    </>
+  );
+}
+
+/** Takes it alone, or asks others to chip in. */
+function Free({ item, owner, asking, ...actions }: Whose & { asking: Asking }) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <Others item={item} />
+      {asking.open ? (
+        <AskOthers item={item} {...asking} />
+      ) : (
+        <TakeForm wanted={item.quantity} left={item.left} owner={owner.displayName} {...actions}>
+          {asking.recipient && (
+            <button type="button" className={wideSoftButton} onClick={() => asking.ask(true)}>
+              {t("pool.together")}
+            </button>
+          )}
+        </TakeForm>
+      )}
+    </>
+  );
+}
+
+function Taken({ item }: { item: ReaderItem }) {
+  const words = useGiverWords();
+
+  return (
+    <p className="rounded-button bg-soft p-4 text-center font-extrabold break-words text-muted">
+      {words(item, true)}
+    </p>
+  );
+}
+
+/** All of it is with others. */
+const isOutOfReach = ({ pool, mine, left }: ReaderItem) =>
+  pool ? !pool.mine : !mine && left === 0;
+
+/** In place of what could be done until a moment ago: someone else was faster. */
+function Late({ together, back }: { together: boolean; back: () => void }) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="space-y-2.5">
+      <Banner tone="stop" icon="warning" role="alert">
+        {t(together ? "errors.itemInPool" : "claim.late")}
+      </Banner>
+      <button type="button" className={primaryButton} onClick={back}>
+        {t("claim.toList")}
+      </button>
+    </div>
   );
 }
 
@@ -99,23 +161,12 @@ function useAsking(owner: PersonCard, whole: boolean, onGone: (gone: boolean) =>
   return { start, recipient, open: asked && recipient !== undefined, ask };
 }
 
+type Asking = ReturnType<typeof useAsking>;
+
 /** The other way to give a wish that nobody has taken: with others. */
-function Together({
-  item,
-  start,
-  recipient,
-  open,
-  ask,
-}: { item: ReaderItem } & ReturnType<typeof useAsking>) {
+function AskOthers({ item, start, recipient, ask }: { item: ReaderItem } & Asking) {
   const { t } = useTranslation();
   if (!recipient) return null;
-  if (!open) {
-    return (
-      <button type="button" className={quietButton} onClick={() => ask(true)}>
-        {t("pool.together")}
-      </button>
-    );
-  }
 
   return (
     <Step>
@@ -145,15 +196,15 @@ function useFocusOnChange(view: string) {
   return panel;
 }
 
-/** Who is getting it, as far as the reader may know. */
+/** Who is getting it, as far as the reader may know: short for its tile, or as the line of its sheet. */
 export function useGiverWords() {
   const { t, i18n } = useTranslation();
 
-  return ({ givers }: ReaderItem): string => {
+  return ({ givers }: ReaderItem, already = false): string => {
     const [first, ...others] = givers.map((each) => each.displayName);
-    if (first === undefined) return t("claim.taken");
-    if (!others.length) return t("claim.giver", { name: first });
-    return t("claim.givers", {
+    if (first === undefined) return t(already ? "claim.already.taken" : "claim.taken");
+    if (!others.length) return t(already ? "claim.already.giver" : "claim.giver", { name: first });
+    return t(already ? "claim.already.givers" : "claim.givers", {
       names: new Intl.ListFormat(i18n.language).format([first, ...others]),
     });
   };

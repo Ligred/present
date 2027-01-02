@@ -41,6 +41,10 @@ export const pickNames = (page: Page, field: "Кого кличемо" | "Хто
     for (const name of names) await sheet.getByRole("checkbox", { name }).check();
   });
 
+/** Chooses the list of a wish in the sheet of its field. */
+export const pickList = (page: Page, title: string) =>
+  pick(page, "Список", (sheet) => sheet.getByRole("radio", { name: title }).check());
+
 export async function signUp(page: Page, name: string) {
   const email = newEmail();
   await register(page, email, "a-password-123", name);
@@ -71,16 +75,23 @@ export async function visitor(browser: Browser, locale = "uk-UA") {
 
 export async function newList(page: Page, title: string, audience?: string) {
   await page.goto("/lists");
-  await button(page, "Новий список").click();
+  // the first one is made from the middle of the screen
+  await button(page, /^(Новий|Створити) список$/).click();
   await page.getByLabel("Назва").fill(title);
   await button(page, "Далі: хто бачить").click();
   if (audience) await dialog(page).getByRole("radio", { name: audience }).check();
-  await button(page, "Створити список").click();
+  await dialog(page).getByRole("button", { name: "Створити список" }).click();
   await expect(heading(page, title)).toBeVisible();
 }
 
-export async function addWish(page: Page, title: string, fill?: (form: Page) => Promise<void>) {
+/** Opens the whole form of a new wish, past the question for a link. */
+export async function wishByHand(page: Page) {
   await button(page, "Додати бажання").click();
+  await button(page, "Додати вручну").click();
+}
+
+export async function addWish(page: Page, title: string, fill?: (form: Page) => Promise<void>) {
+  await wishByHand(page);
   await page.getByLabel("Назва").fill(title);
   await fill?.(page);
   await button(page, "Додати в список").click();
@@ -96,12 +107,15 @@ export async function befriend(page: Page, friend: Page, name: string) {
   await dialog(page).getByRole("button", { name: "Створити групу" }).click();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
-  await friend.goto(await page.getByLabel("Посилання").inputValue());
+  await friend.goto(await page.getByLabel("Посилання", { exact: true }).inputValue());
   await button(friend, "Увійти або зареєструватись").click();
   await signUp(friend, name);
   await button(friend, "Приєднатися").click();
   await expect(heading(friend, "🏡 Сім’я")).toBeVisible();
 }
+
+/** What takes back an invite; each is named after whose link it is. */
+export const revoking = (page: Page) => button(page, /^Відкликати «/);
 
 export const openList = async (reader: Page) => {
   await reader.goto("/people");
@@ -119,7 +133,7 @@ export async function party(owner: Page, browser: Browser) {
   await owner.getByRole("link", { name: /Сім’я \d+ люд/ }).click();
   await button(owner, "Запросити").click();
   await button(owner, "Створити посилання").click();
-  await second.goto(await owner.getByLabel("Посилання").inputValue());
+  await second.goto(await owner.getByLabel("Посилання", { exact: true }).inputValue());
   await button(second, "Увійти або зареєструватись").click();
   await signUp(second, "Ірина");
   await button(second, "Приєднатися").click();
@@ -128,15 +142,45 @@ export async function party(owner: Page, browser: Browser) {
   return { first, second };
 }
 
+/** A call to the API as whoever is signed in on the page. */
+export async function call(page: Page, method: string, path: string, data?: object) {
+  const token = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((name) => name.endsWith("-auth-token")) ?? "";
+    return (JSON.parse(localStorage.getItem(key) ?? "{}") as { access_token?: string })
+      .access_token;
+  });
+  const headers = { authorization: `Bearer ${token}` };
+  const answer = await page.request.fetch(`/api/${path}`, { method, headers, data });
+  expect(answer.ok(), `${method} ${path}: ${await answer.text()}`).toBe(true);
+  return JSON.parse((await answer.text()) || "{}") as { id: string; token: string };
+}
+
+/** The closed card of a drawn Secret Santa. */
+export const santaCard = (page: Page) => button(page, /^Кому ти даруєш\?/);
+
 /** Closes a sheet by its cross, and waits until it has slid away. */
 export async function closeSheet(page: Page, name = "Закрити") {
+  // the one before it may still be going
+  await expect(dialog(page)).toHaveCount(1);
   await button(page, name).click();
   await expect(dialog(page)).toHaveCount(0);
 }
 
+/** Waits until nothing moves but what never stops; a sheet fades in without motion too. */
+const stillness = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        ({ effect, playState }) =>
+          playState === "finished" || effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
+
 /** Presses on something, pulls it far down and lets go. */
 export async function pullDown(page: Page, what: Locator) {
-  // once it has stopped moving
+  // one that is still coming in does not let itself be pulled
+  await stillness(page);
   await what.click({ trial: true });
   const box = await what.boundingBox();
   if (!box) throw new Error("nothing to pull");
@@ -159,20 +203,27 @@ export const expectNoSidewaysScroll = async (page: Page) =>
     page.url(),
   ).toBeLessThanOrEqual(0);
 
-/** Waits until nothing moves but what never stops; a sheet fades in without motion too. */
-const stillness = (page: Page) =>
-  page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        ({ effect, playState }) =>
-          playState === "finished" || effect?.getComputedTiming().iterations === Infinity,
-      ),
-  );
-
 export async function expectNoViolations(page: Page) {
   await stillness(page);
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // one motion can start when another ends
+  await page.waitForTimeout(100);
+  await stillness(page);
+  // what scrolls in a sheet under another one is out of reach, and axe asks for a way into it
+  const above = '[role="dialog"]';
+  const { violations } = await new AxeBuilder({ page })
+    .exclude(`.overflow-y-auto:has(~ div ${above})`)
+    .exclude(`div:has(~ div ${above}) .overflow-y-auto`)
+    .analyze();
+  expect(violations).toEqual([]);
+}
+
+/** A state that was designed for both themes: looked at and kept in each. */
+export async function bothThemes(page: Page, name: string) {
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expectNoViolations(page);
+    await picture(page, `${name}-${colorScheme}`);
+  }
 }
 
 /** Where the app says what was done. */

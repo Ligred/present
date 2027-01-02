@@ -21,7 +21,7 @@ export function PoolsList() {
   return (
     <>
       <Failure error={pools.error} onRetry={() => void pools.refetch()} />
-      {pools.isPending && <Loading shape="rows" />}
+      {pools.isPending && <Loading shape="rowCards" />}
       {open?.length === 0 && (
         <EmptyList
           title={t("pool.none")}

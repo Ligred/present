@@ -27,7 +27,7 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 2. **Given** a visitor, **when** they register with name, email and password, **then** they confirm the email with a 6-digit code and can then sign in. A forgotten password is reset with a code sent by email.
 3. **Given** a signed-in user on a phone, **when** they choose "Install" (or follow the iOS "Add to Home Screen" hint), **then** the app opens standalone with its own icon.
 4. **Given** a signed-out visitor who opens an invite or share link, **when** they sign in, **then** they return to that link (only same-origin return paths are accepted).
-5. **Given** a user or a guest, **when** they add a birthday (day and month, no year) to their profile, or clear it, **then** their connections see the date and the days left next to them, and nobody else does.
+5. **Given** a user or a guest, **when** they add a birthday (day and month, no year) to their profile, or clear it, **then** their connections see the date next to them, and the days left (in the list of all people only once there are 60 or fewer), and nobody else does.
 
 ### US2 (P1) Groups
 
@@ -35,6 +35,8 @@ As a visitor I sign in with Google or with email and password, or enter an invit
 2. **Given** any registered member, **when** they create an invite link, **then** anyone who opens it can join with Google, by registering or signing in with email, or as a guest, until it expires (default 7 days), reaches its use limit, or is revoked. Before they join, anyone with the link learns the group's name and the name and photo of who invites, unless that person has left the group or deleted the account; nothing about the other members. Someone who is in the group already is led to it instead.
 3. **Given** an owner, **when** they remove a member or change a role, **then** access changes on the next request.
 4. **Given** a member of several groups, **then** Home and People show each group separately and each person once.
+5. **Given** a member, **then** People shows a group with how many are in it, their own role, the faces of up to three others and the photos of the three newest wishes that the others have opened to them. What is taken changes nothing in that, and their own lists are left out (FR-002).
+6. **Given** a member on a group's screen, **then** everyone else's row leads to their lists. Whoever runs the group sees every active invite with who made it; a member sees only their own, and a guest none.
 
 ### US8 (P1) Join as a guest
 
@@ -95,6 +97,7 @@ A listed person must still be a connection, and a listed group counts only while
 
 1. **Given** a product link, **when** the user pastes it, **then** title, image and price are pre-filled where the page provides them, and stay editable.
 2. **Given** a page that fails, blocks or is slow, **then** the user can still save the item by hand.
+3. **Given** a new item, **then** an account is asked for the link alone first, and can go on by hand at any moment, also while the page is read; nothing typed is lost on the way. A guest starts with the whole form. Without a chosen list the form offers the one that an item was added to last in this browser, which is forgotten on sign-out.
 
 ### Later (not here yet)
 
@@ -130,7 +133,7 @@ Home answers "what comes next, and what do I still have to do". It shows, to som
 - **FR-017** A person's photo comes from Google or from a link they give in their profile (`https` only); without one their first letter stands for it.
 - **FR-016** A birthday is optional and stored as day and month only. It is shown only to the user and their connections, never to signed-out readers or link holders who are not connections. A 29 February birthday counts as 28 February in other years.
 - **FR-014** A guest with no activity for 90 days, or removed from their last group, is deleted as in FR-012.
-- **FR-011** A group has exactly one owner. The owner transfers ownership before leaving, or deletes the group. Any registered member invites; an invite is revoked by its creator or an admin. Admins remove members but not the owner or other admins; only the owner changes roles.
+- **FR-011** A group has exactly one owner. The owner transfers ownership before leaving, or deletes the group. Any registered member invites; an invite is seen and revoked by its creator and by the owner and admins. Admins remove members but not the owner or other admins; only the owner changes roles.
 - **FR-012** A user can delete their account. Their lists and items are removed; claimers of those items keep a "My gifts" entry with the title and "no longer on the list". Their claims are released, their pledges removed, pools they are the recipient of are cancelled, pools they organize follow FR-008, events they organize are cancelled, an event for them goes on without a person, and a drawn event they took part in asks for a redraw, unless it is past. Groups they own pass to the longest-standing admin, else registered member, else are deleted (never to a guest). The auth user is deleted with a server-only key, and tokens of a deleted user are rejected (tombstone). Deleting a list behaves like deleting its items.
 
 ### Wishlists and items

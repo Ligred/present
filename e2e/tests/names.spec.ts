@@ -41,7 +41,7 @@ test("a name of only spaces does not pass any form (#38)", async ({ page, browse
   await expect(heading(page, "🏡 Сім’я")).toBeVisible();
   await button(page, "Запросити").click();
   await button(page, "Створити посилання").click();
-  const link = await dialog(page).getByLabel("Посилання").inputValue();
+  const link = await dialog(page).getByLabel("Посилання", { exact: true }).inputValue();
   await page.goto("/profile");
   await expectRefused(page, "Ім’я", button(page, "Зберегти"));
 

@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction, useSaving } from "../../api/change.js";
 import { usePeople } from "../../api/groups.js";
+import { secretSanta } from "../../i18n/locale.js";
 import type { Action } from "../ui/action-face.js";
 import { ActionMenu } from "../ui/action-menu.js";
 import { PeopleChoice, shownAmong } from "../ui/people-choice.js";
@@ -69,12 +70,12 @@ function EditEvent({ event, close }: { event: EventDetails; close: () => void })
         );
       }}
     >
+      <Fixed event={event} />
       <EventFields
         fields={fields}
         titleHint={t(event.santa ? "event.santaName" : "event.occasionName")}
       />
       <BudgetField fields={fields} />
-      <p className="text-small text-muted">{t("event.fixed")}</p>
       <SheetFooter
         form={formId}
         submit={t("list.save")}
@@ -82,6 +83,32 @@ function EditEvent({ event, close }: { event: EventDetails; close: () => void })
         error={action.error}
       />
     </form>
+  );
+}
+
+/** What was chosen for good when the event was made (US6.1). */
+function Fixed({ event: { santa, group, honoree } }: { event: EventDetails }) {
+  const { t } = useTranslation();
+  const facts = [
+    { label: t("event.kind"), value: santa ? secretSanta : t("event.occasion") },
+    { label: t("pool.group"), value: group ? `${group.emoji} ${group.name}` : t("pool.noGroup") },
+    ...(santa
+      ? []
+      : [{ label: t("event.whom"), value: honoree?.displayName ?? t("event.forNobody") }]),
+  ];
+
+  return (
+    <div className="rounded-field bg-soft px-4 py-3">
+      <dl className="space-y-2">
+        {facts.map(({ label, value }) => (
+          <div key={label}>
+            <dt className="text-caption font-bold text-muted">{label}</dt>
+            <dd className="font-bold break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-small text-muted">{t("event.fixed")}</p>
+    </div>
   );
 }
 

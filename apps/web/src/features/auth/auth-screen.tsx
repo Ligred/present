@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { productName } from "../shell/use-page.js";
 import { Captcha } from "./captcha.js";
 import { FormError, FormPage, HeroPage, StepTitle } from "./entry-page.js";
-import { primaryButton, quietButton, secondButton } from "./field.js";
+import { wideSoftButton } from "../ui/buttons.js";
+import { primaryButton, quietButton } from "./field.js";
 import { fieldOf, fieldsOf, showsCodeHint, type FormStep } from "./flow.js";
 import { GoogleButton, isGoogleOn } from "./google-button.js";
 import { StepFields } from "./step-fields.js";
@@ -47,7 +48,7 @@ function Welcome({ flow }: { flow: Flow }) {
       <GoogleButton className={primaryButton} />
       <button
         type="button"
-        className={isGoogleOn() ? secondButton : primaryButton}
+        className={isGoogleOn() ? wideSoftButton : primaryButton}
         onClick={() => flow.go("signIn")}
       >
         {t("auth.withEmail")}
@@ -154,7 +155,7 @@ function OtherWays({ flow, step }: { flow: Flow; step: FormStep }) {
 
   return (
     <div className="space-y-3">
-      <GoogleButton className={secondButton} />
+      <GoogleButton className={wideSoftButton} />
       {step === "signIn" && (
         <button type="button" className={quietButton} onClick={() => flow.go("register")}>
           {t("auth.createAccount")}

@@ -24,12 +24,11 @@ import {
 import { useTranslation } from "react-i18next";
 import { useIsAsleep } from "../../api/query-client.js";
 import { useSilence } from "../../toast.js";
-import { Icon } from "../shell/icons.js";
 import { useOnline } from "../shell/use-online.js";
-import { iconButton } from "./buttons.js";
 import { Confirm } from "./confirm.js";
 import { fadingScrim, scrim } from "./scrim.js";
 import { SheetFoot } from "./sheet-footer.js";
+import { SheetFrame } from "./sheet-frame.js";
 import { Unsaved } from "./use-unsaved.js";
 import { useWide } from "./use-wide.js";
 
@@ -72,15 +71,16 @@ const centredWindow: Parts = {
 };
 
 const sizes = {
-  form: "h-fit max-w-125",
+  form: "h-fit max-w-125 flex-col",
   /** With the photo on the left. */
-  photoForm: "h-fit max-w-200",
+  photoForm: "h-fit max-w-200 flex-col",
+  /** The same for every state of a wish. */
   wish: "h-135 max-w-220",
 };
 
-const panel = "raised flex flex-col outline-none [--sheet-end:calc(var(--gutter)_+_var(--safe))]";
+const panel = "raised flex outline-none [--sheet-end:calc(var(--gutter)_+_var(--safe))]";
 // what is under its edge shows when it is pulled up too far
-const bottomPanel = `${panel} relative max-h-[92%] w-full rounded-t-sheet [--gutter:max(1.25rem,env(safe-area-inset-left),env(safe-area-inset-right))] [--safe:env(safe-area-inset-bottom,0px)] after:absolute after:inset-x-0 after:top-full after:h-30 after:bg-bg`;
+const bottomPanel = `${panel} relative flex-col max-h-[92%] w-full rounded-t-sheet [--gutter:max(1.25rem,env(safe-area-inset-left),env(safe-area-inset-right))] [--safe:env(safe-area-inset-bottom,0px)] after:absolute after:inset-x-0 after:top-full after:h-30 after:bg-bg`;
 const windowPanel = `${panel} popping fixed inset-0 m-auto max-h-[min(46rem,calc(100dvh-3rem))] w-[calc(100%-3rem)] rounded-card shadow-window [--gutter:1.75rem] [--safe:0px]`;
 
 /**
@@ -88,6 +88,9 @@ const windowPanel = `${panel} popping fixed inset-0 m-auto max-h-[min(46rem,calc
  * other does not send the form and a pull on the other is not taken for a swipe in the form.
  */
 export const Above = createContext<HTMLElement | null>(null);
+
+/** The same for a form on a page: a place that is hidden with the page when the app covers it. */
+export const OverPage = createContext<HTMLElement | null>(null);
 /** How a form in a sheet is opened: by its own button, or from somewhere else. */
 export type Opener = Pick<
   ComponentProps<typeof Sheet>,
@@ -103,6 +106,7 @@ export function Sheet({
   className,
   title,
   size = "form",
+  photo,
   open: opened,
   onClosed,
   children,
@@ -116,6 +120,11 @@ export function Sheet({
   className?: string;
   title: string;
   size?: keyof typeof sizes;
+  /**
+   * For the size of a `wish`: all over the top of a sheet with the title under it, and the left
+   * half of a window.
+   */
+  photo?: ReactNode;
   open?: boolean;
   onClosed?: () => void;
   children: (close: () => void) => ReactNode;
@@ -144,7 +153,6 @@ export function Sheet({
     if (!next) onClosed?.();
   };
   const close = () => change(false);
-
   return (
     <Root
       open={open}
@@ -169,30 +177,18 @@ export function Sheet({
         initialFocus="content"
         className={`group/sheet ${isWindow ? `${windowPanel} ${sizes[size]}` : bottomPanel}`}
       >
-        {!isWindow && (
-          <span
-            aria-hidden="true"
-            className="mx-auto mt-3 h-1.25 w-10 shrink-0 rounded-pill bg-line"
-          />
-        )}
-        <div className="flex shrink-0 items-center justify-between gap-3 px-(--gutter) pt-3 pb-3">
-          <Title className="min-w-0 text-sheet font-extrabold tracking-tight break-words">
-            {title}
-          </Title>
-          <button
-            type="button"
-            aria-label={t("common.close")}
-            className={iconButton}
-            onClick={() => (unsaved ? setAsking(true) : close())}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        <div
-          data-drawer-no-drag
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--gutter)"
+        <SheetFrame
+          photo={photo}
+          isWindow={isWindow}
+          title={
+            <Title className="min-w-0 text-sheet font-extrabold tracking-tight break-words">
+              {title}
+            </Title>
+          }
+          onClose={() => (unsaved ? setAsking(true) : close())}
+          foot={<div ref={setFoot} data-drawer-no-drag className="shrink-0" />}
         >
-          <div className="pt-1.5 pb-(--sheet-end) group-has-data-sheet-footer/sheet:pb-3">
+          <div className="pb-(--sheet-end) group-has-data-sheet-footer/sheet:pb-3">
             <SheetFoot value={foot}>
               <Above value={above}>
                 <Unsaved value={setUnsaved}>{children(close)}</Unsaved>
@@ -207,8 +203,7 @@ export function Sheet({
             back={t("common.keep")}
             onConfirm={close}
           />
-        </div>
-        <div ref={setFoot} data-drawer-no-drag className="shrink-0" />
+        </SheetFrame>
         <div ref={setAbove} />
       </Content>
     </Root>
