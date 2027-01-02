@@ -211,6 +211,23 @@ describe("preview and revoking", () => {
     expect(dead.body).toEqual((await preview("nope")).body);
   });
 
+  it("tells a former member no more than a stranger", async () => {
+    const { id, owner } = await family("Друзі");
+    const [leaver, removed] = [await api.person("Leaver"), await api.person("Removed")];
+    const first = await invite(id, owner);
+    for (const who of [leaver, removed]) await accept(who, first.token);
+    await api.call("DELETE", `groups/${id}/members/${leaver.id}`, leaver);
+    await api.call("DELETE", `groups/${id}/members/${removed.id}`, owner);
+
+    // removing somebody ends the links that were there
+    const { token } = await invite(id, owner);
+    const stranger = await preview(token);
+    expect(stranger.status).toBe(200);
+    for (const who of [leaver, removed]) {
+      expect((await preview(token, who)).body).toEqual(stranger.body);
+    }
+  });
+
   it("names no inviter who has left the group or deleted the account", async () => {
     const { id, owner } = await family("Друзі");
     const [leaver, deleted] = [await api.person("Leaver"), await api.person("Deleted")];

@@ -491,8 +491,10 @@ describe("a guest token", () => {
     expect(optional.map(label)).toEqual(["POST /api/invites/preview", "POST /api/shared"]);
     const expired = await sign(claims({ exp: now() - 60 }));
 
-    expect((await call("POST", "/api/shared")).status).toBe(400);
-    expect((await call("POST", "/api/shared", bearer(expired))).status).toBe(401);
+    for (const { path } of optional) {
+      expect((await call("POST", path)).status, path).toBe(400);
+      expect((await call("POST", path, bearer(expired))).status, path).toBe(401);
+    }
   });
 
   it("is let past the group check only on the routes FR-013 allows", () => {
